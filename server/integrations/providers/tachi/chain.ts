@@ -40,7 +40,7 @@ export function selectVtxos(vtxos: VTXOItem[], pubKey: string, minFee: bigint) {
     inputs.push(coin.id);
     if (total >= minFee) return { inputs, change: total - minFee };
   }
-  throw new ProviderFailure('Fund the Tachi Signet role with spendable faucet VTXOs to cover test gas.');
+  throw new ProviderFailure('The signer needs spendable VTXOs on Tachi Signet to pay for test gas.');
 }
 
 async function prepare(signer: SignetSigner, operation: Call) {

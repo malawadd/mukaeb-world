@@ -41,6 +41,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
+    "@scure/base": "2.2.0",
+    "@tachibtc/taurus-vault-core": "0.4.1",
     "@types/node": "^24.12.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

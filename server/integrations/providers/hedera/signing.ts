@@ -60,7 +60,12 @@ export async function transfer(
         mode: AgentMode.RETURN_BYTES, accountId: sender,
       });
       const preparedReference = mirrorTransactionId(prepared.transactionId);
-      const signed = await Transaction.fromBytes(prepared.bytes).setRegenerateTransactionId(false).sign(signer);
+      const transaction = Transaction.fromBytes(prepared.bytes);
+      // The SDK locks the frozen transaction ID when it is read.
+      if (transaction.transactionId?.toString() !== prepared.transactionId) {
+        throw new ProviderFailure('Hedera Agent Kit returned a mismatched transaction reference.');
+      }
+      const signed = await transaction.sign(signer);
       const receipt = await context.step(key, async () => {
         await context.step(`${key}-prepared`, async () => ({ kind: 'simulation', reference: preparedReference }));
         try { await signed.execute(client); }

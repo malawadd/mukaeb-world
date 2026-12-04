@@ -20,7 +20,7 @@ describe('Tachi Signet signer and evidence', () => {
     expect(selectVtxos([vtxo('larger', 70), vtxo('smaller', 40), vtxo('foreign', 1_000, { owner: 'aa' }),
       vtxo('spent', 1_000, { spent: true }), vtxo('locked', 1_000, { locked: true })], pubKey, 80n))
       .toEqual({ inputs: ['larger', 'smaller'], change: 30n });
-    expect(() => selectVtxos([], pubKey, 1n)).toThrow(/faucet VTXOs/);
+    expect(() => selectVtxos([], pubKey, 1n)).toThrow(/spendable VTXOs on Tachi Signet/);
   });
 
   it('refuses a network ID other than the supported Signet deployment', async () => {

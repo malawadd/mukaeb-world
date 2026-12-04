@@ -1,11 +1,11 @@
-import { TransferTransaction } from '@hiero-ledger/sdk';
+import { PrivateKey, TransferTransaction } from '@hiero-ledger/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assessBudget } from './index';
 import { mirrorTransactionId, verifyTransfer } from './mirror';
 import { buildTransfer, testTransferFeeCap, tinybarsPerCredit, transfer } from './signing';
 import type { ProviderContext } from '../../provider';
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 const reference = '0.0.101-1700000000-000000001';
 const accounts = { treasury: '0.0.101', npc: '0.0.202', supplier: '0.0.303' };
@@ -42,6 +42,19 @@ describe('Hedera survey policy and receipts', () => {
     await expect(verifyTransfer(reference, accounts.treasury, accounts.npc, 10)).resolves.toMatchObject({ kind: 'transaction', reference });
     expect(fetch.mock.calls[0][0]).toContain('testnet.mirrornode.hedera.com');
     await expect(verifyTransfer(reference, accounts.treasury, accounts.npc, 10)).rejects.toThrow(/mismatched/);
+  });
+
+  it('signs the frozen Agent Kit transaction before attempting submission', async () => {
+    vi.stubEnv('MUKAEB_HEDERA_TREASURY_KEY', PrivateKey.generateECDSA().toStringDer());
+    const halt = new Error('Stop at the submission checkpoint');
+    const step = vi.fn().mockRejectedValue(halt);
+    const context: ProviderContext = {
+      previous: () => undefined, step, stepState: () => undefined,
+      reconcileStep: vi.fn(), recommend: async () => ({}),
+    };
+    await expect(transfer(context, accounts, 'income', tinybarsPerCredit)).rejects.toBe(halt);
+    expect(step).toHaveBeenCalledOnce();
+    expect(step).toHaveBeenCalledWith('hedera-income', expect.any(Function));
   });
 
   it('reconciles a prepared receipt without creating another transaction', async () => {
