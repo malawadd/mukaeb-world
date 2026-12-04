@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.env.local
+.env.*.local
+.spacetime/
+.spacetime-data/
+spacetimedb/dist/
+/.inspiration
+package-lock.json

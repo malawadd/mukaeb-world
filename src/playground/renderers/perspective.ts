@@ -1,0 +1,125 @@
+import '@pixi/3d/webgl';
+import { Camera3D, DirectionalLight, View3D } from '@pixi/3d';
+import type { MukaebAppearance } from '../../character/appearance';
+import { LEVEL } from '../world';
+import {
+  actionReach, cubeTransform, guideAppearance, guideScale, guideYaw, objective, playerScale, poseMode, positionRig,
+} from './actors';
+import { createScenery, markerHeights } from './perspectiveScenery';
+import { createNativeRig } from './pixiRig';
+import { createSurface } from './surface';
+import type { RendererCallbacks, SceneRenderer } from './types';
+
+export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks): Promise<SceneRenderer> {
+  const surface = await createSurface(host, callbacks);
+  let scenery: ReturnType<typeof createScenery> | undefined;
+  let avatarRig: ReturnType<typeof createNativeRig> | undefined;
+  let guideRig: ReturnType<typeof createNativeRig> | undefined;
+  const destroy = () => {
+    avatarRig?.destroy();
+    guideRig?.destroy();
+    surface.destroy();
+    scenery?.destroy();
+    avatarRig = undefined;
+    guideRig = undefined;
+    scenery = undefined;
+  };
+  try {
+    const camera = new Camera3D({ fov: 53, near: .12, far: 105 });
+    const view = new View3D({
+      camera, autoResize: true, background: 0xe4b991, toneMapping: 'none',
+      environment: { skyColor: 0xffefe0, groundColor: 0xdba98a, intensity: .87 },
+      fog: { type: 'linear', color: 0xe4b991, near: 22, far: 64 },
+      cull: 'cpu',
+    });
+    surface.app.stage.addChild(view);
+    surface.app.stage.eventMode = 'none';
+    const sun = new DirectionalLight({ color: 0xffebd4, intensity: 1.91 });
+    sun.position.set(-11, 18, 8);
+    sun.lookAt({ x: 0, y: 0, z: 0 });
+    view.root.addChild(sun);
+    const set = scenery = createScenery(view.root);
+    const avatar = avatarRig = createNativeRig(appearance);
+    const guide = guideRig = createNativeRig(guideAppearance);
+    avatar.root.scale.set(playerScale);
+    guide.root.scale.set(guideScale);
+    view.root.addChild(avatar.root, guide.root);
+    const playerShadow = set.shadow(.73);
+    const guideShadow = set.shadow(.67);
+    guideShadow.position.set(LEVEL.guide.x + .13, .114, LEVEL.guide.z + .13);
+    let timeBefore: number | undefined;
+    let gateLift = 0;
+    let followX = 0, followZ = 0, rise = 0;
+    return {
+      draw(state, frame) {
+        surface.draw(() => {
+          const time = frame.elapsed;
+          const dt = timeBefore === undefined ? 1 / 60 : Math.max(0, Math.min(.1, time - timeBefore));
+          const immediate = frame.reducedMotion || timeBefore === undefined || time < timeBefore;
+          timeBefore = time;
+          const easing = immediate ? 1 : 1 - Math.exp(-6.2 * dt);
+          const { player } = state;
+          followX += (player.x - followX) * easing;
+          followZ += (player.z - followZ) * easing;
+          const afterGate = state.gateOpen ? Math.min(1, Math.max(0, (-player.z - 7.2) / 3)) : 0;
+          rise += (afterGate - rise) * easing;
+          const narrow = surface.size.width / surface.size.height < 1;
+          camera.fov = narrow ? 60 : 53;
+          camera.position.set(followX + .83, 7.4 - rise * 1.9, followZ + 11.6 - rise * 8.7);
+          camera.lookAt({ x: followX - .03, y: 1.19, z: followZ - (narrow ? 2.9 : 4.1) + rise * (narrow ? 2.2 : 3.4) });
+
+          positionRig(avatar.rig, poseMode(state), time, frame.reducedMotion, actionReach(state));
+          avatar.root.position.set(player.x, 0, player.z);
+          avatar.root.rotation.y = state.complete ? .18 : player.yaw;
+          avatar.sync();
+          playerShadow.position.set(player.x + .12, .029, player.z + .14);
+          positionRig(guide.rig, state.dialogue || state.prompt === 'guide' ? 'wave' : 'idle', time, frame.reducedMotion);
+          guide.root.position.set(LEVEL.guide.x, .104, LEVEL.guide.z);
+          guide.root.rotation.y = guideYaw(state);
+          guide.sync();
+
+          const cube = cubeTransform(state, frame);
+          set.sunCube.position.set(cube.x, cube.y, cube.z);
+          set.sunCube.rotation.y = cube.angle;
+          gateLift += ((state.gateOpen ? 1 : 0) - gateLift) * (immediate ? 1 : Math.min(1, dt * 5));
+          set.gatePanel.y = gateLift * 3.5;
+          set.gatePanel.scale.y = 1 - gateLift * .9;
+          set.gatePanel.visible = gateLift < .985;
+
+          const target = state.prompt ?? objective(state);
+          set.pin.visible = !state.dialogue && !state.action && Boolean(target);
+          if (target) {
+            const pulse = frame.reducedMotion ? 0 : Math.sin(time * 3.2) * .14;
+            const point = LEVEL[target];
+            set.pin.position.set(point.x, markerHeights[target] + pulse, point.z);
+          }
+          const sparks = set.sparks;
+          sparks.forEach((spark, i) => {
+            if (state.complete) {
+              spark.visible = true;
+              const angle = i * Math.PI / 6 + (frame.reducedMotion ? 0 : time * .72);
+              spark.position.set(player.x + Math.cos(angle) * 1.2,
+                2.71 + Math.sin(angle * 2) * .43, player.z + Math.sin(angle) * 1.2);
+              return;
+            }
+            if (state.gateOpen && i >= 6) {
+              spark.visible = true;
+              const angle = i * Math.PI / 3 + (frame.reducedMotion ? 0 : time * .39);
+              spark.position.set(LEVEL.overlook.x + Math.cos(angle) * 1.04,
+                .46 + Math.sin(angle) * .12, LEVEL.overlook.z + Math.sin(angle) * .69);
+              return;
+            }
+            spark.visible = i < 4 && state.cube !== 'socket';
+            const angle = i * Math.PI / 2 + (frame.reducedMotion ? .3 : time * 1.47);
+            spark.position.set(cube.x + Math.cos(angle) * .52, cube.y + Math.sin(angle * 2 + i) * .24,
+              cube.z + Math.sin(angle) * .52);
+          });
+        });
+      },
+      destroy,
+    };
+  } catch (error) {
+    destroy();
+    throw error;
+  }
+}

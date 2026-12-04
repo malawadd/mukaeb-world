@@ -1,0 +1,11 @@
+{
+  "name": "mukaeb-world-module",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "spacetimedb": "2.17.0"
+  }
+}
