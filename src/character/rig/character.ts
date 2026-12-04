@@ -4,6 +4,7 @@ import { box, material, texture } from './geometry';
 import { colors, drawFace } from './characterTextures';
 import { appearanceKey, costumeColors, defaultAppearance, type MukaebAppearance } from '../appearance';
 import { createCharacterCostume } from './characterCostume';
+import type { FaceReaction } from '../faceDrawing';
 
 // Adapted from the supplied character-playground: rigid cube, floating extremities, canvas face.
 export function createMukaeb(initialAppearance: MukaebAppearance = defaultAppearance) {
@@ -21,6 +22,7 @@ export function createMukaeb(initialAppearance: MukaebAppearance = defaultAppear
   const panels: THREE.Group[] = [];
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group(); pivot.position.set(side * .63, -.04, 0); core.add(pivot);
+    pivot.name = side < 0 ? 'left-coat' : 'right-coat';
     const shape = new THREE.Shape();
     shape.moveTo(-.15, 0); shape.lineTo(.15, 0); shape.lineTo(.24, -.88); shape.lineTo(-.21, -.88);
     const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: .09, bevelEnabled: false }), material(colors.light));
@@ -52,8 +54,14 @@ export function createMukaeb(initialAppearance: MukaebAppearance = defaultAppear
   }
   applyAppearance(initialAppearance);
   const target = new THREE.Vector3();
+  function setFaceReaction(id: string, reaction: FaceReaction) {
+    if (stamp === id) return;
+    stamp = id;
+    drawFace(face.ctx, appearance, reaction);
+    face.map.needsUpdate = true;
+  }
   return {
-    root, applyAppearance,
+    root, applyAppearance, setFaceReaction,
     update(pose: CharacterPose, time: number, dt: number, reduced: boolean, deskLesson = false) {
       const wave = reduced ? .35 : Math.sin(time * 4.5);
       const breath = reduced ? 0 : Math.sin(time * 1.8) * .018;
@@ -82,7 +90,7 @@ export function createMukaeb(initialAppearance: MukaebAppearance = defaultAppear
       const phase = reduced ? 0 : time % 4.6;
       const blink = phase > 4.35 ? Math.sin((phase - 4.35) / .25 * Math.PI) : 0;
       const next = `${Math.round(blink * 8)}-${pose}`;
-      if (stamp !== next) { drawFace(face.ctx, appearance, { blink, ...poseReaction(pose) }); face.map.needsUpdate = true; stamp = next; }
+      setFaceReaction(next, { blink, ...poseReaction(pose) });
     },
   };
 }

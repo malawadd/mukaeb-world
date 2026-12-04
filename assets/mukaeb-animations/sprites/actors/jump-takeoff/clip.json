@@ -1,0 +1,66 @@
+{
+  "id": "jump-takeoff",
+  "label": "Jump takeoff",
+  "frames": 14,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    8,
+    10,
+    12,
+    14
+  ],
+  "cues": [
+    {
+      "frame": 7,
+      "name": "feet-braced"
+    },
+    {
+      "frame": 12,
+      "name": "takeoff"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      11,
+      [
+        0,
+        0,
+        0.1
+      ]
+    ],
+    [
+      14,
+      [
+        0,
+        0.31,
+        0.39
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 1
+    }
+  ]
+}

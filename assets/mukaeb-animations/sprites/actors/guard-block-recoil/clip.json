@@ -1,0 +1,45 @@
+{
+  "id": "guard-block-recoil",
+  "label": "Block recoil",
+  "frames": 19,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    14,
+    15,
+    16,
+    18,
+    19
+  ],
+  "cues": [
+    {
+      "frame": 5,
+      "name": "shield-contact"
+    },
+    {
+      "frame": 15,
+      "name": "left-foot-plant"
+    }
+  ],
+  "travel": [],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 5
+    }
+  ]
+}

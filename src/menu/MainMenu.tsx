@@ -36,6 +36,7 @@ export function MainMenu({ profile }: { profile: Profile }) {
           ) : (
             <p className={styles.status} role="status">Connecting to your character profile…</p>
           )}
+          <a className={styles.secondary} href="#/animations">Animation Preview</a>
         </div>
         {(profile.error || profile.storageWarning) && (
           <div className={styles.status} role="status">

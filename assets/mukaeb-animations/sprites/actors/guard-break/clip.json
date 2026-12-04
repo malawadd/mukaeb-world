@@ -1,0 +1,77 @@
+{
+  "id": "guard-break",
+  "label": "Guard break",
+  "frames": 27,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    27
+  ],
+  "cues": [
+    {
+      "frame": 5,
+      "name": "guard-break"
+    },
+    {
+      "frame": 12,
+      "name": "right-foot-brace"
+    },
+    {
+      "frame": 27,
+      "name": "guard-recovered"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      10,
+      [
+        0,
+        0,
+        -0.53
+      ]
+    ],
+    [
+      27,
+      [
+        0,
+        0,
+        -0.58
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    }
+  ]
+}

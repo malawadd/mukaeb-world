@@ -1,0 +1,50 @@
+{
+  "id": "fall",
+  "label": "Fall",
+  "frames": 20,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18
+  ],
+  "cues": [],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      20,
+      [
+        0,
+        -1.35,
+        0.22
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 2
+    }
+  ]
+}

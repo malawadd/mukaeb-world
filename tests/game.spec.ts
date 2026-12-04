@@ -67,6 +67,8 @@ async function finish(page: Page) {
   await approach(page, 'KeyW', 'Place the sun cube');
   await page.getByRole('button', { name: 'Place the sun cube', exact: true }).click();
   await expect(page.getByText('Walk through the gate to the overlook.', { exact: true })).toBeVisible();
+  // Placement opens the gate at contact. Give the character time to finish the recovery.
+  await move(page, [], .35);
   await move(page, ['KeyA'], .58);
   await page.keyboard.down('KeyW');
   try { await expect(page.getByText('Saltglass Gate opened', { exact: true })).toBeVisible({ timeout: 10_000 }); }

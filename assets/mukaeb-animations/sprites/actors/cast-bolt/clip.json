@@ -1,0 +1,44 @@
+{
+  "id": "cast-bolt",
+  "label": "Bolt",
+  "frames": 22,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    9,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22
+  ],
+  "cues": [
+    {
+      "frame": 9,
+      "name": "release"
+    }
+  ],
+  "travel": [],
+  "effects": [
+    "fire-bolt",
+    "frost-shard"
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 5
+    }
+  ]
+}

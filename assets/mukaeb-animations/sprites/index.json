@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "clockFps": 24,
+  "nominalSheetFps": 12,
+  "cellSize": 256,
+  "pageRows": 8,
+  "pivot": {
+    "x": 128,
+    "y": 183.6674056249015
+  },
+  "worldUnitsPerPixel": 0.03125,
+  "columns": [
+    {
+      "column": 0,
+      "yawRadians": 0
+    },
+    {
+      "column": 1,
+      "yawRadians": 0.7853981633974483
+    },
+    {
+      "column": 2,
+      "yawRadians": 1.5707963267948966
+    },
+    {
+      "column": 3,
+      "yawRadians": 2.356194490192345
+    },
+    {
+      "column": 4,
+      "yawRadians": 3.141592653589793
+    },
+    {
+      "column": 5,
+      "yawRadians": 3.9269908169872414
+    },
+    {
+      "column": 6,
+      "yawRadians": 4.71238898038469
+    },
+    {
+      "column": 7,
+      "yawRadians": 5.497787143782138
+    }
+  ],
+  "groups": [
+    {
+      "id": "ground",
+      "label": "Ground movement",
+      "clips": [
+        "idle",
+        "walk-start",
+        "walk",
+        "run",
+        "sprint",
+        "brake",
+        "pivot",
+        "strafe-left",
+        "strafe-right",
+        "backpedal"
+      ]
+    },
+    {
+      "id": "traversal",
+      "label": "Traversal",
+      "clips": [
+        "jump-takeoff",
+        "jump-airborne",
+        "fall",
+        "land-soft",
+        "land-hard",
+        "ledge-grab",
+        "climb",
+        "mantle",
+        "vault",
+        "glide",
+        "swim",
+        "tread-water"
+      ]
+    },
+    {
+      "id": "sword",
+      "label": "Sword",
+      "clips": [
+        "sword-draw",
+        "sword-sheathe",
+        "sword-ready",
+        "sword-slash-out",
+        "sword-slash-return",
+        "sword-combo-finisher",
+        "sword-thrust",
+        "sword-heavy-overhead",
+        "sword-spin",
+        "sword-running-cut",
+        "sword-aerial-cut",
+        "sword-riposte"
+      ]
+    },
+    {
+      "id": "defense",
+      "label": "Defense and evasion",
+      "clips": [
+        "guard-raise",
+        "guard-hold",
+        "guard-lower",
+        "guard-strafe-left",
+        "guard-strafe-right",
+        "guard-backpedal",
+        "guard-block-recoil",
+        "guard-parry",
+        "guard-shield-bash",
+        "dodge-left",
+        "dodge-right",
+        "dodge-backstep",
+        "dodge-forward-roll"
+      ]
+    },
+    {
+      "id": "damage",
+      "label": "Damage and recovery",
+      "clips": [
+        "flinch",
+        "stagger",
+        "guard-break",
+        "knockback",
+        "knockdown",
+        "downed",
+        "get-up",
+        "defeat"
+      ]
+    },
+    {
+      "id": "magic",
+      "label": "Magic",
+      "clips": [
+        "cast-aim",
+        "cast-bolt",
+        "cast-lob",
+        "cast-charge",
+        "cast-release",
+        "cast-ground-burst",
+        "cast-channel",
+        "cast-ward",
+        "cast-heal",
+        "cast-enchant",
+        "cast-summon",
+        "cast-blink-out",
+        "cast-blink-in",
+        "cast-interrupt"
+      ]
+    },
+    {
+      "id": "interaction",
+      "label": "Interaction",
+      "clips": [
+        "pickup",
+        "carry",
+        "carry-walk",
+        "place",
+        "push",
+        "pull",
+        "use",
+        "eat",
+        "drink",
+        "wave",
+        "cheer",
+        "punch"
+      ]
+    }
+  ],
+  "effects": [
+    "fire-bolt",
+    "frost-shard",
+    "lobbed-orb",
+    "charge-aura",
+    "lightning-release",
+    "earth-burst",
+    "beam",
+    "ward",
+    "healing-pulse",
+    "enchantment",
+    "summon-ring",
+    "blink",
+    "fizzle"
+  ]
+}

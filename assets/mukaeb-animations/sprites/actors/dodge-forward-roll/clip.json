@@ -1,0 +1,95 @@
+{
+  "id": "dodge-forward-roll",
+  "label": "Forward roll",
+  "frames": 30,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    27,
+    28,
+    30
+  ],
+  "cues": [
+    {
+      "frame": 8,
+      "name": "evade-start"
+    },
+    {
+      "frame": 16,
+      "name": "roll-midpoint"
+    },
+    {
+      "frame": 24,
+      "name": "evade-end"
+    },
+    {
+      "frame": 27,
+      "name": "feet-plant"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      5,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      24,
+      [
+        0,
+        0,
+        1.5
+      ]
+    ],
+    [
+      30,
+      [
+        0,
+        0,
+        1.68
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 1
+    }
+  ]
+}

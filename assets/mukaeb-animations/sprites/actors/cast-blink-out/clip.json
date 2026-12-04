@@ -1,0 +1,49 @@
+{
+  "id": "cast-blink-out",
+  "label": "Blink out",
+  "frames": 23,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    15,
+    16,
+    18,
+    20,
+    22,
+    23
+  ],
+  "cues": [
+    {
+      "frame": 11,
+      "name": "effect-start"
+    },
+    {
+      "frame": 15,
+      "name": "vanish"
+    }
+  ],
+  "travel": [],
+  "effects": [
+    "blink"
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 7
+    }
+  ]
+}

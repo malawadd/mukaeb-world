@@ -9,6 +9,7 @@
     "dev:db": "node scripts/dev-db.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "export:animations": "node scripts/export-animations.mjs",
     "test": "vitest run src",
     "test:db": "vitest run spacetimedb/test/profile.integration.test.ts",
     "test:browser": "playwright test",

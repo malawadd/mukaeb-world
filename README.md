@@ -53,3 +53,7 @@ The 2.5D view spends time baking directional sprites on first entry. The first 3
 The Academy's procedural Three.js rig drives the live creator. The 2.5D trial bakes the same rig into directional Pixi sprites. The 3D trial uses native `@pixi/3d` beta meshes and mirrors the rig's geometry, transformations, and canvas textures. Both views read the same simulation, which commits pickups and placement independently of rendering. Both playground views use WebGL 2. The creator has an appearance-aware fallback when WebGL is unavailable.
 
 The playground currently runs one local quest with scripted dialogue. A multiplayer module can move world commands and state transitions into authoritative reducers, sharing nearby world state through region-scoped subscriptions. AI agents can propose dialogue and game intents through a separate service. Server rules should validate those intents and own any inventory, currency, or settlement changes.
+
+## Animation pack
+
+Open **Animation Preview** from the title menu to explore 81 sword, spell, traversal, and interaction animations with your saved character in either view. The [animation pack guide](assets/mukaeb-animations/README.md) links the sprite sheets and illustrated movement boards and explains how to regenerate and use them.

@@ -1,0 +1,59 @@
+{
+  "id": "run",
+  "label": "Run",
+  "frames": 20,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18
+  ],
+  "cues": [
+    {
+      "frame": 0,
+      "name": "left-foot-plant"
+    },
+    {
+      "frame": 10,
+      "name": "right-foot-plant"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      20,
+      [
+        0,
+        0,
+        3.0232558139534884
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 2
+    }
+  ]
+}

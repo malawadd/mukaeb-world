@@ -22,7 +22,7 @@ function attributes(geometry: BufferGeometry) {
   return { positions: new Float32Array(positions.array), normals: new Float32Array(normals.array), uvs: flipped };
 }
 
-export function createNativeRig(appearance: MukaebAppearance) {
+export function createNativeRig(appearance: MukaebAppearance, prepare?: (rig: ReturnType<typeof createMukaeb>) => void) {
   const rig = createMukaeb(appearance);
   const nodes: { source: Object3D; target: Container3D }[] = [];
   const materials = new Map<MeshStandardMaterial, PhongMaterial>();
@@ -87,6 +87,7 @@ export function createNativeRig(appearance: MukaebAppearance) {
     disposeTree(rig.root);
   };
   try {
+    prepare?.(rig);
     for (const child of rig.root.children) {
       const target = new Container3D({ label: child.name || null });
       root.addChild(target);

@@ -1,0 +1,37 @@
+{
+  "id": "flinch",
+  "label": "Light flinch",
+  "frames": 13,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    12,
+    13
+  ],
+  "cues": [
+    {
+      "frame": 3,
+      "name": "hit-recoil"
+    }
+  ],
+  "travel": [],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 1
+    }
+  ]
+}

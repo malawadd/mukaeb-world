@@ -1,9 +1,18 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { defaultAppearance } from './character/appearance';
 import { MainMenu } from './menu/MainMenu';
 import { useProfile } from './profiles/useProfile';
 
 const Creator = lazy(() => import('./creator/Creator').then(({ Creator }) => ({ default: Creator })));
 const Playground = lazy(() => import('./playground/Playground').then(({ Playground }) => ({ default: Playground })));
+const AnimationPreview = lazy(() => import('./animations-preview/AnimationPreview').then(({ AnimationPreview }) => ({ default: AnimationPreview })));
+
+const titles = {
+  menu: 'Mukaeb World',
+  create: 'Character Creator · Mukaeb World',
+  playground: 'Saltglass Gate · Mukaeb World',
+  animations: 'Animation Preview · Mukaeb World',
+};
 
 function subscribe(listener: () => void) {
   window.addEventListener('hashchange', listener);
@@ -13,6 +22,7 @@ function subscribe(listener: () => void) {
 function getScreen() {
   if (window.location.hash === '#/create') return 'create';
   if (window.location.hash === '#/playground') return 'playground';
+  if (window.location.hash === '#/animations') return 'animations';
   return 'menu';
 }
 
@@ -21,12 +31,13 @@ export function App() {
   const profile = useProfile();
   const [profileWasReady, setProfileWasReady] = useState(profile.ready);
   const waitingForProfile = !profileWasReady && !profile.ready;
-  const showMenu = screen === 'menu' || waitingForProfile || (screen === 'playground' && !profile.appearance);
+  const showMenu = screen === 'menu' || (waitingForProfile && screen !== 'animations')
+    || (screen === 'playground' && !profile.appearance);
 
   useEffect(() => { if (profile.ready && !profileWasReady) setProfileWasReady(true); }, [profile.ready, profileWasReady]);
 
   useEffect(() => {
-    document.title = showMenu ? 'Mukaeb World' : screen === 'create' ? 'Character Creator · Mukaeb World' : 'Saltglass Gate · Mukaeb World';
+    document.title = titles[showMenu ? 'menu' : screen];
   }, [screen, showMenu]);
 
   return showMenu ? <MainMenu profile={profile} /> : (
@@ -42,6 +53,8 @@ export function App() {
           }}
           onBack={() => { window.location.hash = '/'; }}
         />
+      ) : screen === 'animations' ? (
+        <AnimationPreview appearance={profile.appearance ?? defaultAppearance} saved={Boolean(profile.appearance)} />
       ) : profile.appearance && (
         <Playground appearance={profile.appearance} onBack={() => { window.location.hash = '/'; }} />
       )}

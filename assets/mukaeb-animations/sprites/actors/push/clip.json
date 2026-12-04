@@ -1,0 +1,75 @@
+{
+  "id": "push",
+  "label": "Push",
+  "frames": 25,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    25
+  ],
+  "cues": [
+    {
+      "frame": 6,
+      "name": "hands-contact"
+    },
+    {
+      "frame": 12,
+      "name": "push-force"
+    },
+    {
+      "frame": 25,
+      "name": "right-foot-plant"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      9,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      25,
+      [
+        0,
+        0,
+        0.48
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 6
+    }
+  ]
+}

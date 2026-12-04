@@ -10,4 +10,5 @@ test-results/
 .spacetime-data/
 spacetimedb/dist/
 /.inspiration
+/.social-exports/
 package-lock.json

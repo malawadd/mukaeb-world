@@ -1,0 +1,86 @@
+{
+  "id": "eat",
+  "label": "Eat",
+  "frames": 72,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    23,
+    24,
+    25,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40,
+    42,
+    44,
+    46,
+    48,
+    50,
+    52,
+    54,
+    56,
+    58,
+    60,
+    62,
+    64,
+    66,
+    68,
+    70,
+    72
+  ],
+  "cues": [
+    {
+      "frame": 23,
+      "name": "bread-mouth-contact"
+    },
+    {
+      "frame": 25,
+      "name": "bite-taken"
+    }
+  ],
+  "travel": [],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 8
+    },
+    {
+      "file": "page-04.png",
+      "firstSample": 24,
+      "rows": 8
+    },
+    {
+      "file": "page-05.png",
+      "firstSample": 32,
+      "rows": 7
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "id": "cast-charge",
+  "label": "Charge spell",
+  "frames": 34,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34
+  ],
+  "cues": [
+    {
+      "frame": 8,
+      "name": "effect-start"
+    },
+    {
+      "frame": 20,
+      "name": "charge-ready"
+    }
+  ],
+  "travel": [],
+  "effects": [
+    "charge-aura"
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 2
+    }
+  ]
+}

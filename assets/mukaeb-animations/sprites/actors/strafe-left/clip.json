@@ -1,0 +1,61 @@
+{
+  "id": "strafe-left",
+  "label": "Strafe left",
+  "frames": 24,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22
+  ],
+  "cues": [
+    {
+      "frame": 0,
+      "name": "left-foot-plant"
+    },
+    {
+      "frame": 12,
+      "name": "right-foot-plant"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      24,
+      [
+        -0.819672131147541,
+        0,
+        0
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "sword-running-cut",
+  "label": "Running cut",
+  "frames": 25,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    25
+  ],
+  "cues": [
+    {
+      "frame": 8,
+      "name": "left-foot-plant"
+    },
+    {
+      "frame": 8,
+      "name": "blade-contact"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      12,
+      [
+        0,
+        0,
+        0.95
+      ]
+    ],
+    [
+      25,
+      [
+        0,
+        0,
+        1.23
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 6
+    }
+  ]
+}

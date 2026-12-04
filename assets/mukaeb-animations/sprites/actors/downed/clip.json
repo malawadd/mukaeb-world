@@ -1,0 +1,20 @@
+{
+  "id": "downed",
+  "label": "Downed hold",
+  "frames": 1,
+  "playback": "hold",
+  "sampleFrames": [
+    0,
+    1
+  ],
+  "cues": [],
+  "travel": [],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 2
+    }
+  ]
+}

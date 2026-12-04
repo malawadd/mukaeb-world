@@ -1,0 +1,87 @@
+{
+  "id": "pull",
+  "label": "Pull",
+  "frames": 25,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    23,
+    24,
+    25
+  ],
+  "cues": [
+    {
+      "frame": 7,
+      "name": "two-hand-grip"
+    },
+    {
+      "frame": 11,
+      "name": "pull-force"
+    },
+    {
+      "frame": 11,
+      "name": "right-foot-plant"
+    },
+    {
+      "frame": 23,
+      "name": "left-foot-plant"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      9,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      25,
+      [
+        0,
+        0,
+        -0.45
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 1
+    }
+  ]
+}

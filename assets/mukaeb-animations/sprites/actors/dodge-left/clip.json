@@ -1,0 +1,81 @@
+{
+  "id": "dodge-left",
+  "label": "Dodge left",
+  "frames": 18,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18
+  ],
+  "cues": [
+    {
+      "frame": 5,
+      "name": "evade-start"
+    },
+    {
+      "frame": 10,
+      "name": "left-foot-plant"
+    },
+    {
+      "frame": 11,
+      "name": "evade-end"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      4,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      11,
+      [
+        -0.98,
+        0,
+        0
+      ]
+    ],
+    [
+      18,
+      [
+        -1.1,
+        0,
+        0
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}

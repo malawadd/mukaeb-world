@@ -1,0 +1,78 @@
+import { Group, type Object3D } from 'three';
+import type { FaceReaction } from '../faceDrawing';
+import type { createMukaeb } from '../rig/character';
+import { jointChannels, type Face, type Joint, type JointChannel, type ResolvedPose, type Vec3 } from './model';
+import { makeItem, makeShield, makeSword } from './props';
+
+const nodeNames: Record<JointChannel, string> = {
+  body: 'rigid-cube', leftHand: 'left-hand', rightHand: 'right-hand', leftFoot: 'left-foot',
+  rightFoot: 'right-foot', leftCoat: 'left-coat', rightCoat: 'right-coat',
+};
+const rests: Record<JointChannel, Vec3> = {
+  body: [0, 1.36, 0], leftHand: [-1.15, .98, .40], rightHand: [1.15, .98, .40],
+  leftFoot: [-.32, .16, .14], rightFoot: [.32, .16, .14], leftCoat: [-.63, -.04, 0], rightCoat: [.63, -.04, 0],
+};
+
+const reactions: Record<Face, FaceReaction> = {
+  neutral: {}, focused: { expression: 'focused', blink: .18 }, hurt: { expression: 'hurt', blink: .86 },
+  effort: { expression: 'effort', blink: .3 }, happy: { happy: true }, blink: { blink: 1 },
+  rest: { blink: 1 },
+};
+
+function applyJoint(node: Object3D, rest: Vec3, joint: Joint) {
+  const [x, y, z] = joint.position;
+  node.position.set(rest[0] + x, rest[1] + y, rest[2] + z);
+  node.rotation.set(...joint.rotation);
+}
+
+export function attachAnimationRig(rig: ReturnType<typeof createMukaeb>) {
+  const actor = new Group();
+  actor.name = 'animation-actor';
+  actor.add(...[...rig.root.children]);
+  rig.root.add(actor);
+  function getNode(id: JointChannel) {
+    const node = actor.getObjectByName(nodeNames[id]);
+    const target = id === 'body' ? node?.parent : node;
+    if (!target) throw new Error(`Missing character animation joint ${id}`);
+    return target;
+  }
+  const joints = jointChannels.map((id) => ({ id, node: getNode(id), rest: rests[id] }));
+  const left = getNode('leftHand'), right = getNode('rightHand'), body = getNode('body');
+  const drawn = makeSword(), sheathed = makeSword();
+  right.add(drawn);
+  sheathed.position.set(.58, .10, -.88);
+  sheathed.rotation.z = -.59;
+  body.add(sheathed);
+  const shield = makeShield(), stowed = makeShield();
+  left.add(shield);
+  stowed.position.set(-.49, .06, -.93);
+  stowed.rotation.y = Math.PI;
+  body.add(stowed);
+
+  const cargo = makeItem('cube');
+  actor.add(cargo);
+  const foods = (['bread', 'bitten-bread', 'bottle'] as const).map((id) => {
+    const prop = makeItem(id);
+    prop.position.set(0, .10, .105);
+    right.add(prop);
+    return { id, prop };
+  });
+
+  return {
+    apply(pose: ResolvedPose) {
+      actor.rotation.y = pose.turn;
+      actor.visible = !pose.hidden;
+      for (const { id, node, rest } of joints) applyJoint(node, rest, pose[id]);
+      drawn.visible = pose.sword === 'hand';
+      sheathed.visible = pose.sword === 'back';
+      shield.visible = pose.shield === 'hand';
+      stowed.visible = pose.shield === 'back';
+      cargo.visible = pose.item === 'cube';
+      cargo.position.copy(left.position).lerp(right.position, .5);
+      cargo.position.z += .15;
+      cargo.rotation.set(0, .37, 0);
+      foods.forEach(({ id, prop }) => { prop.visible = id === pose.item; });
+      rig.setFaceReaction(`animation:${pose.face}`, reactions[pose.face]);
+    },
+  };
+}

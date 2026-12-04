@@ -1,0 +1,60 @@
+{
+  "id": "walk-start",
+  "label": "Walk start",
+  "frames": 14,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14
+  ],
+  "cues": [
+    {
+      "frame": 4,
+      "name": "right-foot-brace"
+    },
+    {
+      "frame": 14,
+      "name": "left-foot-plant"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      4,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      14,
+      [
+        0,
+        0,
+        0.41
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "brake",
+  "label": "Brake",
+  "frames": 17,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    14,
+    15,
+    16,
+    17
+  ],
+  "cues": [
+    {
+      "frame": 5,
+      "name": "left-foot-skid"
+    },
+    {
+      "frame": 15,
+      "name": "right-foot-settle"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      5,
+      [
+        0,
+        0,
+        0.47
+      ]
+    ],
+    [
+      17,
+      [
+        0,
+        0,
+        0.68
+      ]
+    ]
+  ],
+  "effects": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}
