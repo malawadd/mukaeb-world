@@ -1,0 +1,83 @@
+import { Container, Graphics, Sprite } from 'pixi.js';
+import { guideScale, playerScale } from '../playground/renderers/actors';
+import { depth, diamond, groundOval, markerRect, paintStone, project } from '../playground/renderers/projection';
+import { avatarRow, bakeSprites, spriteFloorAnchor, spriteUnitsPerPixel } from '../playground/renderers/spriteAtlas';
+import { createSurface } from '../playground/renderers/surface';
+import { fixedPieces, labFloor, sealPillars, sky, traceTiles } from './labScenery';
+import { createStationLabels, stationFocused, type MountLabView } from './labRender';
+import { stations, waymarks } from './labWorld';
+
+export const mount: MountLabView = async (host, appearance, callbacks) => {
+  const surface = await createSurface(host, callbacks, { background: sky });
+  let sheets: ReturnType<typeof bakeSprites> | undefined;
+  const destroy = () => {
+    surface.destroy();
+    sheets?.avatar.destroy();
+    sheets?.guide.destroy();
+  };
+  try {
+    const spriteSheets = sheets = bakeSprites(appearance);
+    const world = new Container();
+    const ground = new Graphics();
+    markerRect(ground, 0, -6, 64, 45, 0xd2a374, 0, 1, -.43);
+    paintStone(ground, labFloor);
+    [...fixedPieces, ...sealPillars].sort((a, b) => depth(a.x, a.z) - depth(b.x, b.z)).forEach((piece) => paintStone(ground, piece));
+    ground.cacheAsTexture({ resolution: 36 });
+    const effects = new Graphics();
+    const actors = new Container({ sortableChildren: true });
+    const player = new Sprite({ texture: sheets.avatar.texture(Math.PI, 0), anchor: { x: .5, y: spriteFloorAnchor } });
+    player.scale.set(spriteUnitsPerPixel * playerScale);
+    const visitors = stations.map((station) => {
+      const npc = new Sprite({ texture: spriteSheets.guide.texture(.1, 0), anchor: { x: .5, y: spriteFloorAnchor } });
+      npc.scale.set(spriteUnitsPerPixel * guideScale);
+      npc.tint = { ens: 0xcaeaf6, hedera: 0xeadcf9, uniswap: 0xffdadb, tachi: 0xffe9c5, bloxchain: 0xd2edc5 }[station.id];
+      npc.position.copyFrom(project(station.x, .24, station.z));
+      npc.zIndex = depth(station.x, station.z);
+      return npc;
+    });
+    const labels = createStationLabels();
+    const trails = { shortcut: traceTiles('shortcut'), sheltered: traceTiles('sheltered') };
+    actors.addChild(...visitors, player);
+    world.addChild(ground, effects, actors);
+    surface.app.stage.addChild(world, labels.root);
+
+    return {
+      draw(snapshot, frame) {
+        surface.draw(() => {
+          const { player: motion, route, seals } = snapshot;
+          const { width, height } = surface.size;
+          const scale = Math.min(64, Math.max(23, Math.min(width / 22, height / 9.6)));
+          const follow = project(motion.x * (width < 700 ? .86 : .42), 0, motion.z * .28 - .9);
+          world.scale.set(scale);
+          world.position.set(width * .5 - follow.x * scale, height * .51 - follow.y * scale);
+          player.position.copyFrom(project(motion.x, 0, motion.z));
+          player.zIndex = depth(motion.x, motion.z);
+          player.texture = spriteSheets.avatar.texture(motion.yaw, avatarRow(motion.walking ? 'walk' : 'idle', frame.elapsed, frame.reducedMotion, 0));
+
+          effects.clear();
+          if (route) for (const tile of trails[route]) paintStone(effects, tile);
+          groundOval(effects, motion.x, motion.z, .62, 0x674f44, .31);
+          visitors.forEach((sprite, i) => {
+            const station = stations[i];
+            const focused = stationFocused(snapshot, station.id);
+            const yaw = focused ? Math.atan2(motion.x - station.x, motion.z - station.z) : .13;
+            sprite.texture = spriteSheets.guide.texture(yaw, focused ? 1 + Number(!frame.reducedMotion && frame.elapsed % 1 < .5) : 0);
+            groundOval(effects, station.x, station.z + .15, focused ? .82 : .65, station.color, focused ? .95 : .48, true);
+            const sign = project(station.x, 3.45, station.z - .60);
+            labels.place(i, { x: world.x + sign.x * scale, y: world.y + sign.y * scale });
+          });
+          for (const seal of waymarks) {
+            if (!route) continue;
+            const collected = seals.includes(seal.id);
+            diamond(effects, seal.x, .93, seal.z, .25, collected ? 0x846951 : 0xffe29f);
+            groundOval(effects, seal.x, seal.z, .68, 0xffd888, collected ? .26 : .92, true);
+          }
+        });
+      },
+      destroy,
+    };
+  } catch (error) {
+    destroy();
+    throw error;
+  }
+};

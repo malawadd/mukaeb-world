@@ -8,6 +8,7 @@ test-results/
 .env.*.local
 .spacetime/
 .spacetime-data/
+/.integration-lab/
 spacetimedb/dist/
 /.inspiration
 /.social-exports/

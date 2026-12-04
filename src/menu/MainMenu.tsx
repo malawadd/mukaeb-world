@@ -6,7 +6,7 @@ import styles from './menu.module.css';
 
 type Profile = ReturnType<typeof useProfile>;
 
-export function MainMenu({ profile }: { profile: Profile }) {
+export function MainMenu({ profile, labEnabled = false }: { profile: Profile; labEnabled?: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -37,6 +37,7 @@ export function MainMenu({ profile }: { profile: Profile }) {
             <p className={styles.status} role="status">Connecting to your character profile…</p>
           )}
           <a className={styles.secondary} href="#/animations">Animation Preview</a>
+          {labEnabled && profile.appearance && <a className={styles.secondary} href="#/integration-lab">Integration Lab</a>}
         </div>
         {(profile.error || profile.storageWarning) && (
           <div className={styles.status} role="status">

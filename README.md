@@ -7,7 +7,7 @@ Create a Mukaeb and explore Saltglass Gate, a short adventure in a cube-built de
 With Node 22.12 or later installed, run the browser-save edition.
 
 ```sh
-npm ci
+npm install
 npm run dev
 ```
 
@@ -57,3 +57,7 @@ The playground currently runs one local quest with scripted dialogue. A multipla
 ## Animation pack
 
 Open **Animation Preview** from the title menu to explore 81 sword, spell, traversal, and interaction animations with your saved character in either view. The [animation pack guide](assets/mukaeb-animations/README.md) links the sprite sheets and illustrated movement boards and explains how to regenerate and use them.
+
+## Integration Lab
+
+Run `npm run dev:lab`, create or load a Mukaeb, and open **Integration Lab**. Walk with the usual controls and press **E** to open each station. Switch between **2.5D** and **3D Beta** without resetting an interaction. The default fixture mode works without wallets or network credentials. [Integration Lab setup](docs/integration-lab.md)

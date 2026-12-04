@@ -6,12 +6,16 @@ import { useProfile } from './profiles/useProfile';
 const Creator = lazy(() => import('./creator/Creator').then(({ Creator }) => ({ default: Creator })));
 const Playground = lazy(() => import('./playground/Playground').then(({ Playground }) => ({ default: Playground })));
 const AnimationPreview = lazy(() => import('./animations-preview/AnimationPreview').then(({ AnimationPreview }) => ({ default: AnimationPreview })));
+const labEnabled = import.meta.env.DEV && import.meta.env.VITE_INTEGRATION_LAB === '1';
+const IntegrationLab = labEnabled
+  ? lazy(() => import('./integration-lab/IntegrationLab').then(({ IntegrationLab }) => ({ default: IntegrationLab }))) : null;
 
 const titles = {
   menu: 'Mukaeb World',
   create: 'Character Creator · Mukaeb World',
   playground: 'Saltglass Gate · Mukaeb World',
   animations: 'Animation Preview · Mukaeb World',
+  lab: 'Integration Lab · Mukaeb World',
 };
 
 function subscribe(listener: () => void) {
@@ -23,6 +27,7 @@ function getScreen() {
   if (window.location.hash === '#/create') return 'create';
   if (window.location.hash === '#/playground') return 'playground';
   if (window.location.hash === '#/animations') return 'animations';
+  if (labEnabled && window.location.hash === '#/integration-lab') return 'lab';
   return 'menu';
 }
 
@@ -32,7 +37,7 @@ export function App() {
   const [profileWasReady, setProfileWasReady] = useState(profile.ready);
   const waitingForProfile = !profileWasReady && !profile.ready;
   const showMenu = screen === 'menu' || (waitingForProfile && screen !== 'animations')
-    || (screen === 'playground' && !profile.appearance);
+    || ((screen === 'playground' || screen === 'lab') && !profile.appearance);
 
   useEffect(() => { if (profile.ready && !profileWasReady) setProfileWasReady(true); }, [profile.ready, profileWasReady]);
 
@@ -40,7 +45,7 @@ export function App() {
     document.title = titles[showMenu ? 'menu' : screen];
   }, [screen, showMenu]);
 
-  return showMenu ? <MainMenu profile={profile} /> : (
+  return showMenu ? <MainMenu profile={profile} labEnabled={labEnabled} /> : (
     <Suspense fallback={<main className="screen-loading" role="status">Loading Mukaeb World…</main>}>
       {screen === 'create' ? (
         <Creator
@@ -55,6 +60,8 @@ export function App() {
         />
       ) : screen === 'animations' ? (
         <AnimationPreview appearance={profile.appearance ?? defaultAppearance} saved={Boolean(profile.appearance)} />
+      ) : screen === 'lab' ? (
+        profile.appearance && IntegrationLab && <IntegrationLab appearance={profile.appearance} onBack={() => { window.location.hash = '/'; }} />
       ) : profile.appearance && (
         <Playground appearance={profile.appearance} onBack={() => { window.location.hash = '/'; }} />
       )}

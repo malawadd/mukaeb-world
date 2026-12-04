@@ -1,0 +1,11 @@
+# Bloxchain guarded vault
+
+Use a Sepolia requester in `WALLET_SECRET` and two distinct dedicated test accounts in `BLOXCHAIN_REVIEWER_SECRET` and `BLOXCHAIN_EXECUTOR_SECRET`. The reviewer owns the official BasicAccount and signs its approval. The executor is its broadcaster. The requester signs the door-specific request and cannot execute the governed account. `BLOXCHAIN_RECOVERY_ADDRESS` specifies a fourth distinct Sepolia address. Fund the reviewer and executor with Sepolia ETH before setup.
+
+With the local Lab running in testnet mode, run `npm run lab:operation -- setup bloxchain`. The backend clones the official BasicAccount through BasicFactory, deploys `LabVault`, then configures the exact door selector and target whitelist. Add the returned `account` and `vault` to `BLOXCHAIN_ACCOUNT_ADDRESS` and `BLOXCHAIN_VAULT_ADDRESS` in `.env.integrations.local` and restart the Lab. Reuse the printed operation ID to reconcile a pending setup. [Official Bloxchain deployment catalog](https://github.com/PracticalParticle/Bloxchain-Protocol)
+
+The Lab's refusal is an `eth_call` to the real deployed account using the wrong executor. It has no transaction hash. The permitted flow is a signed and separately submitted testnet transaction. Completion requires both a successful EngineBlox inner result and the Lab Vault's matching event.
+
+Live verification recorded a wrong-executor refusal at Sepolia block 12271365, then opened the deployed vault in block 12271366. [Official account mint](https://sepolia.etherscan.io/tx/0x01b528e3e277cfaaa512e397c91c2b3adc56842fad1c911cd9149dc60bf5ad96) · [Vault deployment](https://sepolia.etherscan.io/tx/0x50231787f34fe651467b192a1e7b7c41e770d8aaa774c11c128c48cfb57dd4e1) · [Role configuration](https://sepolia.etherscan.io/tx/0x2daa3663b2f86352b5fb2fc19412bb0a5cf84436cf31d4a2afe77edbc83c9c89) · [Authorized opening](https://sepolia.etherscan.io/tx/0x3d74d1b2a5e75ea8a7bd371e25178e05d97510c51eacdac9689089ae76c30442)
+
+The Solidity tests check role separation, replay and use on the wrong chain. With Foundry, set `FOUNDRY_TEST=contracts/bloxchain` and run `forge test --contracts contracts/bloxchain --match-path 'contracts/bloxchain/*.t.sol'`. Use temporary `--out` and `--cache-path` directories to keep build output outside the working tree.

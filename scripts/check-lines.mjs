@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const max = 300;
-const skippedDirectories = new Set(['.git', '.social-exports', '.spacetime', '.spacetime-data', 'node_modules', 'dist', 'coverage', 'playwright-report', 'test-results']);
-const generatedPaths = new Set(['src/module_bindings']);
+const skippedDirectories = new Set(['.git', '.social-exports', '.integration-lab', '.spacetime', '.spacetime-data', 'node_modules', 'dist', 'coverage', 'playwright-report', 'test-results']);
+const generatedPaths = new Set(['src/module_bindings', 'contracts/tachi/out', 'contracts/tachi/cache', 'contracts/bloxchain/out', 'contracts/bloxchain/cache']);
 const generatedFiles = new Set(['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock']);
 const sourceExtensions = new Set([
   '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css', '.html', '.json', '.yaml', '.yml',
-  '.sh', '.ps1', '.cmd', '.bat', '.sql', '.rs', '.wgsl', '.glsl', '.vert', '.frag',
+  '.sh', '.ps1', '.cmd', '.bat', '.sql', '.rs', '.sol', '.wgsl', '.glsl', '.vert', '.frag',
 ]);
 const overLimit = [];
 let files = 0;
