@@ -1,0 +1,61 @@
+{
+  "id": "takeoff",
+  "label": "Wing unfurl and takeoff",
+  "frames": 23,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    23
+  ],
+  "cues": [
+    {
+      "frame": 8,
+      "name": "perch-release"
+    },
+    {
+      "frame": 10,
+      "name": "downstroke"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      23,
+      [
+        0,
+        0.64,
+        0.15
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 5
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "hare-break",
+  "label": "A hare breaks cover",
+  "frames": 143,
+  "view": {
+    "width": 11,
+    "height": 6.8,
+    "targetY": 1.1
+  },
+  "description": "A Dune Hare ducks one way, then bounds across the scrub to escape a pursuing Silt Hound.",
+  "props": [
+    {
+      "kind": "scrub",
+      "position": [
+        0.85,
+        0,
+        0.9
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "scrub",
+      "position": [
+        2.6,
+        0,
+        -0.4
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "scree",
+      "position": [
+        -1.15,
+        0,
+        -0.95
+      ],
+      "direction": 0
+    }
+  ],
+  "cues": [
+    {
+      "frame": 41,
+      "name": "Break cover",
+      "effect": "dust",
+      "at": [
+        0.3,
+        0.1,
+        0.55
+      ]
+    },
+    {
+      "frame": 77,
+      "name": "Switch direction"
+    },
+    {
+      "frame": 112,
+      "name": "Hare escapes"
+    }
+  ],
+  "playback": "once",
+  "tracks": [
+    {
+      "id": "hare",
+      "species": "dune-hare",
+      "path": [
+        [0,0.3,0,0.55,6],
+        [40,0.3,0,0.55,1],
+        [63,1.47,0,1.56,3],
+        [101,3.6,0,-0.46,5],
+        [135,2,0,-1.7,6]
+      ],
+      "actions": [
+        [0,"feed"],
+        [30,"alert"],
+        [41,"zigzag-dodge"],
+        [63,"sprint"],
+        [103,"bound"]
+      ]
+    },
+    {
+      "id": "hound",
+      "species": "silt-hound",
+      "path": [
+        [0,-3.4,0,0.35,2],
+        [40,-2.2,0,0.35,2],
+        [93,1.9,0,0.93,2],
+        [114,2.8,0,0.93,4]
+      ],
+      "actions": [
+        [0,"scent-tracking"],
+        [42,"gallop"],
+        [95,"attack-recovery"],
+        [117,"alert"]
+      ]
+    }
+  ]
+}

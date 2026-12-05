@@ -1,0 +1,85 @@
+{
+  "id": "warm-stone",
+  "label": "Warm stone, cool shade",
+  "frames": 146,
+  "view": {
+    "width": 11,
+    "height": 6.8,
+    "targetY": 1.1
+  },
+  "description": "A basking Glass Lizard warns with its leaf tail and slips behind a shaded ledge.",
+  "props": [
+    {
+      "kind": "scree",
+      "position": [
+        2.75,
+        0,
+        -0.55
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "scrub",
+      "position": [
+        3.3,
+        0,
+        -0.9
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "salt",
+      "position": [
+        0.7,
+        0,
+        0.78
+      ],
+      "direction": 0
+    }
+  ],
+  "cues": [
+    {
+      "frame": 0,
+      "name": "Basking"
+    },
+    {
+      "frame": 57,
+      "name": "Tail warning"
+    },
+    {
+      "frame": 77,
+      "name": "Retreat to shade"
+    }
+  ],
+  "playback": "once",
+  "tracks": [
+    {
+      "id": "lizard",
+      "species": "glass-lizard",
+      "path": [
+        [0,0.35,0,0.5,7],
+        [72,0.35,0,0.5,3],
+        [113,3.26,0,-0.82,3]
+      ],
+      "actions": [
+        [0,"bask"],
+        [43,"alert"],
+        [57,"tail-warning"],
+        [75,"dash"],
+        [115,"settle"]
+      ]
+    },
+    {
+      "id": "traveler",
+      "species": "traveler",
+      "path": [
+        [0,-3.6,0,-1.5,1],
+        [46,-1.45,0,-0.75,1]
+      ],
+      "actions": [
+        [0,"walk"],
+        [46,"idle"]
+      ]
+    }
+  ]
+}

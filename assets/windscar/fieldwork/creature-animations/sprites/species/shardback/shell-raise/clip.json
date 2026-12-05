@@ -1,0 +1,53 @@
+{
+  "id": "shell-raise",
+  "label": "Shell raise",
+  "frames": 29,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    23,
+    24,
+    26,
+    28,
+    29
+  ],
+  "cues": [
+    {
+      "frame": 14,
+      "name": "shell-warning"
+    },
+    {
+      "frame": 23,
+      "name": "charge-ready"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 1
+    }
+  ]
+}

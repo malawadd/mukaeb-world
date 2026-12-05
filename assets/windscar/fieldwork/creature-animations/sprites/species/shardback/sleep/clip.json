@@ -1,0 +1,77 @@
+{
+  "id": "sleep",
+  "label": "Sleep",
+  "frames": 80,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40,
+    42,
+    44,
+    46,
+    48,
+    50,
+    52,
+    54,
+    56,
+    58,
+    60,
+    62,
+    64,
+    66,
+    68,
+    70,
+    72,
+    74,
+    76,
+    78
+  ],
+  "cues": [],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 8
+    },
+    {
+      "file": "page-04.png",
+      "firstSample": 24,
+      "rows": 8
+    },
+    {
+      "file": "page-05.png",
+      "firstSample": 32,
+      "rows": 8
+    }
+  ]
+}

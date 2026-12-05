@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "clockFps": 24,
+  "nominalSheetFps": 12,
+  "cellSize": 256,
+  "pageRows": 8,
+  "columns": [
+    {
+      "column": 0,
+      "yawRadians": 0
+    },
+    {
+      "column": 1,
+      "yawRadians": 0.7853981633974483
+    },
+    {
+      "column": 2,
+      "yawRadians": 1.5707963267948966
+    },
+    {
+      "column": 3,
+      "yawRadians": 2.356194490192345
+    },
+    {
+      "column": 4,
+      "yawRadians": 3.141592653589793
+    },
+    {
+      "column": 5,
+      "yawRadians": 3.9269908169872414
+    },
+    {
+      "column": 6,
+      "yawRadians": 4.71238898038469
+    },
+    {
+      "column": 7,
+      "yawRadians": 5.497787143782138
+    }
+  ],
+  "species": [
+    {
+      "id": "salt-skitter",
+      "label": "Salt Skitter",
+      "manifest": "species/salt-skitter/index.json"
+    },
+    {
+      "id": "glass-lizard",
+      "label": "Glass Lizard",
+      "manifest": "species/glass-lizard/index.json"
+    },
+    {
+      "id": "dune-hare",
+      "label": "Dune Hare",
+      "manifest": "species/dune-hare/index.json"
+    },
+    {
+      "id": "lantern-moth",
+      "label": "Lantern Moth",
+      "manifest": "species/lantern-moth/index.json"
+    },
+    {
+      "id": "ridge-kite",
+      "label": "Ridge Kite",
+      "manifest": "species/ridge-kite/index.json"
+    },
+    {
+      "id": "silt-hound",
+      "label": "Silt Hound",
+      "manifest": "species/silt-hound/index.json"
+    },
+    {
+      "id": "shardback",
+      "label": "Shardback",
+      "manifest": "species/shardback/index.json"
+    }
+  ],
+  "encounters": [
+    {
+      "id": "dawn-salt-pan",
+      "label": "Dawn at the salt pan",
+      "manifest": "encounters/dawn-salt-pan.json"
+    },
+    {
+      "id": "warm-stone",
+      "label": "Warm stone, cool shade",
+      "manifest": "encounters/warm-stone.json"
+    },
+    {
+      "id": "dusk-scrub",
+      "label": "Foraging at dusk",
+      "manifest": "encounters/dusk-scrub.json"
+    },
+    {
+      "id": "lantern-circuit",
+      "label": "The lantern circuit",
+      "manifest": "encounters/lantern-circuit.json"
+    },
+    {
+      "id": "ridge-thermals",
+      "label": "Ridge thermals",
+      "manifest": "encounters/ridge-thermals.json"
+    },
+    {
+      "id": "pack-on-the-trail",
+      "label": "Pack on the trail",
+      "manifest": "encounters/pack-on-the-trail.json"
+    },
+    {
+      "id": "hare-break",
+      "label": "A hare breaks cover",
+      "manifest": "encounters/hare-break.json"
+    },
+    {
+      "id": "den-warning",
+      "label": "The den warning",
+      "manifest": "encounters/den-warning.json"
+    },
+    {
+      "id": "moth-and-lizard",
+      "label": "A narrow escape",
+      "manifest": "encounters/moth-and-lizard.json"
+    },
+    {
+      "id": "shared-salt-ledge",
+      "label": "A crowded salt ledge",
+      "manifest": "encounters/shared-salt-ledge.json"
+    }
+  ]
+}

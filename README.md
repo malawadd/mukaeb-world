@@ -2,6 +2,18 @@
 
 Create a Mukaeb and explore Saltglass Gate, a short adventure in a cube-built desert courtyard. Use the same saved character in the overhead 2.5D view and the full 3D view. Switch views during play to keep your place and compare the two implementations side by side.
 
+## Windscar Basin
+
+Choose **Free Roam** after saving a Mukaeb. Ride the horse, drive the wagon, or board the passenger cart at a stop. Head northeast through Canyon Crossing for Amber Cistern, or take the switchbacks toward Windscar Ridge. Move with **WASD** or the arrows, hold **Shift** to run or gallop, and press **E** to interact. Use **F** to deploy the windframe, **Space** to ascend, and **C** to descend. Press **J** to swing the sword in the cistern. Touch controls follow your current mode.
+
+Drag to orbit in 3D, scroll or pinch to zoom in either view, and press **Home** to recenter. **Q/R**, **Page Up/Page Down**, and **+/-** give you keyboard camera controls. Open **View & sound** to mute the basin, reduce motion, or try a longer detail range under **Experimental**.
+
+Watch Nima load Bram's shuttle near the court, or carry the spare supply crate to the loading rack yourself. The shuttle carries it to Canyon Crossing, where a porter takes it to Iris at Amber Cistern. Work and lighting follow the eight-minute basin day.
+
+Follow roadside fires, pennants and tracks to find wildlife, short stories and activities. Open **Field Journal** to review what you have found this visit. Use **1–6** to choose an offensive spell and **K** to cast. The spell selector and **Cast** button are also available on touch. Try all six at Spellcraft Yard west of the court. [Fieldwork notes and measurements](docs/windscar-fieldwork.md)
+
+Open **Performance** to select a seeded load and measure both views while keeping your free-roam position. The [environment build notes](docs/windscar-environment.md) include the concepts, before-and-after captures, and hardware results.
+
 ## Run locally
 
 With Node 22.12 or later installed, run the browser-save edition.
@@ -34,7 +46,7 @@ npm run build
 npm run test:browser
 ```
 
-The browser suite uses an installed Chrome by default. Set `MUKAEB_TEST_BROWSER=msedge` to use Edge, or `MUKAEB_TEST_ORIGIN` to test an existing build. With the database running, `npm run test:db` checks owner isolation, input validation, and guest reconnects.
+The browser suite uses an installed Chrome by default. Set `MUKAEB_TEST_BROWSER=msedge` to use Edge, `MUKAEB_TEST_ORIGIN` to test an existing build, or `MUKAEB_TEST_HARDWARE=1` to use the browser's hardware rendering configuration. With the database running, `npm run test:db` checks owner isolation, input validation, and guest reconnects.
 
 ## Renderer comparison
 
@@ -52,7 +64,7 @@ The 2.5D view spends time baking directional sprites on first entry. The first 3
 
 The Academy's procedural Three.js rig drives the live creator. The 2.5D trial bakes the same rig into directional Pixi sprites. The 3D trial uses native `@pixi/3d` beta meshes and mirrors the rig's geometry, transformations, and canvas textures. Both views read the same simulation, which commits pickups and placement independently of rendering. Both playground views use WebGL 2. The creator has an appearance-aware fallback when WebGL is unavailable.
 
-The playground currently runs one local quest with scripted dialogue. A multiplayer module can move world commands and state transitions into authoritative reducers, sharing nearby world state through region-scoped subscriptions. AI agents can propose dialogue and game intents through a separate service. Server rules should validate those intents and own any inventory, currency, or settlement changes.
+Saltglass Gate and Windscar Basin run local simulations with scripted dialogue. A multiplayer module can move world commands and state transitions into authoritative reducers, sharing nearby world state through region-scoped subscriptions. AI agents can propose dialogue and game intents through a separate service. Server rules should validate those intents and own any inventory, currency, or settlement changes.
 
 ## Animation pack
 

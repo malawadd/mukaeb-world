@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { MukaebAppearance } from '../character/appearance';
+import { cameraRelative, createCameraControls } from './cameraInput';
+import type { RoamControls } from './input';
+import type { BenchmarkMode } from './performance/benchRoutes';
+import { createComparison, type ComparisonReport } from './performance/comparison';
+import { createPerformanceMeter } from './performance/metrics';
+import type { BasinPreferences } from './preferences';
+import type { LoadPreset, RoamRenderer, RoamView } from './sceneTypes';
+import type { RoamSnapshot } from './sim/types';
+import { createRoam, EMPTY_INPUT, ROAM_STEP, stepRoam } from './sim/world';
+
+type GraphicsStatus = 'loading' | 'ready' | 'unavailable';
+const loaders = {
+  perspective: () => import('./renderers/perspective'),
+  overhead: () => import('./renderers/overhead'),
+};
+
+function visibleChange(before: RoamSnapshot, after: RoamSnapshot) {
+  return before.zone !== after.zone || before.player.ride !== after.player.ride
+    || before.player.gait !== after.player.gait || before.prompt?.label !== after.prompt?.label
+    || before.dialogue !== after.dialogue || before.player.health !== after.player.health
+    || before.notice !== after.notice || before.sound.nextId !== after.sound.nextId
+    || before.field !== after.field || before.magic.selected !== after.magic.selected
+    || before.magic.focus !== after.magic.focus || before.magic.cast !== after.magic.cast
+    || before.frontier.engaged !== after.frontier.engaged;
+}
+
+export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPreferences) {
+  const host = useRef<HTMLDivElement>(null);
+  const [playerAppearance] = useState(appearance);
+  const [snapshot, setSnapshot] = useState(createRoam);
+  const [request, setRequest] = useState({ view: 'perspective' as RoamView });
+  const [status, setStatus] = useState<GraphicsStatus>('loading');
+  const [preset, setPreset] = useState<LoadPreset>('baseline');
+  const [report, setReport] = useState<ComparisonReport | null>(null);
+  const [live, setLive] = useState(() => createPerformanceMeter().read());
+  const world = useRef(snapshot);
+  const hud = useRef(snapshot);
+  const playerView = useRef<RoamView>('perspective');
+  const activePreset = useRef<LoadPreset>('baseline');
+  const controls = useRef<RoamControls | null>(null);
+  const comparison = useRef<ReturnType<typeof createComparison> | null>(null);
+  const camera = useMemo(createCameraControls, []);
+  const options = useRef(preferences);
+  useEffect(() => { options.current = preferences; }, [preferences]);
+
+  const attach = useCallback((next: RoamControls) => { controls.current = next; }, []);
+  const mountView = useCallback((view: RoamView) => {
+    controls.current?.clear();
+    camera.setView(view);
+    setStatus('loading');
+    setRequest({ view });
+  }, [camera]);
+
+  const finishComparison = useCallback(() => {
+    const run = comparison.current;
+    if (!run) return;
+    setReport(run.report());
+    comparison.current = null;
+    hud.current = world.current;
+    setSnapshot(world.current);
+    mountView(playerView.current);
+  }, [mountView]);
+
+  useEffect(() => {
+    const container = document.createElement('div');
+    const target = host.current!;
+    container.className = 'roam-canvas-slot';
+    target.append(container);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const meter = createPerformanceMeter();
+    meter.begin(performance.now());
+    let renderer: RoamRenderer | undefined;
+    let active = true;
+    let failed = false;
+    let handle = 0;
+    let last: number | undefined;
+    let lastHud = 0;
+    let lastReport = 0;
+    let lastZone = (comparison.current?.world ?? world.current).zone;
+    let lastPreset = activePreset.current;
+    let lastQuality = options.current.experimental;
+    let accumulator = 0;
+    let ready = false;
+    const startup = window.setTimeout(() => unavailable('stalled'), 18_000);
+
+    function disposeRenderer() {
+      const attached = renderer;
+      renderer = undefined;
+      try { attached?.destroy(); }
+      catch { container.replaceChildren(); }
+    }
+
+    function unavailable(reason: 'graphics-lost' | 'stalled' = 'graphics-lost') {
+      if (!active || failed) return;
+      failed = true;
+      clearTimeout(startup);
+      cancelAnimationFrame(handle);
+      controls.current?.clear();
+      disposeRenderer();
+      const run = comparison.current;
+      if (run) {
+        run.end(reason);
+        finishComparison();
+      } else setStatus('unavailable');
+    }
+
+    function frame(now: number) {
+      if (!active || failed || !renderer) return;
+      if (document.hidden) {
+        last = undefined;
+        handle = requestAnimationFrame(frame);
+        return;
+      }
+
+      const run = comparison.current;
+      if (run && run.view !== request.view) return;
+      if (last === undefined) {
+        meter.skipElapsed();
+        run?.skipElapsed();
+      }
+      if (lastPreset !== activePreset.current || lastQuality !== options.current.experimental) {
+        lastPreset = activePreset.current;
+        lastQuality = options.current.experimental;
+        meter.begin(now);
+      }
+      accumulator += last === undefined ? 0 : Math.min(.10, (now - last) / 1000);
+      last = now;
+      while (accumulator >= ROAM_STEP) {
+        if (run) run.step();
+        else world.current = stepRoam(world.current, cameraRelative(controls.current?.read() ?? EMPTY_INPUT, camera.read().yaw));
+        accumulator -= ROAM_STEP;
+      }
+      const current = run?.world ?? world.current;
+      if (current.zone !== lastZone) {
+        meter.beginTransition(now);
+        lastZone = current.zone;
+      }
+      try {
+        const drawStarted = performance.now();
+        const counts = renderer.draw(current, {
+          elapsed: current.tick * ROAM_STEP, reducedMotion: options.current.reduced || motion.matches, load: activePreset.current,
+          camera: run?.camera ?? camera.read(), experimental: options.current.experimental,
+        });
+        if (failed) return;
+        const presentedAt = performance.now();
+        const drawMs = presentedAt - drawStarted;
+        meter.recordFrame(now, counts, presentedAt, drawMs);
+        if (!ready) {
+          ready = true;
+          clearTimeout(startup);
+          setStatus('ready');
+        }
+        if (run) {
+          run.recordFrame(now, counts, presentedAt, drawMs);
+          if (!run.active) { finishComparison(); return; }
+          if (run.view !== request.view) {
+            setReport(run.report());
+            mountView(run.view);
+            return;
+          }
+          if (run.world.tick < current.tick) accumulator = 0;
+        }
+      } catch {
+        unavailable();
+        return;
+      }
+
+      if (now - lastHud >= 120 || visibleChange(hud.current, current)) {
+        lastHud = now;
+        hud.current = current;
+        setSnapshot(current);
+      }
+      if (now - lastReport >= 400) {
+        lastReport = now;
+        setLive(meter.read());
+        if (run) setReport(run.report());
+      }
+      handle = requestAnimationFrame(frame);
+    }
+
+    async function mount() {
+      const module = await loaders[request.view]();
+      if (!active) return;
+      const instance = await module.mount(container, playerAppearance, { onUnavailable: () => unavailable() });
+      if (!active || failed) { instance.destroy(); return; }
+      renderer = instance;
+      handle = requestAnimationFrame(frame);
+    }
+
+    void mount().catch(() => unavailable());
+    return () => {
+      active = false;
+      clearTimeout(startup);
+      cancelAnimationFrame(handle);
+      disposeRenderer();
+      container.remove();
+    };
+  }, [camera, finishComparison, mountView, playerAppearance, request]);
+
+  return {
+    host, status, snapshot, view: request.view, preset, live, report, attach, camera,
+    comparing: comparison.current !== null,
+    retry() { mountView(request.view); },
+    chooseView(view: RoamView) {
+      if (comparison.current || view === request.view) return;
+      playerView.current = view;
+      mountView(view);
+    },
+    choosePreset(next: LoadPreset) {
+      if (comparison.current) return;
+      activePreset.current = next;
+      setPreset(next);
+    },
+    reset() {
+      if (comparison.current) return;
+      controls.current?.clear();
+      world.current = createRoam();
+      hud.current = world.current;
+      setSnapshot(world.current);
+    },
+    compare(mode: BenchmarkMode) {
+      if (comparison.current || status !== 'ready') return;
+      const run = createComparison(activePreset.current, performance.now(), mode, options.current.experimental);
+      comparison.current = run;
+      setReport(run.report());
+      mountView(run.view);
+    },
+    stop() {
+      comparison.current?.end('stopped');
+      finishComparison();
+    },
+  };
+}

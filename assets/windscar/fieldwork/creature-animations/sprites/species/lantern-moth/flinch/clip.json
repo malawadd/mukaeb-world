@@ -1,0 +1,36 @@
+{
+  "id": "flinch",
+  "label": "Flinch",
+  "frames": 16,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "cues": [
+    {
+      "frame": 4,
+      "name": "recoil"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 1
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+import type { RoamSnapshot } from './sim/types';
+
+export type RoamView = 'overhead' | 'perspective';
+export type LoadPreset = 'baseline' | 'busy' | 'dense' | 'max';
+export type ExperimentalLevel = 0 | 1 | 2 | 3;
+export type BasinCamera = { yaw: number; pitch: number; zoom: number; recenter?: number };
+export type VisibleCounts = {
+  cells: number; actors: number; carts: number; blocks: number;
+  builds?: number; evictions?: number; residentCells?: number; residentDetailCells?: number; residentTextures?: number;
+};
+export type RoamFrame = {
+  elapsed: number; reducedMotion: boolean; load: LoadPreset;
+  camera?: BasinCamera; experimental?: ExperimentalLevel;
+};
+export type RoamRendererCallbacks = { onUnavailable: () => void };
+
+export interface RoamRenderer {
+  draw(snapshot: RoamSnapshot, frame: RoamFrame): VisibleCounts;
+  destroy(): void;
+}

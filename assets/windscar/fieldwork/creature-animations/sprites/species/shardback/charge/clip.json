@@ -1,0 +1,79 @@
+{
+  "id": "charge",
+  "label": "Charge",
+  "frames": 20,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20
+  ],
+  "cues": [
+    {
+      "frame": 4,
+      "name": "charge-release"
+    },
+    {
+      "frame": 10,
+      "name": "second-tripod-plant"
+    },
+    {
+      "frame": 20,
+      "name": "charge-brace"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      4,
+      [
+        0,
+        0,
+        0.13
+      ]
+    ],
+    [
+      12,
+      [
+        0,
+        0,
+        1.19
+      ]
+    ],
+    [
+      20,
+      [
+        0,
+        0,
+        2.6
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 3
+    }
+  ]
+}

@@ -24,11 +24,21 @@ function attributes(geometry: BufferGeometry) {
 
 export function createNativeRig(appearance: MukaebAppearance, prepare?: (rig: ReturnType<typeof createMukaeb>) => void) {
   const rig = createMukaeb(appearance);
+  try {
+    prepare?.(rig);
+  } catch (error) {
+    disposeTree(rig.root);
+    throw error;
+  }
+  return { rig, ...createNativeObject(rig.root) };
+}
+
+export function createNativeObject(sourceRoot: Object3D) {
   const nodes: { source: Object3D; target: Container3D }[] = [];
   const materials = new Map<MeshStandardMaterial, PhongMaterial>();
   const textures = new Map<ThreeTexture, { texture: Texture; version: number }>();
   const geometries: Geometry3D[] = [];
-  const root = new Container3D({ label: rig.root.name });
+  const root = new Container3D({ label: sourceRoot.name });
 
   const mappedMaterial = (material: MeshStandardMaterial) => {
     const existing = materials.get(material);
@@ -84,11 +94,10 @@ export function createNativeRig(appearance: MukaebAppearance, prepare?: (rig: Re
     geometries.forEach((geometry) => geometry.destroy());
     materials.forEach((material) => material.destroy());
     textures.forEach(({ texture }) => texture.destroy(true));
-    disposeTree(rig.root);
+    disposeTree(sourceRoot);
   };
   try {
-    prepare?.(rig);
-    for (const child of rig.root.children) {
+    for (const child of sourceRoot.children) {
       const target = new Container3D({ label: child.name || null });
       root.addChild(target);
       addObject(child, target);
@@ -98,7 +107,7 @@ export function createNativeRig(appearance: MukaebAppearance, prepare?: (rig: Re
     throw error;
   }
   return {
-    rig, root, destroy,
+    root, destroy,
     sync() {
       for (const { source, target } of nodes) {
         const { position, quaternion, scale, visible } = source;

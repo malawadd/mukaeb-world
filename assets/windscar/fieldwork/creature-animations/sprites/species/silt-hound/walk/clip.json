@@ -1,0 +1,80 @@
+{
+  "id": "walk",
+  "label": "Walk",
+  "frames": 34,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    9,
+    10,
+    12,
+    14,
+    16,
+    17,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32
+  ],
+  "cues": [
+    {
+      "frame": 0,
+      "name": "fore-left-plant"
+    },
+    {
+      "frame": 9,
+      "name": "hind-right-plant"
+    },
+    {
+      "frame": 17,
+      "name": "fore-right-plant"
+    },
+    {
+      "frame": 26,
+      "name": "hind-left-plant"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      34,
+      [
+        0,
+        0,
+        0.68
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 3
+    }
+  ]
+}

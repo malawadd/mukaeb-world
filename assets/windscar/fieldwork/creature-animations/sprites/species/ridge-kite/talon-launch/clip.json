@@ -1,0 +1,78 @@
+{
+  "id": "talon-launch",
+  "label": "Talon launch",
+  "frames": 30,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30
+  ],
+  "cues": [
+    {
+      "frame": 11,
+      "name": "talon-release"
+    },
+    {
+      "frame": 16,
+      "name": "downstroke"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      11,
+      [
+        0,
+        0.09,
+        0.11
+      ]
+    ],
+    [
+      30,
+      [
+        0,
+        0.96,
+        0.94
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 1
+    }
+  ]
+}

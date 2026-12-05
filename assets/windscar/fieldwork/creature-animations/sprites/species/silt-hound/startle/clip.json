@@ -1,0 +1,63 @@
+{
+  "id": "startle",
+  "label": "Startled jump",
+  "frames": 24,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    9,
+    10,
+    12,
+    14,
+    15,
+    16,
+    18,
+    20,
+    22,
+    24
+  ],
+  "cues": [
+    {
+      "frame": 9,
+      "name": "airborne"
+    },
+    {
+      "frame": 15,
+      "name": "land"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      15,
+      [
+        0,
+        0,
+        -0.44
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 7
+    }
+  ]
+}

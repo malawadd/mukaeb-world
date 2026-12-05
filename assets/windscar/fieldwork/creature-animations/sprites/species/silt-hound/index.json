@@ -1,0 +1,138 @@
+{
+  "id": "silt-hound",
+  "label": "Silt Hound",
+  "pivot": {
+    "x": 128,
+    "y": 164.41138481125634
+  },
+  "worldUnitsPerPixel": 0.020703125,
+  "worldHeight": 5.3,
+  "targetY": 1.04,
+  "clips": [
+    {
+      "id": "idle",
+      "label": "Idle",
+      "manifest": "idle/clip.json"
+    },
+    {
+      "id": "alert",
+      "label": "Alert",
+      "manifest": "alert/clip.json"
+    },
+    {
+      "id": "turn",
+      "label": "Turn in place",
+      "manifest": "turn/clip.json"
+    },
+    {
+      "id": "settle",
+      "label": "Settle to sleep",
+      "manifest": "settle/clip.json"
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep",
+      "manifest": "sleep/clip.json"
+    },
+    {
+      "id": "wake",
+      "label": "Wake and yawn",
+      "manifest": "wake/clip.json"
+    },
+    {
+      "id": "feed",
+      "label": "Feed and chew",
+      "manifest": "feed/clip.json"
+    },
+    {
+      "id": "startle",
+      "label": "Startled jump",
+      "manifest": "startle/clip.json"
+    },
+    {
+      "id": "flinch",
+      "label": "Flinch",
+      "manifest": "flinch/clip.json"
+    },
+    {
+      "id": "recover",
+      "label": "Recover stance",
+      "manifest": "recover/clip.json"
+    },
+    {
+      "id": "signal",
+      "label": "Pack bark",
+      "manifest": "signal/clip.json"
+    },
+    {
+      "id": "scent-tracking",
+      "label": "Scent tracking",
+      "manifest": "scent-tracking/clip.json"
+    },
+    {
+      "id": "walk",
+      "label": "Walk",
+      "manifest": "walk/clip.json"
+    },
+    {
+      "id": "trot",
+      "label": "Trot",
+      "manifest": "trot/clip.json"
+    },
+    {
+      "id": "gallop",
+      "label": "Gallop",
+      "manifest": "gallop/clip.json"
+    },
+    {
+      "id": "dig",
+      "label": "Dig",
+      "manifest": "dig/clip.json"
+    },
+    {
+      "id": "pack-bow",
+      "label": "Pack bow",
+      "manifest": "pack-bow/clip.json"
+    },
+    {
+      "id": "shoulder-roll",
+      "label": "Shoulder roll",
+      "manifest": "shoulder-roll/clip.json"
+    },
+    {
+      "id": "lunge-wind-up",
+      "label": "Lunge wind-up",
+      "manifest": "lunge-wind-up/clip.json"
+    },
+    {
+      "id": "jaw-snap",
+      "label": "Lunging jaw snap",
+      "manifest": "jaw-snap/clip.json"
+    },
+    {
+      "id": "attack-recovery",
+      "label": "Attack recovery",
+      "manifest": "attack-recovery/clip.json"
+    },
+    {
+      "id": "heavy-stagger",
+      "label": "Heavy stagger",
+      "manifest": "heavy-stagger/clip.json"
+    },
+    {
+      "id": "knockdown",
+      "label": "Knockdown",
+      "manifest": "knockdown/clip.json"
+    },
+    {
+      "id": "get-up",
+      "label": "Get up",
+      "manifest": "get-up/clip.json"
+    },
+    {
+      "id": "defeat",
+      "label": "Defeat",
+      "manifest": "defeat/clip.json"
+    }
+  ]
+}

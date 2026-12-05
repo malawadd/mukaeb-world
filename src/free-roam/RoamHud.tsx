@@ -1,0 +1,139 @@
+import type { ButtonHTMLAttributes, PointerEvent } from 'react';
+import type { HoldAction, RoamControls } from './input';
+import { BASIN_LANDMARKS } from './sim/layout';
+import type { RoamSnapshot } from './sim/types';
+import { SpellPalette } from './SpellPalette';
+import styles from './roam.module.css';
+
+const directions = [
+  { action: 'up', label: 'Move up', symbol: '▲' },
+  { action: 'left', label: 'Move left', symbol: '◀' },
+  { action: 'down', label: 'Move down', symbol: '▼' },
+  { action: 'right', label: 'Move right', symbol: '▶' },
+] as const;
+
+function holdHandlers(controls: RoamControls, action: HoldAction): ButtonHTMLAttributes<HTMLButtonElement> {
+  const release = (event: PointerEvent<HTMLButtonElement>) => controls.release(event.pointerId);
+  return {
+    onPointerDown(event) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      controls.hold(event.pointerId, action);
+    },
+    onPointerUp: release, onPointerCancel: release, onLostPointerCapture: release,
+    onKeyDown(event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      controls.hold(`button-${action}`, action);
+    },
+    onKeyUp(event) {
+      if (event.key === 'Enter' || event.key === ' ') controls.release(`button-${action}`);
+    },
+    onBlur: () => controls.release(`button-${action}`),
+  };
+}
+
+const travelNames = { foot: 'On foot', horse: 'Horseback', driver: 'Driving cart', passenger: 'Cart passenger', flight: 'In flight' };
+
+function landmarkLabel({ player, zone }: RoamSnapshot) {
+  if (zone === 'cistern') return 'Amber Cistern';
+  let bestDistance = 30;
+  let location = 'Open basin';
+  for (const landmark of BASIN_LANDMARKS) {
+    const distance = Math.hypot(landmark.x - player.x, landmark.z - player.z);
+    if (distance >= bestDistance) continue;
+    bestDistance = distance;
+    location = landmark.name;
+  }
+  return location;
+}
+
+export function RoamLocation({ snapshot }: { snapshot: RoamSnapshot }) {
+  const { player, zone } = snapshot;
+  const { phase } = snapshot.life.day;
+  return (
+    <div className={styles.location}>
+      <span className={styles.pin} aria-hidden="true" />
+      <div>
+        <strong>{landmarkLabel(snapshot)}</strong>
+        <small>
+          {travelNames[player.ride]}
+          {player.ride === 'flight' && <> · Elevation {Math.round(player.y)}</>}
+          {(zone === 'cistern' || snapshot.frontier.engaged || player.health < 4) && <> · Health {player.health}</>}
+        </small>
+        <small className={styles.phase}>{phase}</small>
+      </div>
+    </div>
+  );
+}
+
+export function RoamControlsHud({ snapshot, controls, reset }: {
+  snapshot: RoamSnapshot; controls: RoamControls; reset: () => void;
+}) {
+  const { player, zone, dialogue, notice, prompt } = snapshot;
+  const flying = player.ride === 'flight';
+  const onFoot = player.ride === 'foot';
+  const action = dialogue ? 'Close conversation' : prompt?.label ?? 'Interact';
+  return (
+    <>
+      {!!dialogue && (
+        <div className={styles.dialogue} aria-live="polite">
+          <strong>{dialogue.speaker}</strong>
+          <p>{dialogue.text}</p>
+        </div>
+      )}
+      {notice && !dialogue && <p className={styles.notice} role="status">{notice}</p>}
+      <div className={styles.bottom}>
+        <div className={styles.travelControls}>
+          <div className={styles.dpad} role="group" aria-label="Movement controls">
+            {directions.map(({ action: direction, label, symbol }) => (
+              <button type="button" key={direction} aria-label={label} className={styles[direction]}
+                disabled={!!dialogue} {...holdHandlers(controls, direction)}>{symbol}</button>
+            ))}
+          </div>
+          <details className={styles.guide}>
+            <summary>Controls &amp; landmarks</summary>
+            <div className={styles.guideContent}>
+              <p>The horses and carts are by the settlement. Head northeast through Canyon Crossing for Amber Cistern. The switchbacks beyond the entrance lead up Windscar Ridge.</p>
+              <dl>
+                <div><dt>Move</dt><dd>WASD / arrow keys</dd></div>
+                <div><dt>Run or gallop</dt><dd>Shift</dd></div>
+                <div><dt>Interact</dt><dd>E</dd></div>
+                <div><dt>Launch</dt><dd>F</dd></div>
+                <div><dt>Ascend / descend</dt><dd>Space / C</dd></div>
+                <div><dt>Swing sword</dt><dd>J</dd></div>
+                <div><dt>Choose / cast a spell</dt><dd>1–6 / K</dd></div>
+                <div><dt>Orbit / pitch</dt><dd>Drag or Q / R, PgUp / PgDn</dd></div>
+                <div><dt>Zoom / center</dt><dd>Wheel or pinch / Home</dd></div>
+              </dl>
+              <button type="button" className={styles.button} onClick={reset}>Reset basin</button>
+            </div>
+          </details>
+        </div>
+        <div className={styles.actions} aria-label="Actions">
+          {snapshot.life.delivery.helpOwner === 'player' && <p className={styles.carryNotice}>Take the crate to the shuttle rack.</p>}
+          {!dialogue && flying && (
+            <div className={styles.actionRow}>
+              <button type="button" className={styles.button} {...holdHandlers(controls, 'ascend')}>Ascend <kbd aria-hidden="true">Space</kbd></button>
+              <button type="button" className={styles.button} {...holdHandlers(controls, 'descend')}>Descend <kbd aria-hidden="true">C</kbd></button>
+            </div>
+          )}
+          {!dialogue && !flying && player.ride !== 'passenger' && (
+            <div className={styles.actionRow}>
+              {player.ride !== 'driver' && <button type="button" className={`${styles.button} ${styles.mobileRun}`} {...holdHandlers(controls, 'run')}>
+                {onFoot ? 'Run' : 'Gallop'}
+              </button>}
+              {onFoot && zone === 'basin' && <button type="button" className={styles.button} onClick={() => controls.tap('launch')}>Fly <kbd aria-hidden="true">F</kbd></button>}
+              {onFoot && (zone === 'cistern' || snapshot.frontier.engaged) && <button type="button" className={styles.button} onClick={() => controls.tap('attack')}>Swing sword <kbd aria-hidden="true">J</kbd></button>}
+            </div>
+          )}
+          {!dialogue && onFoot && snapshot.life.delivery.helpOwner !== 'player' && <SpellPalette snapshot={snapshot} controls={controls} />}
+          <button type="button" className={styles.primary} disabled={!dialogue && !prompt} onClick={() => controls.tap('interact')}>
+            {action} <kbd aria-hidden="true">E</kbd>
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,59 @@
+{
+  "id": "land",
+  "label": "Land on a perch",
+  "frames": 25,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    19,
+    20,
+    22,
+    24,
+    25
+  ],
+  "cues": [
+    {
+      "frame": 19,
+      "name": "perch-contact"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      25,
+      [
+        0,
+        -0.63,
+        0.14
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 7
+    }
+  ]
+}

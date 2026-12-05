@@ -1,0 +1,54 @@
+{
+  "id": "den-scrape",
+  "label": "Den scrape",
+  "frames": 32,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    21,
+    22,
+    24,
+    26,
+    28,
+    30
+  ],
+  "cues": [
+    {
+      "frame": 7,
+      "name": "left-foot-scrape"
+    },
+    {
+      "frame": 21,
+      "name": "right-foot-scrape"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 2
+    }
+  ]
+}

@@ -26,6 +26,24 @@
 }
 
 .back:hover { color: var(--accent); }
+.animationTabs {
+  display: flex;
+  gap: .4rem;
+  width: min(100%, 77rem);
+  margin: -.55rem auto 1.15rem;
+}
+
+.animationTabs a {
+  padding: .52rem .9rem;
+  border-radius: .35rem;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.animationTabs a:hover { color: var(--ink); }
+.animationTabs a[aria-current='page'] { background: #314a40; color: #fff0ca; }
 .heading h1 {
   margin: 0;
   color: #f4ebd7;

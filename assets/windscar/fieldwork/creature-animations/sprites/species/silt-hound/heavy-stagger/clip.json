@@ -1,0 +1,62 @@
+{
+  "id": "heavy-stagger",
+  "label": "Heavy stagger",
+  "frames": 26,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26
+  ],
+  "cues": [
+    {
+      "frame": 4,
+      "name": "heavy-hit"
+    },
+    {
+      "frame": 16,
+      "name": "bracing-paw"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      19,
+      [
+        -0.41,
+        0,
+        -0.3
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 6
+    }
+  ]
+}

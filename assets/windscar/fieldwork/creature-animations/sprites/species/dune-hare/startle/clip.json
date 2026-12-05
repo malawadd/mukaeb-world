@@ -1,0 +1,39 @@
+{
+  "id": "startle",
+  "label": "Startled spring",
+  "frames": 19,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    13,
+    14,
+    16,
+    18,
+    19
+  ],
+  "cues": [
+    {
+      "frame": 13,
+      "name": "forepaws-plant"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}

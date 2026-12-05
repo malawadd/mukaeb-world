@@ -1,0 +1,56 @@
+{
+  "id": "turn",
+  "label": "Turn in place",
+  "frames": 34,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    15,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    29,
+    30,
+    32,
+    34
+  ],
+  "cues": [
+    {
+      "frame": 15,
+      "name": "first-tripod-plant"
+    },
+    {
+      "frame": 29,
+      "name": "second-tripod-plant"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 4
+    }
+  ]
+}

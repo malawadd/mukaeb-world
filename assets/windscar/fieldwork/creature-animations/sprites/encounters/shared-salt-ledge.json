@@ -1,0 +1,102 @@
+{
+  "id": "shared-salt-ledge",
+  "label": "A crowded salt ledge",
+  "frames": 139,
+  "view": {
+    "width": 8,
+    "height": 5,
+    "targetY": 0.9
+  },
+  "description": "Salt Skitters forage near a Shardback. Its lifted shell warns the smaller creatures to scatter.",
+  "props": [
+    {
+      "kind": "salt",
+      "position": [
+        0,
+        0,
+        0.15
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "scree",
+      "position": [
+        1.1,
+        0,
+        -0.55
+      ],
+      "direction": 0
+    }
+  ],
+  "cues": [
+    {
+      "frame": 0,
+      "name": "Shared forage"
+    },
+    {
+      "frame": 67,
+      "name": "Shell lift",
+      "effect": "glow",
+      "at": [
+        0.9,
+        0.93,
+        -0.7
+      ]
+    },
+    {
+      "frame": 82,
+      "name": "Leave room",
+      "effect": "dust",
+      "at": [
+        -0.2,
+        0.08,
+        0.45
+      ]
+    }
+  ],
+  "playback": "once",
+  "tracks": [
+    {
+      "id": "shardback",
+      "species": "shardback",
+      "path": [
+        [0,0.9,0,-0.7,7]
+      ],
+      "actions": [
+        [0,"feed"],
+        [60,"shell-raise"],
+        [99,"idle"]
+      ]
+    },
+    {
+      "id": "skitter-a",
+      "species": "salt-skitter",
+      "path": [
+        [0,-0.8,0,0.04,1],
+        [77,-0.8,0,0.04,6],
+        [111,-2.8,0,0.43,6]
+      ],
+      "actions": [
+        [0,"forage-rake"],
+        [66,"startle"],
+        [78,"scatter"],
+        [116,"alert"]
+      ]
+    },
+    {
+      "id": "skitter-b",
+      "species": "salt-skitter",
+      "path": [
+        [0,0.29,0,0.82,4],
+        [81,0.29,0,0.82,1],
+        [115,2.52,0,1.16,2]
+      ],
+      "actions": [
+        [0,"feed"],
+        [65,"startle"],
+        [81,"scatter"],
+        [117,"alert"]
+      ]
+    }
+  ]
+}

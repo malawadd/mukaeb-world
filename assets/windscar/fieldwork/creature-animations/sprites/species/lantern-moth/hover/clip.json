@@ -1,0 +1,29 @@
+{
+  "id": "hover",
+  "label": "Hover",
+  "frames": 12,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    9,
+    10
+  ],
+  "cues": [
+    {
+      "frame": 9,
+      "name": "downstroke"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 7
+    }
+  ]
+}

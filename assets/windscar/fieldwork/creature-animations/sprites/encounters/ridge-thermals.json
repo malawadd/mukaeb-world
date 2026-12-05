@@ -1,0 +1,88 @@
+{
+  "id": "ridge-thermals",
+  "label": "Ridge thermals",
+  "frames": 180,
+  "view": {
+    "width": 11,
+    "height": 7.2,
+    "targetY": 1.5
+  },
+  "description": "Two Ridge Kites bank through the same updraft and fold their wings on the stone.",
+  "props": [
+    {
+      "kind": "ledge",
+      "position": [
+        -1.75,
+        0,
+        -1.1
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "ledge",
+      "position": [
+        1.65,
+        0,
+        -0.74
+      ],
+      "direction": 0
+    }
+  ],
+  "cues": [
+    {
+      "frame": 35,
+      "name": "Catch the updraft"
+    },
+    {
+      "frame": 84,
+      "name": "Counterbank"
+    },
+    {
+      "frame": 137,
+      "name": "First talon contact"
+    },
+    {
+      "frame": 141,
+      "name": "Second talon contact"
+    }
+  ],
+  "playback": "once",
+  "tracks": [
+    {
+      "id": "kite-a",
+      "species": "ridge-kite",
+      "path": [
+        [0,-3.2,0.45,0.45,1],
+        [37,-1.05,0.95,1.22,2],
+        [72,1.7,0.92,0.2,3],
+        [113,2.58,0.65,-1.2,6],
+        [141,1.65,0.48,-0.74,6]
+      ],
+      "actions": [
+        [0,"flap"],
+        [36,"thermal-bank-left"],
+        [70,"glide"],
+        [126,"talon-landing"],
+        [159,"perch"]
+      ]
+    },
+    {
+      "id": "kite-b",
+      "species": "ridge-kite",
+      "path": [
+        [0,2.9,0.1,-0.6,6],
+        [44,0.68,0.34,-1.48,6],
+        [84,-1.17,0.78,-1.37,0],
+        [112,-2.9,0.63,-0.28,2],
+        [137,-1.75,0.48,-1.1,3]
+      ],
+      "actions": [
+        [0,"glide"],
+        [45,"thermal-bank-right"],
+        [84,"flap"],
+        [122,"talon-landing"],
+        [156,"perch"]
+      ]
+    }
+  ]
+}

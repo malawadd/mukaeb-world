@@ -1,0 +1,138 @@
+{
+  "id": "shardback",
+  "label": "Shardback",
+  "pivot": {
+    "x": 128,
+    "y": 165.7514589870022
+  },
+  "worldUnitsPerPixel": 0.02265625,
+  "worldHeight": 5.8,
+  "targetY": 1.18,
+  "clips": [
+    {
+      "id": "idle",
+      "label": "Idle",
+      "manifest": "idle/clip.json"
+    },
+    {
+      "id": "alert",
+      "label": "Alert",
+      "manifest": "alert/clip.json"
+    },
+    {
+      "id": "turn",
+      "label": "Turn in place",
+      "manifest": "turn/clip.json"
+    },
+    {
+      "id": "settle",
+      "label": "Settle to sleep",
+      "manifest": "settle/clip.json"
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep",
+      "manifest": "sleep/clip.json"
+    },
+    {
+      "id": "wake",
+      "label": "Wake",
+      "manifest": "wake/clip.json"
+    },
+    {
+      "id": "feed",
+      "label": "Graze and chew",
+      "manifest": "feed/clip.json"
+    },
+    {
+      "id": "startle",
+      "label": "Startled brace",
+      "manifest": "startle/clip.json"
+    },
+    {
+      "id": "flinch",
+      "label": "Flinch",
+      "manifest": "flinch/clip.json"
+    },
+    {
+      "id": "recover",
+      "label": "Recover stance",
+      "manifest": "recover/clip.json"
+    },
+    {
+      "id": "signal",
+      "label": "Antenna signal",
+      "manifest": "signal/clip.json"
+    },
+    {
+      "id": "heavy-walk",
+      "label": "Heavy walk",
+      "manifest": "heavy-walk/clip.json"
+    },
+    {
+      "id": "short-pursuit",
+      "label": "Short pursuit",
+      "manifest": "short-pursuit/clip.json"
+    },
+    {
+      "id": "den-scrape",
+      "label": "Den scrape",
+      "manifest": "den-scrape/clip.json"
+    },
+    {
+      "id": "shell-raise",
+      "label": "Shell raise",
+      "manifest": "shell-raise/clip.json"
+    },
+    {
+      "id": "charge",
+      "label": "Charge",
+      "manifest": "charge/clip.json"
+    },
+    {
+      "id": "impact",
+      "label": "Charge impact",
+      "manifest": "impact/clip.json"
+    },
+    {
+      "id": "charge-recovery",
+      "label": "Charge recovery",
+      "manifest": "charge-recovery/clip.json"
+    },
+    {
+      "id": "shell-tuck",
+      "label": "Tuck into shell",
+      "manifest": "shell-tuck/clip.json"
+    },
+    {
+      "id": "roll",
+      "label": "Roll",
+      "manifest": "roll/clip.json"
+    },
+    {
+      "id": "unroll",
+      "label": "Unroll",
+      "manifest": "unroll/clip.json"
+    },
+    {
+      "id": "knockback",
+      "label": "Knockback",
+      "manifest": "knockback/clip.json"
+    },
+    {
+      "id": "downed-hold",
+      "label": "Downed hold",
+      "manifest": "downed-hold/clip.json"
+    },
+    {
+      "id": "righting",
+      "label": "Right itself",
+      "manifest": "righting/clip.json"
+    },
+    {
+      "id": "defeat",
+      "label": "Defeat",
+      "manifest": "defeat/clip.json"
+    }
+  ]
+}

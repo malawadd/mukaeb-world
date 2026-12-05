@@ -1,0 +1,19 @@
+.stage {
+  background: radial-gradient(ellipse at 51% 36%, #756045 0%, #493e31 51%, #201f1b 100%);
+}
+
+.modes { margin-bottom: 1.2rem; }
+.modes button { flex: 1; }
+
+.caption {
+  margin: .15rem 0 .85rem;
+  color: #e6d4bb;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+
+.caption small {
+  display: block;
+  margin-top: .42rem;
+  color: var(--muted);
+}

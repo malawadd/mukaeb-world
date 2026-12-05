@@ -4,6 +4,7 @@ import { animationClips, animationGroups, getClip } from './catalog';
 import { drawClipEffect, effectWindow } from './effects';
 import { actorSampleFrames, CAMERA_WORLD_HEIGHT, CELL, DIRECTIONS, directionYaw, PAGE_ROWS, PIVOT } from './framing';
 import { effectIds, FPS, sampleClip, type Clip, type EffectId } from './model';
+import { verifyAtlasPage } from './verifyAtlasPage';
 
 function rowsFor(clip: Clip) {
   const frames = actorSampleFrames(clip);
@@ -42,29 +43,6 @@ export const exportSpec = {
   })),
 };
 
-function verifyPage(canvas: HTMLCanvasElement, label: string, emptyRows: readonly boolean[]) {
-  const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
-  if (!pixels) throw new Error('Could not inspect the exported PNG');
-  for (const [row, mayBeEmpty] of emptyRows.entries()) {
-    for (const direction of DIRECTIONS) {
-      let minX = CELL, minY = CELL, maxX = -1, maxY = -1;
-      for (let y = 0; y < CELL; y++) {
-        const start = ((y + row * CELL) * canvas.width + direction * CELL) * 4 + 3;
-        for (let x = 0; x < CELL; x++) {
-          if (!pixels[start + x * 4]) continue;
-          minX = Math.min(minX, x); minY = Math.min(minY, y);
-          maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-        }
-      }
-      const cell = `${label} row ${row + 1} facing ${direction}`;
-      if ((maxX === -1) !== mayBeEmpty) throw new Error(`${cell} has unexpected transparency`);
-      if (!mayBeEmpty && (minX < 8 || minY < 8 || maxX >= CELL - 8 || maxY >= CELL - 8)) {
-        throw new Error(`${cell} has insufficient padding (${minX}, ${minY})–(${maxX}, ${maxY})`);
-      }
-    }
-  }
-}
-
 export function createExportSession(look = defaultAppearance) {
   const baker = createAnimationBaker(look);
 
@@ -73,7 +51,7 @@ export function createExportSession(look = defaultAppearance) {
     if (!clip) throw new Error(`Unknown animation ${id}`);
     const page = baker.bakeActorPage(clip, first, DIRECTIONS);
     const frames = actorSampleFrames(clip).slice(first, first + PAGE_ROWS);
-    verifyPage(page, `${id} samples ${first + 1}–${first + frames.length}`, frames.map((frame) => sampleClip(clip, frame).hidden));
+    verifyAtlasPage(page, `${id} samples ${first + 1}–${first + frames.length}`, frames.map((frame) => sampleClip(clip, frame).hidden));
     return encode ? page.toDataURL('image/png') : null;
   }
 
@@ -95,7 +73,7 @@ export function createExportSession(look = defaultAppearance) {
       }
     });
     const window = effectWindow(clip);
-    verifyPage(page, `${id} samples ${first + 1}–${first + frames.length}`, frames.map((frame) => frame < window.start || frame > window.end));
+    verifyAtlasPage(page, `${id} samples ${first + 1}–${first + frames.length}`, frames.map((frame) => frame < window.start || frame > window.end));
     return encode ? page.toDataURL('image/png') : null;
   }
 

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { appearanceKey, outfits, palettes, type MukaebAppearance } from '../character/appearance';
 import { animationGroups, getClip } from '../character/animations/catalog';
 import { FPS, type EffectId } from '../character/animations/model';
 import { PlaybackControls } from './PlaybackControls';
+import { AnimationTabs } from './AnimationTabs';
 import { useAnimationStage } from './useAnimationStage';
 import { useClipPlayback, usePreviewClock } from './useClipPlayback';
 import type { PreviewView } from './stageTypes';
@@ -25,7 +26,9 @@ export function AnimationPreview({ appearance, saved }: { appearance: MukaebAppe
   const [effectChoice, setEffectChoice] = useState<EffectId>();
   const effect = effectChoice && clip.effects.includes(effectChoice) ? effectChoice : clip.effects[0];
   const playback = useClipPlayback(clip);
-  const stage = useAnimationStage(view, appearance, { clip, direction, frame: playback.frame, effect: effectsVisible ? effect : undefined });
+  const frame = useMemo(() => ({ clip, direction, frame: playback.frame, effect: effectsVisible ? effect : undefined }),
+    [clip, direction, playback.frame, effectsVisible, effect]);
+  const stage = useAnimationStage(view, appearance, frame);
   usePreviewClock(clip, playback, stage.ready);
   useEffect(() => { title.current?.focus(); }, []);
 
@@ -51,6 +54,7 @@ export function AnimationPreview({ appearance, saved }: { appearance: MukaebAppe
           <button type="button" onClick={() => setView('mesh')} aria-pressed={view === 'mesh'}>3D</button>
         </div>
       </header>
+      <AnimationTabs active="mukaeb" />
       <div className={styles.workspace}>
         <div className={styles.monitor}>
           <section className={styles.stage} aria-label="Animation stage" aria-busy={stage.status === 'loading'}

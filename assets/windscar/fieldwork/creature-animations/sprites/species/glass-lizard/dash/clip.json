@@ -1,0 +1,51 @@
+{
+  "id": "dash",
+  "label": "Dart to cover",
+  "frames": 16,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14
+  ],
+  "cues": [
+    {
+      "frame": 0,
+      "name": "diagonal-plant-a"
+    },
+    {
+      "frame": 8,
+      "name": "diagonal-plant-b"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      16,
+      [
+        0,
+        0,
+        0.84
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    }
+  ]
+}

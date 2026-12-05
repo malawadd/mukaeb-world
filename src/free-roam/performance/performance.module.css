@@ -1,0 +1,73 @@
+.panel {
+  position: relative;
+  width: max-content;
+  flex-shrink: 0;
+  margin-left: auto;
+  border: 1px solid #719083;
+  border-radius: .35rem;
+  color: #edf4ee;
+  background: #132824f5;
+  box-shadow: 0 .3rem 1.25rem #05181065;
+  font-size: .875rem;
+  pointer-events: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel > summary {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 2.75rem;
+  padding: .4rem .66rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary::before {
+  content: '';
+  width: .44em;
+  height: .44em;
+  border-bottom: .13em solid #bbccbf;
+  border-right: .13em solid #bbccbf;
+  transform: rotate(-45deg);
+}
+.panel[open] > summary::before { transform: rotate(45deg); }
+.headline { color: #eed49a; }
+.body {
+  position: absolute;
+  top: calc(100% + .35rem);
+  right: 0;
+  width: min(36rem, calc(100vw - 2 * var(--hud-margin, .75rem)));
+  max-height: min(60svh, 31rem);
+  overflow: auto;
+  padding: .55rem .7rem .7rem;
+  background: #132824fa;
+  border: 1px solid #719083;
+  border-radius: .35rem;
+  box-shadow: 0 .3rem 1.25rem #05181065;
+}
+.toolbar { display: flex; align-items: end; gap: .6rem .9rem; flex-wrap: wrap; }
+.option { display: grid; gap: .2rem; font-weight: 650; }
+.option select, .toolbar button {
+  min-height: 2.75rem;
+  border-radius: .3rem;
+  padding: .35rem .57rem;
+  font: inherit;
+}
+.option select { color: #e9f1e9; background: #20372f; border: 1px solid #739385; }
+.toolbar button { color: #261e0d; background: #ebc886; border: 1px solid #ebc886; font-weight: 700; }
+.toolbar button:disabled { opacity: .6; }
+.population, .counts { color: #c2d1c7; margin: .45rem 0; }
+.readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.1rem, 1fr)); gap: .4rem; margin: .55rem 0; }
+.readings div { background: #284138; padding: .35rem .45rem; border-radius: .2rem; }
+.readings dt { font-size: .77rem; color: #c6d4ca; }
+.readings dd { margin: .1rem 0 0; font-weight: 670; }
+.result { border-top: 1px solid #55766a; margin-top: .6rem; }
+.reportStatus { font-weight: 650; margin: .5rem 0; }
+.tableScroll { overflow: auto; }
+.tableScroll table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.tableScroll caption { text-align: left; font-weight: 650; color: #ecd6a7; margin-bottom: .25rem; }
+.tableScroll th, .tableScroll td { padding: .36rem .45rem; font-size: .78rem; border-bottom: 1px solid #496759; }
+.tableScroll thead { color: #bdcec2; }
+.tableScroll th small { display: block; font-weight: 400; color: #f7d194; }

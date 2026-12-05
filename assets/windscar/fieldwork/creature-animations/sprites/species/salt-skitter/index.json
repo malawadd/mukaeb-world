@@ -1,0 +1,113 @@
+{
+  "id": "salt-skitter",
+  "label": "Salt Skitter",
+  "pivot": {
+    "x": 128,
+    "y": 177.10150649991314
+  },
+  "worldUnitsPerPixel": 0.0126953125,
+  "worldHeight": 3.25,
+  "targetY": 0.86,
+  "clips": [
+    {
+      "id": "idle",
+      "label": "Idle",
+      "manifest": "idle/clip.json"
+    },
+    {
+      "id": "alert",
+      "label": "Alert",
+      "manifest": "alert/clip.json"
+    },
+    {
+      "id": "turn",
+      "label": "Quarter turn",
+      "manifest": "turn/clip.json"
+    },
+    {
+      "id": "settle",
+      "label": "Settle to sleep",
+      "manifest": "settle/clip.json"
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep",
+      "manifest": "sleep/clip.json"
+    },
+    {
+      "id": "wake",
+      "label": "Wake and stretch",
+      "manifest": "wake/clip.json"
+    },
+    {
+      "id": "feed",
+      "label": "Feed on salt pan",
+      "manifest": "feed/clip.json"
+    },
+    {
+      "id": "startle",
+      "label": "Startle jump",
+      "manifest": "startle/clip.json"
+    },
+    {
+      "id": "flinch",
+      "label": "Flinch",
+      "manifest": "flinch/clip.json"
+    },
+    {
+      "id": "recover",
+      "label": "Recover footing",
+      "manifest": "recover/clip.json"
+    },
+    {
+      "id": "signal",
+      "label": "Shell tap",
+      "manifest": "signal/clip.json"
+    },
+    {
+      "id": "scuttle",
+      "label": "Scuttle forward",
+      "manifest": "scuttle/clip.json"
+    },
+    {
+      "id": "scuttle-left",
+      "label": "Scuttle left",
+      "manifest": "scuttle-left/clip.json"
+    },
+    {
+      "id": "scuttle-right",
+      "label": "Scuttle right",
+      "manifest": "scuttle-right/clip.json"
+    },
+    {
+      "id": "scatter",
+      "label": "Scatter",
+      "manifest": "scatter/clip.json"
+    },
+    {
+      "id": "forage-rake",
+      "label": "Forage rake",
+      "manifest": "forage-rake/clip.json"
+    },
+    {
+      "id": "warning-snap",
+      "label": "Warning snap",
+      "manifest": "warning-snap/clip.json"
+    },
+    {
+      "id": "shell-tuck",
+      "label": "Shell tuck",
+      "manifest": "shell-tuck/clip.json"
+    },
+    {
+      "id": "tumble",
+      "label": "Side tumble",
+      "manifest": "tumble/clip.json"
+    },
+    {
+      "id": "righting",
+      "label": "Right itself",
+      "manifest": "righting/clip.json"
+    }
+  ]
+}

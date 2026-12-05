@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { FPS, type Clip } from '../character/animations/model';
 
 const reducedMotion = '(prefers-reduced-motion: reduce)';
+type Timeline = Pick<Clip, 'frames' | 'playback'>;
 
-export function lastPreviewFrame(clip: Clip) {
+export function lastPreviewFrame(clip: Timeline) {
   return clip.playback === 'loop' ? Math.max(0, clip.frames - 1) : clip.frames;
 }
 
-export function useClipPlayback(clip: Clip) {
+export function useClipPlayback(clip: Timeline) {
   const [playing, setPlaying] = useState(() => !window.matchMedia(reducedMotion).matches);
   const [frame, setFrame] = useState(0);
   const position = useRef(0);
@@ -39,7 +40,7 @@ export function useClipPlayback(clip: Clip) {
   return { playing, setPlaying, frame, setFrame, position, reset, seek, toggle };
 }
 
-export function usePreviewClock(clip: Clip, playback: ReturnType<typeof useClipPlayback>, ready: boolean) {
+export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useClipPlayback>, ready: boolean) {
   const { playing, setPlaying, setFrame, position } = playback;
   useEffect(() => {
     if (!ready || !playing || clip.frames === 0) return;

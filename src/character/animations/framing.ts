@@ -12,7 +12,7 @@ export const PIVOT = {
 export const DIRECTIONS = Array.from({ length: 8 }, (_, index) => index);
 export const directionYaw = (index: number) => index * Math.PI / 4;
 
-export function actorSampleFrames(clip: Clip): number[] {
+export function actorSampleFrames(clip: Pick<Clip, 'frames' | 'playback' | 'cues'>): number[] {
   const end = clip.frames - (clip.playback === 'loop' ? 1 : 0);
   const samples = new Set<number>();
   for (let frame = 0; frame <= end; frame += 2) samples.add(frame);

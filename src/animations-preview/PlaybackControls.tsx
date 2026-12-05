@@ -2,7 +2,7 @@ import type { Clip } from '../character/animations/model';
 import { lastPreviewFrame, type useClipPlayback } from './useClipPlayback';
 import styles from './preview.module.css';
 
-export function PlaybackControls({ clip, playback }: { clip: Clip; playback: ReturnType<typeof useClipPlayback> }) {
+export function PlaybackControls({ clip, playback }: { clip: Pick<Clip, 'frames' | 'playback'>; playback: ReturnType<typeof useClipPlayback> }) {
   const lastFrame = lastPreviewFrame(clip);
   return (
     <div className={styles.timeline}>

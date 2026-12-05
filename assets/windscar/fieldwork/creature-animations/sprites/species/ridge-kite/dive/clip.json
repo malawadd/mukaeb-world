@@ -1,0 +1,68 @@
+{
+  "id": "dive",
+  "label": "Head-first dive",
+  "frames": 28,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    13,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28
+  ],
+  "cues": [
+    {
+      "frame": 13,
+      "name": "dive-commit"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      14,
+      [
+        0,
+        -0.33,
+        0.8
+      ]
+    ],
+    [
+      28,
+      [
+        0,
+        -1.2,
+        2.73
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    }
+  ]
+}

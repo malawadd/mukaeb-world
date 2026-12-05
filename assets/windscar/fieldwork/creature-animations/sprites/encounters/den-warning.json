@@ -1,0 +1,93 @@
+{
+  "id": "den-warning",
+  "label": "The den warning",
+  "frames": 152,
+  "view": {
+    "width": 11,
+    "height": 6.8,
+    "targetY": 1.1
+  },
+  "description": "A Shardback lifts its shell, charges, and strikes the ground as the Traveler moves aside.",
+  "props": [
+    {
+      "kind": "ledge",
+      "position": [
+        -2.85,
+        0,
+        -0.8
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "scree",
+      "position": [
+        2.4,
+        0,
+        -1.45
+      ],
+      "direction": 0
+    }
+  ],
+  "cues": [
+    {
+      "frame": 52,
+      "name": "Shell warning",
+      "effect": "glow",
+      "at": [
+        -2.35,
+        1.1,
+        0.35
+      ]
+    },
+    {
+      "frame": 80,
+      "name": "Traveler dodges"
+    },
+    {
+      "frame": 100,
+      "name": "Ground impact",
+      "effect": "impact",
+      "at": [
+        0.66,
+        0.09,
+        0.35
+      ]
+    }
+  ],
+  "playback": "once",
+  "tracks": [
+    {
+      "id": "shardback",
+      "species": "shardback",
+      "path": [
+        [0,-2.35,0,0.35,2],
+        [72,-2.35,0,0.35,2],
+        [96,0.4,0,0.35,2]
+      ],
+      "actions": [
+        [0,"idle"],
+        [26,"alert"],
+        [38,"shell-raise"],
+        [72,"charge"],
+        [96,"impact"],
+        [115,"charge-recovery"]
+      ]
+    },
+    {
+      "id": "traveler",
+      "species": "traveler",
+      "path": [
+        [0,2.7,0,0.35,6],
+        [33,1.28,0,0.35,6],
+        [82,1.28,0,0.35,6],
+        [101,2.86,0,0.35,6]
+      ],
+      "actions": [
+        [0,"walk"],
+        [34,"idle"],
+        [80,"dodge-backstep"],
+        [107,"idle"]
+      ]
+    }
+  ]
+}

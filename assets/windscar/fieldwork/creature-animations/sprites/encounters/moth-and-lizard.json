@@ -1,0 +1,79 @@
+{
+  "id": "moth-and-lizard",
+  "label": "A narrow escape",
+  "frames": 116,
+  "view": {
+    "width": 8,
+    "height": 5,
+    "targetY": 0.9
+  },
+  "description": "A Glass Lizard snaps at a low-flying Lantern Moth. The moth flutters away unharmed.",
+  "props": [
+    {
+      "kind": "nectar",
+      "position": [
+        0.75,
+        0,
+        -0.33
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "scree",
+      "position": [
+        -1.22,
+        0,
+        -0.6
+      ],
+      "direction": 0
+    }
+  ],
+  "cues": [
+    {
+      "frame": 40,
+      "name": "Snap anticipation"
+    },
+    {
+      "frame": 52,
+      "name": "Quick flutter"
+    },
+    {
+      "frame": 86,
+      "name": "Clear of the ledge"
+    }
+  ],
+  "playback": "once",
+  "tracks": [
+    {
+      "id": "lizard",
+      "species": "glass-lizard",
+      "path": [
+        [0,-1.2,0,0.25,2],
+        [25,-0.72,0,0.25,2],
+        [66,-0.72,0,0.25,2]
+      ],
+      "actions": [
+        [0,"crawl"],
+        [25,"alert"],
+        [40,"insect-snap"],
+        [64,"recover"]
+      ]
+    },
+    {
+      "id": "moth",
+      "species": "lantern-moth",
+      "path": [
+        [0,1.25,0.05,-0.62,7],
+        [38,0.35,-0.2,0.24,6],
+        [51,0.35,-0.2,0.24,1],
+        [85,2,0.5,-0.4,3]
+      ],
+      "actions": [
+        [0,"hover"],
+        [45,"startle"],
+        [52,"escape-flutter"],
+        [84,"hover"]
+      ]
+    }
+  ]
+}

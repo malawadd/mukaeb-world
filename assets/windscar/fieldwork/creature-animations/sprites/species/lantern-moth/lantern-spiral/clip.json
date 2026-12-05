@@ -1,0 +1,84 @@
+{
+  "id": "lantern-spiral",
+  "label": "Lantern spiral",
+  "frames": 24,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22
+  ],
+  "cues": [
+    {
+      "frame": 4,
+      "name": "spiral-apex"
+    },
+    {
+      "frame": 18,
+      "name": "lantern-pass"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      6,
+      [
+        0.25,
+        0.1,
+        0.24
+      ]
+    ],
+    [
+      12,
+      [
+        0.52,
+        0.02,
+        0.42
+      ]
+    ],
+    [
+      18,
+      [
+        0.27,
+        -0.12,
+        0.17
+      ]
+    ],
+    [
+      24,
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}

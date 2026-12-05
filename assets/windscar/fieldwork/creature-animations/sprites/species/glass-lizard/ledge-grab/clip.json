@@ -1,0 +1,41 @@
+{
+  "id": "ledge-grab",
+  "label": "Catch a ledge",
+  "frames": 24,
+  "playback": "hold",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24
+  ],
+  "cues": [
+    {
+      "frame": 7,
+      "name": "forepaws-contact"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 6
+    }
+  ]
+}

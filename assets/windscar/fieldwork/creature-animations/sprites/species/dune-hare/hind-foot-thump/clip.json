@@ -1,0 +1,45 @@
+{
+  "id": "hind-foot-thump",
+  "label": "Hind-foot warning thump",
+  "frames": 26,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26
+  ],
+  "cues": [
+    {
+      "frame": 10,
+      "name": "hind-foot-contact"
+    },
+    {
+      "frame": 20,
+      "name": "second-thump"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 6
+    }
+  ]
+}

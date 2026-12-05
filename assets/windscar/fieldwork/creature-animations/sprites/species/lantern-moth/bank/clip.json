@@ -1,0 +1,64 @@
+{
+  "id": "bank",
+  "label": "Bank",
+  "frames": 22,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22
+  ],
+  "cues": [
+    {
+      "frame": 12,
+      "name": "bank-apex"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      12,
+      [
+        0.28,
+        0.13,
+        0.52
+      ]
+    ],
+    [
+      22,
+      [
+        0.67,
+        0.02,
+        0.76
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}

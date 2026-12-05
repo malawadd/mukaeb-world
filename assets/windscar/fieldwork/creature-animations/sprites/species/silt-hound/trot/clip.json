@@ -1,0 +1,68 @@
+{
+  "id": "trot",
+  "label": "Trot",
+  "frames": 22,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    20
+  ],
+  "cues": [
+    {
+      "frame": 0,
+      "name": "fore-left-plant"
+    },
+    {
+      "frame": 0,
+      "name": "hind-right-plant"
+    },
+    {
+      "frame": 11,
+      "name": "fore-right-plant"
+    },
+    {
+      "frame": 11,
+      "name": "hind-left-plant"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      22,
+      [
+        0,
+        0,
+        0.91
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}

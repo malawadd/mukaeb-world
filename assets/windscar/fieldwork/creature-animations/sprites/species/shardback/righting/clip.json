@@ -1,0 +1,62 @@
+{
+  "id": "righting",
+  "label": "Right itself",
+  "frames": 37,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    15,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    31,
+    32,
+    34,
+    36,
+    37
+  ],
+  "cues": [
+    {
+      "frame": 15,
+      "name": "rock-forward"
+    },
+    {
+      "frame": 22,
+      "name": "first-legs-brace"
+    },
+    {
+      "frame": 31,
+      "name": "all-feet-set"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 6
+    }
+  ]
+}

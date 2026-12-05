@@ -1,0 +1,94 @@
+{
+  "id": "dusk-scrub",
+  "label": "Foraging at dusk",
+  "frames": 150,
+  "view": {
+    "width": 8,
+    "height": 5,
+    "targetY": 0.9
+  },
+  "description": "Two Dune Hares share a patch of scrub. A thump brings both hares to attention before they settle.",
+  "props": [
+    {
+      "kind": "scrub",
+      "position": [
+        0,
+        0,
+        0.22
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "scrub",
+      "position": [
+        -1.55,
+        0,
+        -0.4
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "scree",
+      "position": [
+        1.9,
+        0,
+        -0.75
+      ],
+      "direction": 0
+    }
+  ],
+  "cues": [
+    {
+      "frame": 27,
+      "name": "Share the scrub"
+    },
+    {
+      "frame": 64,
+      "name": "Thump",
+      "effect": "dust",
+      "at": [
+        -0.8,
+        0.05,
+        0.16
+      ]
+    },
+    {
+      "frame": 125,
+      "name": "Settle for the night"
+    }
+  ],
+  "playback": "once",
+  "tracks": [
+    {
+      "id": "hare-a",
+      "species": "dune-hare",
+      "path": [
+        [0,-0.8,0,0.16,2],
+        [86,-0.8,0,0.16,2]
+      ],
+      "actions": [
+        [0,"feed"],
+        [41,"alert"],
+        [54,"hind-foot-thump"],
+        [97,"settle"],
+        [125,"sleep"]
+      ]
+    },
+    {
+      "id": "hare-b",
+      "species": "dune-hare",
+      "path": [
+        [0,1.13,0,-0.6,7],
+        [27,0.62,0,0.05,7],
+        [62,0.62,0,0.05,6]
+      ],
+      "actions": [
+        [0,"bound"],
+        [27,"feed"],
+        [68,"startle"],
+        [91,"signal"],
+        [124,"feed"]
+      ]
+    }
+  ]
+}

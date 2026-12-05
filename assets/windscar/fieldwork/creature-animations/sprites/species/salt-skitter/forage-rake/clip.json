@@ -1,0 +1,53 @@
+{
+  "id": "forage-rake",
+  "label": "Forage rake",
+  "frames": 32,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    13,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30
+  ],
+  "cues": [
+    {
+      "frame": 13,
+      "name": "claws-contact"
+    },
+    {
+      "frame": 20,
+      "name": "forage-pull"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 1
+    }
+  ]
+}

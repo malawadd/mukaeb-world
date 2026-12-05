@@ -1,0 +1,56 @@
+{
+  "id": "defeat",
+  "label": "Defeat",
+  "frames": 36,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    25,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36
+  ],
+  "cues": [
+    {
+      "frame": 25,
+      "name": "ground-impact"
+    },
+    {
+      "frame": 36,
+      "name": "rest-hold"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 4
+    }
+  ]
+}

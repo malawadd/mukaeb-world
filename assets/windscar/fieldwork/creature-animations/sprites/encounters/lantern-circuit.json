@@ -1,0 +1,91 @@
+{
+  "id": "lantern-circuit",
+  "label": "The lantern circuit",
+  "frames": 156,
+  "view": {
+    "width": 8,
+    "height": 5,
+    "targetY": 0.9
+  },
+  "description": "Two Lantern Moths circle a roadside lantern, then brake their wings to perch.",
+  "props": [
+    {
+      "kind": "lantern",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "direction": 0
+    },
+    {
+      "kind": "nectar",
+      "position": [
+        1.28,
+        0,
+        -0.45
+      ],
+      "direction": 0
+    }
+  ],
+  "cues": [
+    {
+      "frame": 10,
+      "name": "Lantern glow",
+      "effect": "glow",
+      "at": [
+        0,
+        0.7,
+        0
+      ]
+    },
+    {
+      "frame": 52,
+      "name": "Opposing circles"
+    },
+    {
+      "frame": 104,
+      "name": "First perch"
+    },
+    {
+      "frame": 109,
+      "name": "Second perch"
+    }
+  ],
+  "playback": "once",
+  "tracks": [
+    {
+      "id": "moth-a",
+      "species": "lantern-moth",
+      "path": [
+        [0,-1.5,0.18,0,1],
+        [32,0,0.45,-0.95,2],
+        [60,1.37,0.3,-0.15,0],
+        [83,0.94,0.15,0.78,6],
+        [104,0.68,0,0.27,5]
+      ],
+      "actions": [
+        [0,"hover"],
+        [16,"lantern-spiral"],
+        [85,"land"],
+        [117,"perch"]
+      ]
+    },
+    {
+      "id": "moth-b",
+      "species": "lantern-moth",
+      "path": [
+        [0,1.5,0.05,-0.1,6],
+        [33,0.3,0.16,1.18,6],
+        [61,-1.4,0.38,0.27,4],
+        [91,-1.6,0.23,-0.63,2],
+        [109,-1.19,0,-0.4,2]
+      ],
+      "actions": [
+        [0,"lantern-spiral"],
+        [90,"land"],
+        [125,"perch"]
+      ]
+    }
+  ]
+}

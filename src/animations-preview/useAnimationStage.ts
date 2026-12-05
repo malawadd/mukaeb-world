@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
-import type { PreviewFrame, PreviewRenderer, PreviewView } from './stageTypes';
+import type { PreviewFrame, PreviewView } from './stageTypes';
 import styles from './preview.module.css';
 
 const loadView = {
@@ -9,10 +9,19 @@ const loadView = {
 };
 
 export function useAnimationStage(view: PreviewView, appearance: MukaebAppearance, frame: PreviewFrame) {
+  return usePreviewStage(view, appearance, frame, loadView);
+}
+
+type Renderer<Frame> = { draw(frame: Frame): void; destroy(): void };
+type LoadView<Frame> = Record<PreviewView, () => Promise<{
+  mount(element: HTMLElement, appearance: MukaebAppearance, onUnavailable: () => void): Promise<Renderer<Frame>>;
+}>>;
+
+export function usePreviewStage<Frame>(view: PreviewView, appearance: MukaebAppearance, frame: Frame, loaders: LoadView<Frame>) {
   const host = useRef<HTMLDivElement>(null);
   const latestFrame = useRef(frame);
   const [attempt, setAttempt] = useState(0);
-  const [mounted, setMounted] = useState<{ key: string; renderer: PreviewRenderer }>();
+  const [mounted, setMounted] = useState<{ key: string; renderer: Renderer<Frame> }>();
   const [failed, setFailed] = useState('');
   const key = `${appearanceKey(appearance)}:${view}:${attempt}`;
   const renderer = mounted?.key === key ? mounted.renderer : undefined;
@@ -21,7 +30,7 @@ export function useAnimationStage(view: PreviewView, appearance: MukaebAppearanc
   useLayoutEffect(() => {
     latestFrame.current = frame;
     if (ready) renderer?.draw(frame);
-  }, [ready, renderer, frame.clip, frame.frame, frame.direction, frame.effect]);
+  }, [ready, renderer, frame]);
 
   useEffect(() => {
     const container = host.current;
@@ -31,7 +40,7 @@ export function useAnimationStage(view: PreviewView, appearance: MukaebAppearanc
     container.append(layer);
     let disposed = false;
     let unavailable = false;
-    let activeRenderer: PreviewRenderer | undefined;
+    let activeRenderer: Renderer<Frame> | undefined;
     let animationRequest = 0;
 
     function fail() {
@@ -47,7 +56,7 @@ export function useAnimationStage(view: PreviewView, appearance: MukaebAppearanc
     });
 
     async function start() {
-      const { mount } = await loadView[view]();
+      const { mount } = await loaders[view]();
       if (disposed) return;
       const instance = await mount(layer, appearance, fail);
       if (disposed || unavailable) {
@@ -67,7 +76,7 @@ export function useAnimationStage(view: PreviewView, appearance: MukaebAppearanc
       activeRenderer?.destroy();
       layer.remove();
     };
-  }, [appearance, key, view]);
+  }, [appearance, key, loaders, view]);
 
   return {
     host, ready,

@@ -27,6 +27,7 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
           {profile.appearance ? (
             <>
               <a className={styles.primary} href="#/playground">Playground</a>
+              <a className={styles.secondary} href="#/free-roam">Free Roam</a>
               <a className={styles.secondary} href="#/create">Edit Mukaeb</a>
             </>
           ) : profile.ready ? (

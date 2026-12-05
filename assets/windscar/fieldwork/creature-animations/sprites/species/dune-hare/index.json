@@ -1,0 +1,118 @@
+{
+  "id": "dune-hare",
+  "label": "Dune Hare",
+  "pivot": {
+    "x": 128,
+    "y": 180.39285235284848
+  },
+  "worldUnitsPerPixel": 0.0166015625,
+  "worldHeight": 4.25,
+  "targetY": 1.2,
+  "clips": [
+    {
+      "id": "idle",
+      "label": "Idle",
+      "manifest": "idle/clip.json"
+    },
+    {
+      "id": "alert",
+      "label": "Ears up",
+      "manifest": "alert/clip.json"
+    },
+    {
+      "id": "turn",
+      "label": "Hop and turn",
+      "manifest": "turn/clip.json"
+    },
+    {
+      "id": "settle",
+      "label": "Settle to sleep",
+      "manifest": "settle/clip.json"
+    },
+    {
+      "id": "sleep",
+      "label": "Sleep curled",
+      "manifest": "sleep/clip.json"
+    },
+    {
+      "id": "wake",
+      "label": "Wake and stretch",
+      "manifest": "wake/clip.json"
+    },
+    {
+      "id": "feed",
+      "label": "Nibble scrub",
+      "manifest": "feed/clip.json"
+    },
+    {
+      "id": "startle",
+      "label": "Startled spring",
+      "manifest": "startle/clip.json"
+    },
+    {
+      "id": "flinch",
+      "label": "Flinch",
+      "manifest": "flinch/clip.json"
+    },
+    {
+      "id": "recover",
+      "label": "Regain footing",
+      "manifest": "recover/clip.json"
+    },
+    {
+      "id": "signal",
+      "label": "Ear signal",
+      "manifest": "signal/clip.json"
+    },
+    {
+      "id": "walk",
+      "label": "Walk",
+      "manifest": "walk/clip.json"
+    },
+    {
+      "id": "bound",
+      "label": "Bound",
+      "manifest": "bound/clip.json"
+    },
+    {
+      "id": "sprint",
+      "label": "Sprint bounds",
+      "manifest": "sprint/clip.json"
+    },
+    {
+      "id": "brake",
+      "label": "Brake from a bound",
+      "manifest": "brake/clip.json"
+    },
+    {
+      "id": "hop-landing",
+      "label": "Hop landing",
+      "manifest": "hop-landing/clip.json"
+    },
+    {
+      "id": "sniff",
+      "label": "Sniff",
+      "manifest": "sniff/clip.json"
+    },
+    {
+      "id": "hind-foot-thump",
+      "label": "Hind-foot warning thump",
+      "manifest": "hind-foot-thump/clip.json"
+    },
+    {
+      "id": "zigzag-dodge",
+      "label": "Zigzag evade",
+      "manifest": "zigzag-dodge/clip.json"
+    },
+    {
+      "id": "groom",
+      "label": "Wash face",
+      "manifest": "groom/clip.json"
+    },
+    {
+      "id": "tuck",
+      "label": "Tuck to hide",
+      "manifest": "tuck/clip.json"
+    }
+  ]
+}

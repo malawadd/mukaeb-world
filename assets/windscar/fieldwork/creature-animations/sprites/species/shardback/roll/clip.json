@@ -1,0 +1,92 @@
+{
+  "id": "roll",
+  "label": "Roll",
+  "frames": 34,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34
+  ],
+  "cues": [
+    {
+      "frame": 5,
+      "name": "roll-push"
+    },
+    {
+      "frame": 18,
+      "name": "shell-ground-contact"
+    },
+    {
+      "frame": 34,
+      "name": "roll-stop"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      9,
+      [
+        0,
+        0,
+        0.51
+      ]
+    ],
+    [
+      21,
+      [
+        0,
+        0,
+        1.7
+      ]
+    ],
+    [
+      34,
+      [
+        0,
+        0,
+        2.49
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 8
+    },
+    {
+      "file": "page-03.png",
+      "firstSample": 16,
+      "rows": 3
+    }
+  ]
+}

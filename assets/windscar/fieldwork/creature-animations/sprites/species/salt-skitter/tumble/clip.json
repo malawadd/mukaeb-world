@@ -1,0 +1,57 @@
+{
+  "id": "tumble",
+  "label": "Side tumble",
+  "frames": 24,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24
+  ],
+  "cues": [
+    {
+      "frame": 12,
+      "name": "shell-side-contact"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      24,
+      [
+        0.67,
+        0,
+        0.13
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 5
+    }
+  ]
+}

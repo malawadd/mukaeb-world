@@ -1,0 +1,60 @@
+{
+  "id": "wall-climb",
+  "label": "Wall climb",
+  "frames": 24,
+  "playback": "loop",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22
+  ],
+  "cues": [
+    {
+      "frame": 0,
+      "name": "diagonal-plant-a"
+    },
+    {
+      "frame": 12,
+      "name": "diagonal-plant-b"
+    }
+  ],
+  "travel": [
+    [
+      0,
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      24,
+      [
+        0,
+        0.58,
+        0
+      ]
+    ]
+  ],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}

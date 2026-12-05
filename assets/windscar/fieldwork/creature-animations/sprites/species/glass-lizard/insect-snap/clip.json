@@ -1,0 +1,39 @@
+{
+  "id": "insect-snap",
+  "label": "Snap at an insect",
+  "frames": 20,
+  "playback": "once",
+  "sampleFrames": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    20
+  ],
+  "cues": [
+    {
+      "frame": 11,
+      "name": "snap-contact"
+    }
+  ],
+  "travel": [],
+  "pages": [
+    {
+      "file": "page-01.png",
+      "firstSample": 0,
+      "rows": 8
+    },
+    {
+      "file": "page-02.png",
+      "firstSample": 8,
+      "rows": 4
+    }
+  ]
+}
