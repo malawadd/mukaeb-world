@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
 import { cameraRelative, createCameraControls } from './cameraInput';
+import { environmentKey, type EnvironmentAppearance } from './environment';
 import type { RoamControls } from './input';
 import type { BenchmarkMode } from './performance/benchRoutes';
 import { createComparison, type ComparisonReport } from './performance/comparison';
@@ -26,7 +27,7 @@ function visibleChange(before: RoamSnapshot, after: RoamSnapshot) {
     || before.frontier.engaged !== after.frontier.engaged;
 }
 
-export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPreferences) {
+export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPreferences, environment: EnvironmentAppearance) {
   const host = useRef<HTMLDivElement>(null);
   const [playerAppearance] = useState(appearance);
   const [snapshot, setSnapshot] = useState(createRoam);
@@ -35,6 +36,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
   const [preset, setPreset] = useState<LoadPreset>('baseline');
   const [report, setReport] = useState<ComparisonReport | null>(null);
   const [live, setLive] = useState(() => createPerformanceMeter().read());
+  const [presentedEnvironment, setPresentedEnvironment] = useState<{ key: string; duration: number }>();
   const world = useRef(snapshot);
   const hud = useRef(snapshot);
   const playerView = useRef<RoamView>('perspective');
@@ -42,13 +44,14 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
   const controls = useRef<RoamControls | null>(null);
   const comparison = useRef<ReturnType<typeof createComparison> | null>(null);
   const camera = useMemo(createCameraControls, []);
-  const options = useRef(preferences);
-  useEffect(() => { options.current = preferences; }, [preferences]);
+  const options = useRef({ ...preferences, environment });
+  useEffect(() => { options.current = { ...preferences, environment }; }, [environment, preferences]);
 
   const attach = useCallback((next: RoamControls) => { controls.current = next; }, []);
   const mountView = useCallback((view: RoamView) => {
     controls.current?.clear();
     camera.setView(view);
+    setPresentedEnvironment(undefined);
     setStatus('loading');
     setRequest({ view });
   }, [camera]);
@@ -81,6 +84,9 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
     let lastZone = (comparison.current?.world ?? world.current).zone;
     let lastPreset = activePreset.current;
     let lastQuality = options.current.experimental;
+    let requestedEnvironment: EnvironmentAppearance | undefined;
+    let environmentStarted = 0;
+    let environmentPending = true;
     let accumulator = 0;
     let ready = false;
     const startup = window.setTimeout(() => unavailable('stalled'), 18_000);
@@ -133,21 +139,33 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
         accumulator -= ROAM_STEP;
       }
       const current = run?.world ?? world.current;
-      if (current.zone !== lastZone) {
+      const zoneChanged = current.zone !== lastZone;
+      if (zoneChanged) {
         meter.beginTransition(now);
         lastZone = current.zone;
       }
       try {
         const drawStarted = performance.now();
+        const environment = run?.environment ?? options.current.environment;
+        if (environment !== requestedEnvironment || zoneChanged) {
+          requestedEnvironment = environment;
+          environmentStarted = drawStarted;
+          environmentPending = true;
+        }
         const counts = renderer.draw(current, {
           elapsed: current.tick * ROAM_STEP, reducedMotion: options.current.reduced || motion.matches, load: activePreset.current,
-          camera: run?.camera ?? camera.read(), experimental: options.current.experimental,
+          camera: run?.camera ?? camera.read(), experimental: options.current.experimental, environment,
         });
         if (failed) return;
         const presentedAt = performance.now();
         const drawMs = presentedAt - drawStarted;
         meter.recordFrame(now, counts, presentedAt, drawMs);
-        if (!ready) {
+        if (zoneChanged && counts.environmentReady === false) setPresentedEnvironment(undefined);
+        if (environmentPending && counts.environmentReady !== false) {
+          environmentPending = false;
+          setPresentedEnvironment({ key: environmentKey(environment), duration: Math.round(presentedAt - environmentStarted) });
+        }
+        if (!ready && !environmentPending) {
           ready = true;
           clearTimeout(startup);
           setStatus('ready');
@@ -222,7 +240,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
     },
     compare(mode: BenchmarkMode) {
       if (comparison.current || status !== 'ready') return;
-      const run = createComparison(activePreset.current, performance.now(), mode, options.current.experimental);
+      const run = createComparison(activePreset.current, performance.now(), mode, options.current.experimental, options.current.environment);
       comparison.current = run;
       setReport(run.report());
       mountView(run.view);
@@ -231,5 +249,6 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
       comparison.current?.end('stopped');
       finishComparison();
     },
+    presentedEnvironment,
   };
 }

@@ -87,11 +87,11 @@ export function createPerformanceMeter(maxSamples = 480) {
       peak = peakCounts(peak, counts);
       chunkBuilds += counts.builds ?? 0;
       chunkEvictions += counts.evictions ?? 0;
-      if (readySince !== undefined) {
+      if (readySince !== undefined && counts.environmentReady !== false) {
         readyMs = Math.max(0, presentedAt - readySince);
         readySince = undefined;
       }
-      if (transitionSince !== undefined) {
+      if (transitionSince !== undefined && counts.environmentReady !== false) {
         transitionMs = Math.max(0, presentedAt - transitionSince);
         transitionSince = undefined;
       }

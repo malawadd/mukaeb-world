@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
 import { useBasinAudio } from './basinAudio';
 import { BasinSettings } from './BasinSettings';
 import { useCameraInput } from './cameraInput';
+import { classicLook, type EnvironmentTime } from './environment';
 import { FieldActivityHud } from './FieldActivityHud';
 import { FieldJournal } from './FieldJournal';
 import { useRoamControls } from './input';
@@ -14,7 +15,11 @@ import styles from './roam.module.css';
 
 export function FreeRoam({ appearance, onBack }: { appearance: MukaebAppearance; onBack: () => void }) {
   const preferences = useBasinPreferences();
-  const scene = useRoamScene(appearance, preferences.value);
+  const [previewTime, setPreviewTime] = useState<EnvironmentTime>('live');
+  const [showClassic, setShowClassic] = useState(false);
+  const look = preferences.value.environment;
+  const environment = useMemo(() => ({ ...(showClassic ? classicLook : look), time: previewTime }), [look, previewTime, showClassic]);
+  const scene = useRoamScene(appearance, preferences.value, environment);
   const { snapshot, comparing, status } = scene;
   const { player } = snapshot;
   const controls = useRoamControls(status === 'ready' && !comparing, !!snapshot.dialogue, player.ride === 'flight');
@@ -37,6 +42,8 @@ export function FreeRoam({ appearance, onBack }: { appearance: MukaebAppearance;
         </div>
       </header>
       <section className={styles.world} aria-label="Free Roam world" data-graphics={status}
+        data-environment={scene.presentedEnvironment?.key} data-environment-switch-ms={scene.presentedEnvironment?.duration}
+        data-resident-textures={scene.live.visible.residentTextures ?? 0}
         data-zone={snapshot.zone} data-ride={player.ride} data-gait={player.gait}
         data-camera-yaw={yaw.toFixed(3)} data-camera-pitch={pitch.toFixed(3)} data-camera-zoom={zoom.toFixed(3)}
         data-day-phase={snapshot.life.day.phase} data-deliveries={snapshot.life.delivery.completed}
@@ -53,7 +60,9 @@ export function FreeRoam({ appearance, onBack }: { appearance: MukaebAppearance;
           <div className={styles.tools}>
             <PerformancePanel live={scene.live} report={scene.report} preset={scene.preset} onPresetChange={scene.choosePreset}
               onStart={scene.compare} onStop={scene.stop} ready={status === 'ready'} />
-            <BasinSettings value={preferences.value} onChange={preferences.change} onCenter={scene.camera.center} disabled={comparing || status !== 'ready'} />
+            <BasinSettings value={preferences.value} onChange={preferences.change} onCenter={scene.camera.center} disabled={comparing || status !== 'ready'}
+              environment={{ look, onLook: (next) => preferences.change({ ...preferences.value, environment: next }),
+                time: previewTime, onTime: setPreviewTime, showClassic, onShowClassic: setShowClassic }} />
             {!comparing && status === 'ready' && <FieldJournal snapshot={snapshot} />}
           </div>
         </div>

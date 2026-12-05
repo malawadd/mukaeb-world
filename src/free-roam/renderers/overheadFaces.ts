@@ -5,12 +5,13 @@ const viewCosine = Math.cos(cameraYaw), viewSine = Math.sin(cameraYaw);
 const tilt = Math.sin(overheadElevation), vertical = Math.cos(overheadElevation);
 const square = solidOutline();
 
-export type OverheadFace = (points: Float64Array, count: number, color: number, alpha: number) => void;
+export type OverheadFace = (points: Float64Array, count: number, color: number, alpha: number, surface?: boolean) => void;
 
 export function makeOverheadProjector() {
   const bottom = new Float64Array(16), top = new Float64Array(16);
   const depths = new Float64Array(8), face = new Float64Array(8);
   const tones = new Map<number, readonly [number, number, number]>();
+  let contrastBefore = 1;
 
   function bandPoint(first: number, next: number, across: number, rise: number, destination: number) {
     for (let axis = 0; axis < 2; axis++) {
@@ -20,7 +21,7 @@ export function makeOverheadProjector() {
     }
   }
 
-  return (item: CubeArt, draw: OverheadFace) => {
+  return (item: CubeArt, draw: OverheadFace, contrast = 1) => {
     const { x, y, z, w, h, d, color, shape, finish } = item;
     const yaw = item.yaw ?? 0;
     const sine = Math.sin(yaw), cosine = Math.cos(yaw);
@@ -33,9 +34,13 @@ export function makeOverheadProjector() {
     const bands = finish && h > .48 && w > .9 && finish !== 'lamp' && finish !== 'water'
       ? finish === 'stone' || finish === 'brick' ? Math.min(4, Math.floor(h + .7)) : 1
       : 0;
+    if (contrast !== contrastBefore) {
+      contrastBefore = contrast;
+      tones.clear();
+    }
     let shades = tones.get(color);
     if (!shades) {
-      shades = [shade(color, .84), shade(color, .69), shade(color, 1.12)];
+      shades = [shade(color, 1 - .16 * contrast), shade(color, 1 - .31 * contrast), shade(color, 1 + .12 * contrast)];
       tones.set(color, shades);
     }
     for (let i = 0; i < outline.length; i++) {
@@ -67,7 +72,7 @@ export function makeOverheadProjector() {
         bandPoint(a, b, end, y0, 2);
         bandPoint(a, b, end, y1, 4);
         bandPoint(a, b, start, y1, 6);
-        draw(face, 4, shade(color, band % 2 ? 1.18 : .79), alpha * .70);
+        draw(face, 4, shade(color, band % 2 ? 1.18 : .79), alpha * .70, false);
       }
     }
     draw(top, outline.length, shades[2], alpha);

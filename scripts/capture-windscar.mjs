@@ -1,10 +1,16 @@
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
+import { applyEnvironment, environmentStyles } from './windscar-environment-options.mjs';
 
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:4173');
 if (!['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)) throw new Error('Use a local browser-save preview.');
-const output = resolve(process.argv[3] ?? 'docs/windscar-evidence/after');
+const environment = process.env.MUKAEB_ROAM_CAPTURE_ENVIRONMENT;
+if (environment && !['baseline', 'matrix'].includes(environment)) throw new Error('Use baseline or matrix for environment captures.');
+const evidence = environment
+  ? `docs/windscar-environment-evidence/${environment === 'baseline' ? 'before' : 'after'}`
+  : 'docs/windscar-evidence/after';
+const output = resolve(process.argv[3] ?? evidence);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.MUKAEB_TEST_BROWSER ?? 'chrome' });
 try {
@@ -46,59 +52,117 @@ try {
     console.log(`${name}: ${await position('x')}, ${await position('y')}, ${await position('z')}`);
   }
 
-  await page.goto(new URL('#/free-roam', origin).href);
-  await waitAttribute('data-graphics', 'ready');
-  await capture('caravan-court');
-  if (extras) {
-    await page.getByRole('button', { name: '2.5D', exact: true }).click();
-    await waitAttribute('data-graphics', 'ready');
-    await capture('caravan-court-overhead');
-    await page.getByRole('button', { name: '3D Beta', exact: true }).click();
+  async function selectView(label) {
+    const button = page.getByRole('button', { name: label, exact: true });
+    if (await button.getAttribute('aria-pressed') !== 'true') await button.click();
     await waitAttribute('data-graphics', 'ready');
   }
 
-  await page.keyboard.press('KeyF');
-  await waitAttribute('data-ride', 'flight');
-  await go('y', 28);
-  await go('x', 43, .65);
-  await go('z', -46.1, .65);
-  await capture('flight');
-  if (extras) {
-    await go('z', -27.4, .6);
-    await go('x', 37, .55);
-    await go('y', 12.5, .6);
-    for (let i = 0; i < 5; i++) await page.keyboard.press('PageDown');
-    await capture('amber-cistern-exterior');
-    await page.keyboard.press('Home');
-    await go('y', 28);
-    await go('x', 43, .55);
-    await go('z', -46.1, .65);
+  async function environmentPhotos(scene, examples = false) {
+    for (const [label, view] of [['3D Beta', '3d'], ['2.5D', '25d']]) {
+      await selectView(label);
+      if (environment === 'baseline') {
+        await capture(`${scene}-classic-live-${view}`);
+        continue;
+      }
+      await applyEnvironment(page, { preset: 'classic', time: 'live' });
+      await capture(`${scene}-classic-live-${view}`);
+      for (const preset of environmentStyles) {
+        await applyEnvironment(page, { preset, time: 'noon' });
+        await capture(`${scene}-${preset}-noon-${view}`);
+      }
+      if (examples) {
+        await applyEnvironment(page, { preset: 'honey', time: 'night' });
+        await capture(`${scene}-honey-night-${view}`);
+        await applyEnvironment(page, { preset: 'custom', time: 'sunset', lighting: 'sunlit', textures: 'honey', sky: 'saltglass' });
+        await capture(`${scene}-custom-sunset-${view}`);
+      }
+    }
+    await selectView('3D Beta');
   }
-  await land();
-  await capture('canyon-approach');
-  await go('z', -48.85);
-  await page.keyboard.press('KeyE');
-  await waitAttribute('data-zone', 'cistern');
-  await capture('amber-cistern');
-  await go('z', 18.5);
-  await page.keyboard.press('KeyE');
-  await waitAttribute('data-zone', 'basin');
-  await go('z', -45.5);
-  await page.keyboard.press('KeyF');
-  await waitAttribute('data-ride', 'flight');
-  await go('y', 48);
-  await go('x', 68, .8);
-  await go('z', -100, .8);
-  await land();
-  await capture('windscar-ridge');
-  if (extras) {
+
+  async function captureEnvironment() {
+    await environmentPhotos('caravan-court', true);
     await page.keyboard.press('KeyF');
     await waitAttribute('data-ride', 'flight');
-    await go('y', 53, .6);
-    await go('x', 94, .8);
-    await go('z', -109, .8);
-    for (let i = 0; i < 10; i++) await page.keyboard.press('KeyQ');
-    for (let i = 0; i < 4; i++) await page.keyboard.press('PageDown');
-    await capture('windscar-ridge-destination');
+    await go('y', 23);
+    await go('x', 43, .65);
+    await go('z', -46.1, .55);
+    await land();
+    await go('z', -48.85);
+    await page.keyboard.press('KeyE');
+    await waitAttribute('data-zone', 'cistern');
+    await environmentPhotos('amber-cistern');
+    await go('z', 18.5);
+    await page.keyboard.press('KeyE');
+    await waitAttribute('data-zone', 'basin');
+    await go('z', -45.5);
+    await page.keyboard.press('KeyF');
+    await waitAttribute('data-ride', 'flight');
+    await go('y', 46, .55);
+    await go('x', 118, .75);
+    await go('z', -123, .75);
+    for (let i = 0; i < 26; i++) await page.keyboard.press('KeyR');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('PageDown');
+    await environmentPhotos('ridge-to-glasswind');
   }
+
+  async function captureOriginalBasin() {
+    await capture('caravan-court');
+    if (extras) {
+      await selectView('2.5D');
+      await capture('caravan-court-overhead');
+      await selectView('3D Beta');
+    }
+
+    await page.keyboard.press('KeyF');
+    await waitAttribute('data-ride', 'flight');
+    await go('y', 28);
+    await go('x', 43, .65);
+    await go('z', -46.1, .65);
+    await capture('flight');
+    if (extras) {
+      await go('z', -27.4, .6);
+      await go('x', 37, .55);
+      await go('y', 12.5, .6);
+      for (let i = 0; i < 5; i++) await page.keyboard.press('PageDown');
+      await capture('amber-cistern-exterior');
+      await page.keyboard.press('Home');
+      await go('y', 28);
+      await go('x', 43, .55);
+      await go('z', -46.1, .65);
+    }
+    await land();
+    await capture('canyon-approach');
+    await go('z', -48.85);
+    await page.keyboard.press('KeyE');
+    await waitAttribute('data-zone', 'cistern');
+    await capture('amber-cistern');
+    await go('z', 18.5);
+    await page.keyboard.press('KeyE');
+    await waitAttribute('data-zone', 'basin');
+    await go('z', -45.5);
+    await page.keyboard.press('KeyF');
+    await waitAttribute('data-ride', 'flight');
+    await go('y', 48);
+    await go('x', 68, .8);
+    await go('z', -100, .8);
+    await land();
+    await capture('windscar-ridge');
+    if (extras) {
+      await page.keyboard.press('KeyF');
+      await waitAttribute('data-ride', 'flight');
+      await go('y', 53, .6);
+      await go('x', 94, .8);
+      await go('z', -109, .8);
+      for (let i = 0; i < 10; i++) await page.keyboard.press('KeyQ');
+      for (let i = 0; i < 4; i++) await page.keyboard.press('PageDown');
+      await capture('windscar-ridge-destination');
+    }
+  }
+
+  await page.goto(new URL('#/free-roam', origin).href);
+  await waitAttribute('data-graphics', 'ready');
+  if (environment) await captureEnvironment();
+  else await captureOriginalBasin();
 } finally { await browser.close(); }

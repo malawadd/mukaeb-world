@@ -14,3 +14,4 @@ spacetimedb/dist/
 /.social-exports/
 package-lock.json
 /docs/windscar-evidence
+/docs/windscar-environment-evidence

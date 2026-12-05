@@ -1,17 +1,20 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, FillGradient, Graphics } from 'pixi.js';
 import type { MukaebAppearance } from '../../character/appearance';
 import { overheadElevation } from '../../playground/renderers/actors';
 import { depth, project } from '../../playground/renderers/projection';
 import { createSurface } from '../../playground/renderers/surface';
+import { classicAppearance, type EnvironmentAppearance } from '../environment';
 import type { RoamRenderer, RoamRendererCallbacks, VisibleCounts } from '../sceneTypes';
 import { heightAt } from '../sim/terrain';
 import type { Zone } from '../sim/types';
 import { collectActors } from './actorsArt';
+import { blendColor } from './artPalette';
 import { makeAvatarSprite } from './avatarSprite';
 import { paintSolid, paintSolids, shadeFootprint } from './overheadArt';
+import { makeOverheadMaterials } from './overheadMaterials';
 import { makeOverheadTerrain } from './overheadTerrain';
 import { makeOverheadTraffic } from './overheadTraffic';
-import { collectWeather, storybookAtmosphere } from './storybookAtmosphere';
+import { appearanceLightKey, collectWeather, storybookAtmosphere } from './storybookAtmosphere';
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RoamRendererCallbacks): Promise<RoamRenderer> {
   const surface = await createSurface(host, callbacks, { background: 0xb18a68 });
@@ -23,7 +26,15 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
   const traffic = makeOverheadTraffic();
   const objects = new Container({ sortableChildren: true });
   const background = new Graphics();
-  const scenery = makeOverheadTerrain(ground, groundDetails, objects);
+  const hazeGradient = new FillGradient({
+    start: { x: 0, y: 0 }, end: { x: 0, y: 1 },
+    colorStops: [{ offset: 0, color: '#fff' }, { offset: .44, color: '#ffffff65' }, { offset: 1, color: '#ffffff00' }],
+    textureSpace: 'local', textureSize: 64,
+  });
+  const haze = new Graphics().rect(0, 0, 1, 1).fill(hazeGradient);
+  const materials = makeOverheadMaterials();
+  const scenery = makeOverheadTerrain(ground, groundDetails, objects, materials,
+    (context) => surface.app.renderer.graphicsContext.getGpuContext(context));
   const visibleActors = new Map<string, Graphics>();
   const movingWeather: Graphics[] = [];
   let destroyed = false;
@@ -35,10 +46,12 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     avatar.destroy();
     traffic.destroy();
     surface.destroy();
+    hazeGradient.destroy();
+    materials.destroy();
   }
 
   try {
-    surface.app.stage.addChild(background, layer);
+    surface.app.stage.addChild(background, layer, haze);
     surface.app.stage.eventMode = 'none';
     layer.addChild(ground, groundDetails, contact, traffic.mesh, objects);
     objects.addChild(avatar.sprite);
@@ -47,7 +60,10 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     let recenter: number | undefined;
     let previous = 0;
     let backgroundKey = '';
-    let lightStepBefore = -1;
+    let lightBefore = '';
+    let requestedLight = '';
+    let requestedAtmosphere: ReturnType<typeof storybookAtmosphere> | undefined;
+    const activeByZone: Partial<Record<Zone, EnvironmentAppearance>> = {};
     let sky = 0xc39873;
     return {
       draw(world, frame) {
@@ -56,13 +72,12 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           const { width, height } = surface.size;
           const { player } = world;
           const inside = world.zone === 'cistern';
-          const lightStep = Math.floor(world.life.day.progress * 960);
-          if (zone !== world.zone || lightStepBefore !== lightStep) {
-            const atmosphere = storybookAtmosphere(world, frame);
-            layer.tint = atmosphere.tint;
-            sky = inside ? atmosphere.sky : atmosphere.skyHorizon;
-            lightStepBefore = lightStep;
+          const light = appearanceLightKey(world, frame);
+          if (!requestedAtmosphere || light !== requestedLight) {
+            requestedLight = light;
+            requestedAtmosphere = storybookAtmosphere(world, frame);
           }
+          const nextEnvironment = frame.environment ?? classicAppearance;
           const groundY = heightAt(world.zone, player.x, player.z);
           const altitude = Math.max(0, player.y - groundY);
           const dt = Math.min(.10, Math.max(0, frame.elapsed - previous));
@@ -76,17 +91,33 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           previous = frame.elapsed;
           zone = world.zone;
           recenter = frame.camera?.recenter;
-          const nextBackground = `${sky}:${width}:${height}`;
-          if (backgroundKey !== nextBackground) {
-            backgroundKey = nextBackground;
-            background.clear().rect(0, 0, width, height).fill(sky);
-          }
           const center = project(x, y, z - (inside ? 1.2 : 2.8));
           const left = width * .5 - center.x * actualScale;
           const top = height * .54 - center.y * actualScale;
           layer.scale.set(actualScale);
           layer.position.set(left, top);
-          const terrain = scenery.draw(world.zone, x, z, altitude, center, width * .5 / actualScale, height * .65 / actualScale, frame);
+          const terrain = scenery.draw(world.zone, x, z, altitude, center, width * .5 / actualScale, height * .65 / actualScale,
+            frame, requestedAtmosphere.overheadFace);
+          if (terrain.environmentReady) activeByZone[world.zone] = nextEnvironment;
+          const activeEnvironment = activeByZone[world.zone] ?? nextEnvironment;
+          materials.setStyle(activeEnvironment.textures);
+          const visualFrame = frame.environment === activeEnvironment ? frame : { ...frame, environment: activeEnvironment };
+          const displayLight = appearanceLightKey(world, visualFrame);
+          if (lightBefore !== displayLight) {
+            const atmosphere = displayLight === requestedLight ? requestedAtmosphere : storybookAtmosphere(world, visualFrame);
+            layer.tint = atmosphere.tint;
+            sky = inside ? atmosphere.sky : atmosphere.skyHorizon;
+            haze.visible = !inside && activeEnvironment.sky !== 'classic';
+            haze.tint = blendColor(atmosphere.fog, atmosphere.sky, .38);
+            haze.alpha = Math.max(.09, Math.min(.32, .42 - (atmosphere.fogFar - atmosphere.fogNear) * .00095));
+            lightBefore = displayLight;
+          }
+          const nextBackground = `${sky}:${width}:${height}`;
+          if (backgroundKey !== nextBackground) {
+            backgroundKey = nextBackground;
+            background.clear().rect(0, 0, width, height).fill(sky);
+            haze.scale.set(width, height * .84);
+          }
 
           function within(px: number, pz: number, range = 0, py = 0) {
             const coordinates = project(px, py + 1, pz);
@@ -114,7 +145,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
             visibleActors.delete(id);
           }
           traffic.draw(sampled.traffic);
-          const weather = collectWeather(world, frame, within);
+          const weather = collectWeather(world, visualFrame, within);
           for (const [index, piece] of weather.entries()) {
             let effect = movingWeather[index];
             if (!effect) {
@@ -131,7 +162,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           shadeFootprint(contact, { ...player, y: groundY }, .72 + Math.min(.71, altitude * .041), Math.max(.08, .29 - altitude * .0055));
           avatar.apply(world, frame);
           avatar.sprite.zIndex = depth(player.x, player.z) + player.y * .49 + .015;
-          counts = { ...terrain, residentTextures: avatar.residentTextures,
+          counts = { ...terrain, residentTextures: avatar.residentTextures + materials.residentTextures + 1,
             blocks: terrain.blocks + sampled.blocks + weather.length, actors: sampled.actors, carts: sampled.carts };
         });
         return counts;

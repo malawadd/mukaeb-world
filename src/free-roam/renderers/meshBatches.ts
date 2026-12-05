@@ -1,7 +1,7 @@
 import { BatchedMesh3D, Container3D, CubeGeometry, Geometry3D, Matrix4, Mesh3D, PhongMaterial, RenderPassBit } from '@pixi/3d';
-import type { Texture } from 'pixi.js';
+import type { EnvironmentStyle } from '../environment';
 import { buildArtGeometry } from './artGeometry';
-import { makeArtTexture, type ArtTexture } from './artTextures';
+import { artFinishes, makeArtCanvas, makeArtTexture, paintArtTexture, type ArtTexture } from './artTextures';
 import type { Tile } from './groundArt';
 import type { CubeArt, Finish } from './cubeArt';
 
@@ -42,7 +42,11 @@ export function makeMeshBatches() {
   const geometry = new CubeGeometry();
   const dressed = buildArtGeometry('dressed');
   const outcrop = buildArtGeometry('outcrop');
-  const textures = new Map<ArtTexture, Texture>();
+  const textures = new Map<ArtTexture, NonNullable<ReturnType<typeof makeArtTexture>>>();
+  let textureStyle: EnvironmentStyle = 'classic';
+  let pendingStyle: EnvironmentStyle | undefined;
+  let preparedFinishes = 0;
+  const staging = new Map<ArtTexture, CanvasRenderingContext2D>();
   const materials = new Map<number | string, PhongMaterial>();
   const matrix = new Matrix4();
 
@@ -50,9 +54,39 @@ export function makeMeshBatches() {
     if (!finish || finish === 'lamp') return undefined;
     const cached = textures.get(finish);
     if (cached) return cached;
-    const created = makeArtTexture(finish);
+    const created = makeArtTexture(finish, textureStyle);
     if (created) textures.set(finish, created);
     return created;
+  }
+
+  function applyFinish(style: EnvironmentStyle) {
+    if (pendingStyle !== style) {
+      preparedFinishes = 0;
+      pendingStyle = style;
+    }
+    if (style === textureStyle) return true;
+
+    const end = Math.min(artFinishes.length, preparedFinishes + 2);
+    for (; preparedFinishes < end; preparedFinishes++) {
+      const finish = artFinishes[preparedFinishes];
+      const prepared = staging.get(finish);
+      if (prepared) paintArtTexture(prepared, finish, style);
+      else {
+        const context = makeArtCanvas(finish, style)?.getContext('2d');
+        if (context) staging.set(finish, context);
+      }
+    }
+    if (preparedFinishes !== artFinishes.length) return false;
+
+    for (const [finish, texture] of textures) {
+      const image = staging.get(finish)?.canvas;
+      const context = texture.source.resource.getContext('2d');
+      if (!image || !context) continue;
+      context.drawImage(image, 0, 0);
+      texture.source.update();
+    }
+    textureStyle = style;
+    return true;
   }
 
   const terrainMaterial = new PhongMaterial({ vertexColors: true, baseColorTexture: textureFor('sand'), specularStrength: 0 });
@@ -162,7 +196,7 @@ export function makeMeshBatches() {
   }
 
   return {
-    tileMesh, staticCubes, dynamicCubes,
+    tileMesh, staticCubes, dynamicCubes, applyFinish,
     get residentTextures() { return textures.size; },
     destroy() {
       geometry.destroy();
@@ -171,6 +205,7 @@ export function makeMeshBatches() {
       terrainMaterial.destroy();
       for (const material of materials.values()) material.destroy();
       for (const texture of textures.values()) texture.destroy(true);
+      staging.clear();
     },
   };
 }

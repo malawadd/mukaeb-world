@@ -1,8 +1,12 @@
 import { CanvasSource, Texture } from 'pixi.js';
-import { hash, type Finish } from './cubeArt';
+import type { EnvironmentStyle } from '../environment';
+import { paintFinishVariant } from './artFinishPatterns';
+import { hash } from './cubeArt';
 
-const size = 128;
-export type ArtTexture = Exclude<Finish, 'lamp'> | 'sand';
+export const artTextureSize = 128;
+export const artFinishes = ['sand', 'stone', 'brick', 'tile', 'timber', 'cloth', 'salt', 'water'] as const;
+export type ArtTexture = (typeof artFinishes)[number];
+const size = artTextureSize;
 
 function weather(coat: CanvasRenderingContext2D, seed: number, intensity = 1) {
   for (let i = 0; i < 1520; i++) {
@@ -71,11 +75,11 @@ function linearFibers(coat: CanvasRenderingContext2D, finish: 'cloth' | 'timber'
   coat.fillRect(0, size - 4, size, 1);
 }
 
-export function makeArtTexture(material: ArtTexture) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext('2d');
-  if (!context) return undefined;
+export function paintArtTexture(context: CanvasRenderingContext2D, material: ArtTexture, style: EnvironmentStyle = 'classic') {
+  if (style !== 'classic') {
+    paintFinishVariant(context, material, style);
+    return;
+  }
   context.fillStyle = material === 'stone' ? '#e7e1d9' : material === 'sand' ? '#f7f6f3' : '#f0ece6';
   context.fillRect(0, 0, size, size);
   if (material === 'stone' || material === 'salt') rock(context, material === 'stone' ? 73 : 84);
@@ -83,6 +87,20 @@ export function makeArtTexture(material: ArtTexture) {
   if (material === 'tile' || material === 'water') tile(context);
   if (material === 'cloth' || material === 'timber') linearFibers(context, material);
   weather(context, material.length * 98, material === 'sand' ? .28 : 1);
+}
+
+export function makeArtCanvas(material: ArtTexture, style: EnvironmentStyle = 'classic') {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d');
+  if (!context) return undefined;
+  paintArtTexture(context, material, style);
+  return canvas;
+}
+
+export function makeArtTexture(material: ArtTexture, style: EnvironmentStyle = 'classic') {
+  const canvas = makeArtCanvas(material, style);
+  if (!canvas) return undefined;
   const source = new CanvasSource({ resource: canvas, scaleMode: 'linear', addressMode: 'repeat', autoGenerateMipmaps: true });
   return new Texture({ source });
 }

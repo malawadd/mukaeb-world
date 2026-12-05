@@ -4,6 +4,7 @@ import type { MukaebAppearance } from '../../character/appearance';
 import { attachAnimationRig } from '../../character/animations/rig';
 import { createNativeRig } from '../../playground/renderers/pixiRig';
 import { createSurface } from '../../playground/renderers/surface';
+import { classicAppearance } from '../environment';
 import type { RoamRenderer, RoamRendererCallbacks, VisibleCounts } from '../sceneTypes';
 import { heightAt } from '../sim/terrain';
 import type { RoamSnapshot } from '../sim/types';
@@ -12,10 +13,12 @@ import { avatarPose, avatarScale } from './avatarPose';
 import { makeMeshBatches } from './meshBatches';
 import { makeMeshTerrain } from './meshTerrain';
 import { followOrbit } from './orbitCamera';
-import { collectWeather, storybookAtmosphere } from './storybookAtmosphere';
+import { appearanceLightKey, collectWeather, storybookAtmosphere } from './storybookAtmosphere';
 
 const sky = 0x8eb3c3;
 const below = 0x31332f;
+const origin = { x: 0, y: 0, z: 0 };
+const sunDistance = 236;
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RoamRendererCallbacks): Promise<RoamRenderer> {
   const surface = await createSurface(host, callbacks, { background: sky });
@@ -43,7 +46,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     surface.app.stage.eventMode = 'none';
     const sun = new DirectionalLight({ color: 0xffebca, intensity: 1.42 });
     sun.position.set(-50, 85, 35);
-    sun.lookAt({ x: 0, y: 0, z: 0 });
+    sun.lookAt(origin);
     view.root.addChild(sun);
     const resources = makeMeshBatches();
     releaseMaterials = resources.destroy;
@@ -71,34 +74,56 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     release.push(() => { shadow.destroy(); disk.destroy(); shade.destroy(); sunShape.destroy(); sunGeometry.destroy(); sunMaterial.destroy(); });
     const trackCamera = followOrbit(camera);
     let zone: RoamSnapshot['zone'] | undefined;
-    let lastLightStep = -1;
+    let lastLightKey: ReturnType<typeof appearanceLightKey> | undefined;
+    let skySun: readonly [number, number, number] | undefined;
+    let presented = classicAppearance;
 
     return {
       draw(world, frame) {
         let counts: VisibleCounts = { cells: 0, actors: 0, carts: 0, blocks: 0 };
         surface.draw(() => {
           const { player } = world;
-          const lightStep = world.zone === 'cistern' ? -1 : Math.floor(world.life.day.progress * 1920);
-          if (zone !== world.zone || lightStep !== lastLightStep) {
+          const requested = frame.environment ?? classicAppearance;
+          const environmentReady = resources.applyFinish(requested.textures);
+          if (environmentReady) presented = requested;
+          const appearanceFrame = environmentReady ? frame : { ...frame, environment: presented };
+          const lightKey = appearanceLightKey(world, appearanceFrame);
+          if (zone !== world.zone || lightKey !== lastLightKey) {
             const indoor = world.zone === 'cistern';
-            const light = storybookAtmosphere(world, frame);
+            const light = storybookAtmosphere(world, appearanceFrame);
             twilight.skyColor = light.sky;
             twilight.groundColor = light.skyHorizon;
             ambient.skyColor = light.ambientSky;
             ambient.groundColor = light.ambientGround;
             ambient.intensity = light.ambientIntensity;
             fog.color = light.fog;
-            fog.near = indoor ? 19 : 65;
-            fog.far = indoor ? 67 : 292;
+            fog.near = light.fogNear;
+            fog.far = light.fogFar;
             sun.color = light.sun;
             sun.intensity = light.sunIntensity;
             sunShape.visible = !indoor && light.sunIntensity > .58;
             sunMaterial.baseColor = light.sun;
+            const [sunX, sunY, sunZ] = light.sunDirection;
+            if (sun.position.x !== sunX || sun.position.y !== sunY || sun.position.z !== sunZ) {
+              sun.position.set(sunX, sunY, sunZ);
+              sun.lookAt(origin);
+            }
+            if (!indoor && presented.lighting !== 'classic') {
+              const scale = sunDistance / Math.hypot(sunX, sunY, sunZ);
+              skySun = [sunX * scale, sunY * scale, sunZ * scale];
+            } else if (skySun) {
+              skySun = undefined;
+              sunShape.position.set(-112, 68, -246);
+            }
             if (zone !== world.zone) view.background = indoor ? below : twilight;
-            lastLightStep = lightStep;
+            lastLightKey = lightKey;
             zone = world.zone;
           }
           const coverage = trackCamera(world, frame, surface.size.width / surface.size.height);
+          if (skySun && sunShape.visible) {
+            const { x, y, z } = coverage.position;
+            sunShape.position.set(x + skySun[0], y + skySun[1], z + skySun[2]);
+          }
           const terrain = scenery.draw(world.zone, player, frame, coverage);
           view.worldToScreen(player);
           const onScreen = (x: number, z: number, radius = 0, y = 0) => {
@@ -108,7 +133,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
             return screen.x >= -margin && screen.x <= surface.size.width + margin && screen.y >= -margin && screen.y <= surface.size.height + margin;
           };
           const visible = collectActors(world, frame, onScreen);
-          const weather = collectWeather(world, frame, onScreen);
+          const weather = collectWeather(world, appearanceFrame, onScreen);
           const boxes = [...visible.traffic, ...visible.groups.flatMap(({ boxes }) => boxes), ...weather];
           dynamic.draw(boxes);
           apply?.(avatarPose(world, frame));
@@ -123,7 +148,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           shadow.position.set(player.x + .10, ground + .08, player.z + .16);
           shadow.scale.set(size, .012, size * .77);
           shade.alpha = Math.max(.075, .30 - flight * .0064);
-          counts = { ...terrain, residentTextures: resources.residentTextures,
+          counts = { ...terrain, residentTextures: resources.residentTextures, environmentReady,
             blocks: terrain.blocks + visible.blocks + weather.length, actors: visible.actors, carts: visible.carts };
         });
         return counts;

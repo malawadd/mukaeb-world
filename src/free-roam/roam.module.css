@@ -65,18 +65,27 @@
   gap: .4rem;
   pointer-events: none;
 }
-.top { align-items: flex-start; top: var(--hud-margin); }
+.top { align-items: flex-start; top: var(--hud-margin); z-index: 2; }
 .bottom { align-items: flex-end; bottom: var(--hud-margin); }
 .bottom > *, .top > :last-child { pointer-events: auto; }
 .tools { display: flex; flex-direction: column; align-items: end; gap: .29rem; }
 .tools > details[open] { z-index: 2; }
 .settings { position: relative; color: var(--ink); }
 .settings summary { display: flex; align-items: center; min-height: 2.3rem; padding: .24rem .59rem; border: 1px solid #86a9977a; border-radius: .35rem; background: #192d2af4; font-size: .88rem; cursor: pointer; }
-.settingsBody { position: absolute; right: 0; top: calc(100% + .3rem); width: min(15rem, 78vw); display: grid; gap: .57rem; padding: .77rem;
+.settingsBody { position: absolute; right: 0; top: calc(100% + .3rem); width: min(17rem, 78vw); display: grid; gap: .57rem; padding: .77rem;
+  max-block-size: max(10rem, calc(100svh - 12.5rem)); overflow: auto; overscroll-behavior: contain;
   border: 1px solid #86a9977a; border-radius: .42rem; background: #172b27fa; box-shadow: 0 8px 22px #18231863; }
 .settingsBody label { display: flex; align-items: center; gap: .4rem; min-height: 1.8rem; }
 .settingsBody .quality { display: grid; }
 .settingsBody select { min-height: 2.3rem; padding: .2rem .37rem; border: 1px solid #86a9977a; border-radius: .32rem; background: #233c34; color: var(--ink); }
+.environment summary::after { content: '+'; margin-left: auto; color: var(--accent); }
+.environment[open] summary::after { content: '−'; }
+.environmentFields { display: grid; gap: .45rem; min-inline-size: 0; margin: .48rem 0 0; padding: 0; border: 0; }
+.environmentFields .quality { gap: .2rem; }
+.environmentFields select { width: 100%; }
+.environmentActions { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+.environmentActions button { min-height: 2.75rem; font-size: .84rem; }
+.environmentActions button[aria-pressed='true'] { color: #ffe0a8; background: #36534a; border-color: #b99561; }
 
 .location, .dialogue, .notice, .message, .guideContent {
   color: #f2ebd9;
@@ -139,6 +148,7 @@
   .actions .mobileRun { display: inline-block; }
   .actions kbd { display: none; }
   .dialogue, .notice { bottom: calc(var(--hud-margin) + 9.15rem); }
+  .settingsBody { max-block-size: max(9rem, calc(100svh - 19rem)); }
 }
 
 @media (max-width: 490px) {

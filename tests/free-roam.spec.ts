@@ -95,7 +95,7 @@ test('shares dialogue, horse, cart and flight across the two views', async ({ pa
   await expect(world(page)).toHaveAttribute('data-ride', 'foot');
 });
 
-test('clears a cistern prop and retains it through both a view switch and re-entry', async ({ page }) => {
+test('retains a cleared cistern prop and applies a new look on re-entry', async ({ page }) => {
   await openBasin(page);
   await page.keyboard.press('KeyF');
   await expect(world(page)).toHaveAttribute('data-ride', 'flight');
@@ -115,9 +115,16 @@ test('clears a cistern prop and retains it through both a view switch and re-ent
   await moveAxis(page, 'z', POINTS.dungeonExit.z - 1.3);
   await action(page, 'Return to Windscar Basin');
   await expect(world(page)).toHaveAttribute('data-zone', 'basin');
+  const settings = page.getByText('View & sound', { exact: true });
+  await settings.click();
+  await page.getByText('Environment', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Preset', exact: true }).selectOption('honey');
+  await expect(world(page)).toHaveAttribute('data-environment', 'honey:honey:honey:live');
+  await settings.click();
   await moveAxis(page, 'z', POINTS.portal.z + 1.2);
   await action(page, 'Enter Amber Cistern');
   await expect(world(page)).toHaveAttribute('data-zone', 'cistern');
+  await expect(world(page)).toHaveAttribute('data-environment', 'honey:honey:honey:live');
   await expect(world(page)).toHaveAttribute('data-broken', '1');
 });
 

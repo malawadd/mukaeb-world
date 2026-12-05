@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { classicLook, readEnvironmentLook, type EnvironmentLook } from './environment';
 import type { ExperimentalLevel } from './sceneTypes';
 
-export type BasinPreferences = { muted: boolean; reduced: boolean; experimental: ExperimentalLevel };
+export type BasinPreferences = { muted: boolean; reduced: boolean; experimental: ExperimentalLevel; environment: EnvironmentLook };
 const key = 'mukaeb-world:windscar-preferences:v1';
-const initial: BasinPreferences = { muted: false, reduced: false, experimental: 0 };
+const initial: BasinPreferences = { muted: false, reduced: false, experimental: 0, environment: classicLook };
 
 function load(): BasinPreferences {
   try {
@@ -12,6 +13,7 @@ function load(): BasinPreferences {
       muted: saved?.muted === true,
       reduced: saved?.reduced === true,
       experimental: saved?.experimental === 1 || saved?.experimental === 2 || saved?.experimental === 3 ? saved.experimental : 0,
+      environment: readEnvironmentLook(saved?.environment),
     };
   } catch { return initial; }
 }

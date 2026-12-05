@@ -1,58 +1,59 @@
 import { worldWind } from '../basinWind';
+import { classicAppearance, type EnvironmentTime } from '../environment';
 import type { RoamFrame } from '../sceneTypes';
+import { DAY_TICKS, dayAt } from '../sim/npcWork';
 import { groundHeight } from '../sim/terrain';
 import type { RoamSnapshot } from '../sim/types';
 import { blendColor } from './artPalette';
 import { hash, type CubeArt } from './cubeArt';
+import { airProfiles, insideAir, lightProfiles } from './environmentPalette';
 import { cisternLamps, spillway } from './storybookCistern';
 import { colors, craft } from './storybookKit';
 import { windVanes } from './storybookLandscape';
 import { basinLamps, shadeStalls } from './storybookSettlements';
 
-const day = {
-  sky: 0x6ca8c7, skyHorizon: 0xb9d1d6, fog: 0xa3bec4,
-  ambientSky: 0xc0dff4, ambientGround: 0xbd876a, sun: 0xffd9ab,
-  ambientIntensity: .77, sunIntensity: 1.42, tint: 0xfaf1e6,
-};
-const dawn = {
-  sky: 0x759db5, skyHorizon: 0xe1b8a4, fog: 0xc3b5b5,
-  ambientSky: 0xb8d5f0, ambientGround: 0xbc826a, sun: 0xffce92,
-  ambientIntensity: .78, sunIntensity: 1.32, tint: 0xfae8d9,
-};
-const dusk = {
-  sky: 0x817f9e, skyHorizon: 0xc7a09a, fog: 0xb5a2b0,
-  ambientSky: 0xb0bce3, ambientGround: 0xb48d80, sun: 0xf8b17d,
-  ambientIntensity: .77, sunIntensity: 1.01, tint: 0xf4dcd4,
-};
-const night = {
-  sky: 0x253950, skyHorizon: 0x59738c, fog: 0x516783,
-  ambientSky: 0xb6d4f5, ambientGround: 0x777fa3, sun: 0xb6d7fc,
-  ambientIntensity: .72, sunIntensity: .47, tint: 0x93a8d1,
-};
-const inside = {
-  sky: 0x332b2e, skyHorizon: 0x3c3033, fog: 0x493836,
-  ambientSky: 0xefd1b7, ambientGround: 0x9b736f, sun: 0xffd29d,
-  ambientIntensity: .79, sunIntensity: .86, tint: 0xefbc9f,
-};
-
 const atmosphereStops = [
-  { at: 0, palette: dawn }, { at: .17, palette: day }, { at: .53, palette: day },
-  { at: .67, palette: dusk }, { at: .82, palette: night }, { at: .92, palette: night }, { at: 1, palette: dawn },
-];
+  { at: 0, phase: 0 }, { at: .17, phase: 1 }, { at: .53, phase: 1 }, { at: .67, phase: 2 },
+  { at: .82, phase: 3 }, { at: .92, phase: 3 }, { at: 1, phase: 0 },
+] as const;
 
-export function storybookAtmosphere(world: RoamSnapshot, _frame: RoamFrame) {
-  if (world.zone === 'cistern') return { ...inside, lanterns: 1 };
-  const { day: cycle } = world.life;
+const previews: Record<Exclude<EnvironmentTime, 'live'>, ReturnType<typeof dayAt>> = {
+  dawn: dayAt(0), noon: dayAt(.35 * DAY_TICKS), sunset: dayAt(.67 * DAY_TICKS), night: dayAt(.85 * DAY_TICKS),
+};
+
+function visualDay(world: RoamSnapshot, time: EnvironmentTime = 'live') {
+  return time === 'live' ? world.life.day : previews[time];
+}
+
+export function appearanceLightKey(world: RoamSnapshot, frame: RoamFrame) {
+  const { lighting, sky, time } = frame.environment ?? classicAppearance;
+  if (world.zone === 'cistern') return `cistern:${lighting}`;
+  const phase = time === 'live' ? Math.floor(world.life.day.progress * 1920) : time;
+  return `basin:${lighting}:${sky}:${phase}`;
+}
+
+export function storybookAtmosphere(world: RoamSnapshot, frame: RoamFrame) {
+  const { lighting, sky, time } = frame.environment ?? classicAppearance;
+  const light = lightProfiles[lighting];
+  if (world.zone === 'cistern') return {
+    ...insideAir, ...light.inside, lanterns: 1, fogNear: 19, fogFar: 67,
+    sunDirection: lightProfiles.classic.sunDirection, overheadFace: light.insideFaces,
+  };
+
+  const air = airProfiles[sky];
+  const cycle = visualDay(world, time);
   const index = atmosphereStops.findIndex(({ at }) => at >= cycle.progress);
   const from = atmosphereStops[Math.max(0, index - 1)], to = atmosphereStops[Math.max(0, index)];
   const t = from === to ? 0 : (cycle.progress - from.at) / (to.at - from.at);
-  const tint = (key: 'sky' | 'skyHorizon' | 'fog' | 'ambientSky' | 'ambientGround' | 'sun' | 'tint') =>
-    blendColor(from.palette[key], to.palette[key], t);
-  const intensity = (key: 'ambientIntensity' | 'sunIntensity') => from.palette[key] + (to.palette[key] - from.palette[key]) * t;
+  const a = light.outside[from.phase], b = light.outside[to.phase];
+  const color = (key: 'ambientSky' | 'ambientGround' | 'sun' | 'tint') => blendColor(a[key], b[key], t);
+  const intensity = (key: 'ambientIntensity' | 'sunIntensity') => a[key] + (b[key] - a[key]) * t;
+  const airColor = (key: 'sky' | 'skyHorizon' | 'fog') => blendColor(air.outside[from.phase][key], air.outside[to.phase][key], t);
   return {
-    sky: tint('sky'), skyHorizon: tint('skyHorizon'), fog: tint('fog'), ambientSky: tint('ambientSky'),
-    ambientGround: tint('ambientGround'), sun: tint('sun'), ambientIntensity: intensity('ambientIntensity'),
-    sunIntensity: intensity('sunIntensity'), tint: tint('tint'), lanterns: cycle.lanterns,
+    sky: airColor('sky'), skyHorizon: airColor('skyHorizon'), fog: airColor('fog'), ambientSky: color('ambientSky'),
+    ambientGround: color('ambientGround'), sun: color('sun'), ambientIntensity: intensity('ambientIntensity'),
+    sunIntensity: intensity('sunIntensity'), tint: color('tint'), lanterns: cycle.lanterns, fogNear: air.near, fogFar: air.far,
+    sunDirection: light.sunDirection, overheadFace: light.faces,
   };
 }
 
@@ -60,9 +61,9 @@ type WeatherVisibility = (x: number, z: number, radius?: number, y?: number) => 
 const alwaysVisible: WeatherVisibility = () => true;
 const dustSites = [[-6, 15], [34, -23], [43, -48], [92, -110], [59, 122], [66, 32]];
 
-function lanterns(boxes: CubeArt[], world: RoamSnapshot, visible: WeatherVisibility) {
+function lanterns(boxes: CubeArt[], world: RoamSnapshot, frame: RoamFrame, visible: WeatherVisibility) {
   const indoors = world.zone === 'cistern';
-  const strength = indoors ? .95 : world.life.day.lanterns;
+  const strength = indoors ? .95 : visualDay(world, frame.environment?.time).lanterns;
   if (strength < .08) return;
   for (const [x, z] of indoors ? cisternLamps : basinLamps) {
     const y = indoors ? 1.31 : groundHeight(x, z) + 2.035;
@@ -86,7 +87,7 @@ function flowingWater(boxes: CubeArt[], t: number, level: number, visible: Weath
 
 export function collectWeather(world: RoamSnapshot, frame: RoamFrame, visible: WeatherVisibility = alwaysVisible): CubeArt[] {
   const pieces: CubeArt[] = [];
-  lanterns(pieces, world, visible);
+  lanterns(pieces, world, frame, visible);
   if (world.zone === 'cistern') return pieces;
 
   const t = frame.reducedMotion ? 0 : frame.elapsed;

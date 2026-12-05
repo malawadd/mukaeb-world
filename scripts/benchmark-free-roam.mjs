@@ -1,4 +1,5 @@
 import { chromium } from '@playwright/test';
+import { applyEnvironment } from './windscar-environment-options.mjs';
 
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:4173');
 if (!['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)) {
@@ -13,6 +14,10 @@ const quality = Number(process.env.MUKAEB_ROAM_QUALITY ?? 0);
 if (!['comparison', 'stress sweep', 'endurance', 'fieldwork'].includes(mode) || ![0, 1, 2, 3].includes(quality)) throw new Error('Unknown benchmark route or quality level.');
 const viewport = { width: Number(process.env.MUKAEB_ROAM_WIDTH ?? 1280), height: Number(process.env.MUKAEB_ROAM_HEIGHT ?? 800) };
 const deviceScaleFactor = Number(process.env.MUKAEB_ROAM_DPR ?? 1);
+const visual = {
+  preset: process.env.MUKAEB_ROAM_APPEARANCE, time: process.env.MUKAEB_ROAM_TIME,
+  lighting: process.env.MUKAEB_ROAM_LIGHTING, textures: process.env.MUKAEB_ROAM_TEXTURES, sky: process.env.MUKAEB_ROAM_SKY,
+};
 const browser = await chromium.launch({ channel: process.env.MUKAEB_TEST_BROWSER ?? 'chrome' });
 try {
   const page = await browser.newPage({ viewport, deviceScaleFactor });
@@ -27,6 +32,7 @@ try {
   const world = page.getByRole('region', { name: 'Free Roam world' });
   const waitForView = () => page.locator('[data-graphics="ready"] canvas').waitFor({ timeout: 25_000 });
   await waitForView();
+  if (Object.values(visual).some((value) => value !== undefined)) await applyEnvironment(page, visual);
   for (const view of ['2.5D', '3D Beta']) {
     await page.getByRole('button', { name: view, exact: true }).click();
     await waitForView();
@@ -40,7 +46,8 @@ try {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
     return { userAgent: navigator.userAgent, renderer, dpr: devicePixelRatio };
   });
-  console.log(JSON.stringify({ viewport, mode, quality, ...platform }));
+  const environment = await world.getAttribute('data-environment');
+  console.log(JSON.stringify({ viewport, mode, quality, ...(environment ? { environment } : {}), ...platform }));
 
   for (const preset of presets.length ? presets : loads) {
     const run = page.getByRole('button', { name: 'Run Comparison' });

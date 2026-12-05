@@ -1,3 +1,4 @@
+import { classicAppearance, type EnvironmentAppearance } from '../environment';
 import type { ExperimentalLevel, LoadPreset, RoamView, VisibleCounts } from '../sceneTypes';
 import { stepRoam } from '../sim/world';
 import { ticksFor, traceCamera, traceInput, traceOrder, traceStart, type BenchmarkMode, type Trace } from './benchRoutes';
@@ -23,6 +24,7 @@ export type ComparisonReport = {
   preset: LoadPreset;
   mode: BenchmarkMode;
   experimental: ExperimentalLevel;
+  environment: EnvironmentAppearance;
   status: Status;
   view: RoamView;
   trace: Trace;
@@ -34,7 +36,8 @@ const slowFrameMs = 130;
 const slowRunLimitMs = 2_400;
 const frameStallMs = 2_500;
 
-export function createComparison(preset: LoadPreset, now: number, mode: BenchmarkMode = 'comparison', experimental: ExperimentalLevel = 0) {
+export function createComparison(preset: LoadPreset, now: number, mode: BenchmarkMode = 'comparison',
+  experimental: ExperimentalLevel = 0, environment: EnvironmentAppearance = classicAppearance) {
   const traces = traceOrder[mode];
   const samples = mode === 'endurance' ? 24_000 : 5_000;
   let status: Status = 'running';
@@ -83,12 +86,13 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
   }
 
   return {
+    environment,
     get view() { return views[viewIndex]; },
     get world() { return world; },
     get camera() { return traceCamera(traces[traceIndex], traceTick); },
     get active() { return status === 'running'; },
     report(): ComparisonReport {
-      return { preset, mode, experimental, status, view: views[viewIndex], trace: traces[traceIndex], rows: [...rows] };
+      return { preset, mode, experimental, environment, status, view: views[viewIndex], trace: traces[traceIndex], rows: [...rows] };
     },
     step() {
       if (status !== 'running' || traceTick >= ticksFor(traces[traceIndex])) return;

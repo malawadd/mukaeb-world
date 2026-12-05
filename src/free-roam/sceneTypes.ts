@@ -1,3 +1,4 @@
+import type { EnvironmentAppearance } from './environment';
 import type { RoamSnapshot } from './sim/types';
 
 export type RoamView = 'overhead' | 'perspective';
@@ -7,10 +8,12 @@ export type BasinCamera = { yaw: number; pitch: number; zoom: number; recenter?:
 export type VisibleCounts = {
   cells: number; actors: number; carts: number; blocks: number;
   builds?: number; evictions?: number; residentCells?: number; residentDetailCells?: number; residentTextures?: number;
+  environmentReady?: boolean;
 };
 export type RoamFrame = {
   elapsed: number; reducedMotion: boolean; load: LoadPreset;
   camera?: BasinCamera; experimental?: ExperimentalLevel;
+  environment?: EnvironmentAppearance;
 };
 export type RoamRendererCallbacks = { onUnavailable: () => void };
 
