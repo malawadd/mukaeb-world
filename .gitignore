@@ -13,5 +13,9 @@ spacetimedb/dist/
 /.inspiration
 /.social-exports/
 package-lock.json
-/docs/windscar-evidence
-/docs/windscar-environment-evidence
+
+# Local development evidence and concept exports
+/.evidence/
+/docs/*-evidence/
+/assets/**/concepts/
+/assets/windscar/vertical-basin/

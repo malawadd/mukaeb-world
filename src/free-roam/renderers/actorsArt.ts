@@ -1,6 +1,8 @@
 import { getRoamLoad, sampleTraffic } from '../performance/load';
 import type { RoamFrame } from '../sceneTypes';
 import { POINTS } from '../sim/layout';
+import { spineCarriedToken } from '../sim/field/content';
+import { saltFreightPosition } from '../sim/saltFreight';
 import { groundHeight } from '../sim/terrain';
 import type { BreakableState, Position, RoamSnapshot } from '../sim/types';
 import { box, palette, placeBoxes, shade, type CubeArt } from './cubeArt';
@@ -74,6 +76,30 @@ export function collectActors(world: RoamSnapshot, frame: RoamFrame, within: Vie
       append(type, vehicle, pieces);
       if (type === 'horse') actors++;
       else carts++;
+    }
+
+    const freight = world.life.saltFreight.cart;
+    if (within(freight.x, freight.z, 3.8, freight.y)) {
+      const pieces: CubeArt[] = [];
+      paintVehicle(pieces, freight, 'cart', visualTime, frame.reducedMotion, jade);
+      append('spine-salt-wagon', freight, pieces);
+      carts++;
+    }
+    const salt = saltFreightPosition(world, frame.reducedMotion);
+    if (within(salt.x, salt.z, 1.4, salt.y)) {
+      append('spine-salt-cargo', salt, [box(salt.x, salt.y, salt.z, .74, .5, .73, timber),
+        box(salt.x, salt.y + .48, salt.z, .8, .11, .78, ivory), box(salt.x, salt.y + .21, salt.z, .77, .09, .76, jade)]);
+      blocks++;
+    }
+
+    const token = spineCarriedToken(world);
+    if (token) {
+      const offset = token === 'ribbon-spool' ? .46 : .38;
+      const x = player.x + Math.cos(player.yaw) * offset, z = player.z - Math.sin(player.yaw) * offset;
+      const y = player.y + .62;
+      const color = token === 'ribbon-spool' ? rust : teal;
+      append('spine-carried-token', { x, y, z }, [box(x, y, z, .22, .22, .23, color, player.yaw),
+        box(x, y + .18, z, .25, .04, .25, amber, player.yaw)]);
     }
 
     if (player.ride === 'flight') {

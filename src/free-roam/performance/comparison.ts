@@ -1,8 +1,10 @@
 import { classicAppearance, type EnvironmentAppearance } from '../environment';
 import type { ExperimentalLevel, LoadPreset, RoamView, VisibleCounts } from '../sceneTypes';
 import { stepRoam } from '../sim/world';
+import type { Position } from '../sim/types';
 import { ticksFor, traceCamera, traceInput, traceOrder, traceStart, type BenchmarkMode, type Trace } from './benchRoutes';
 import { createPerformanceMeter, type PerformanceSnapshot } from './metrics';
+import { verticalComplete, verticalTimes } from './verticalReplay';
 
 export { traceLabels } from './benchRoutes';
 type EndReason = 'stopped' | 'stalled' | 'graphics-lost';
@@ -18,6 +20,7 @@ export type ComparisonRow = {
   finds: number;
   activities: number;
   spellsCast: number;
+  vertical?: { ticks: number; activityTicks: readonly (number | null)[]; maximumY: number; landings: readonly Position[] };
 };
 
 export type ComparisonReport = {
@@ -46,6 +49,8 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
   let traceTick = 0;
   let distance = 0;
   let spellsCast = 0;
+  let maximumY = 0;
+  let landings: Position[] = [];
   let previousFrame: number | undefined;
   let slowRun = 0;
   let world = traceStart(traces[traceIndex]);
@@ -54,9 +59,11 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
   const rows: ComparisonRow[] = [];
 
   function saveRow(partial: boolean) {
+    const trace = traces[traceIndex];
     rows.push({ view: views[viewIndex], trace: traces[traceIndex], metrics: meter.read(), partial,
       deliveries: world.life.delivery.completed, distance, spellsCast,
-      finds: world.field.finds.length, activities: Object.keys(world.field.bestTimes).length });
+      finds: world.field.finds.length, activities: Object.keys(world.field.bestTimes).length,
+      ...(trace === 'vertical' ? { vertical: { ticks: traceTick, activityTicks: verticalTimes(world), maximumY, landings } } : {}) });
   }
 
   function end(reason: EndReason) {
@@ -78,6 +85,8 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
     world = traceStart(traces[traceIndex]);
     distance = 0;
     spellsCast = 0;
+    maximumY = 0;
+    landings = [];
     previousFrame = undefined;
     slowRun = 0;
     meter = createPerformanceMeter(samples);
@@ -95,8 +104,14 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
       return { preset, mode, experimental, environment, status, view: views[viewIndex], trace: traces[traceIndex], rows: [...rows] };
     },
     step() {
-      if (status !== 'running' || traceTick >= ticksFor(traces[traceIndex])) return;
-      const next = stepRoam(world, traceInput(traces[traceIndex], traceTick++, world));
+      const trace = traces[traceIndex];
+      if (status !== 'running' || traceTick >= ticksFor(trace) || (trace === 'vertical' && verticalComplete(world))) return;
+      const next = stepRoam(world, traceInput(trace, traceTick++, world));
+      if (trace === 'vertical') {
+        const { x, y, z, ride } = next.player;
+        maximumY = Math.max(maximumY, y);
+        if (world.player.ride === 'flight' && ride === 'foot') landings.push({ x, y, z });
+      }
       if (next.sound !== world.sound) {
         spellsCast += next.sound.events.filter(({ id, cue }) => id >= world.sound.nextId && cue.endsWith('-release')).length;
       }
@@ -111,7 +126,10 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
       previousFrame = now;
       slowRun = interval >= slowFrameMs ? slowRun + interval : 0;
       if (interval >= frameStallMs || slowRun >= slowRunLimitMs) end('stalled');
-      else if (traceTick >= ticksFor(traces[traceIndex])) nextPhase(presentedAt);
+      else {
+        const trace = traces[traceIndex];
+        if (traceTick >= ticksFor(trace) || (trace === 'vertical' && verticalComplete(world))) nextPhase(presentedAt);
+      }
     },
     skipElapsed() {
       previousFrame = undefined;

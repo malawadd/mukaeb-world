@@ -9,6 +9,7 @@ import { hash, type CubeArt } from './cubeArt';
 import { airProfiles, insideAir, lightProfiles } from './environmentPalette';
 import { cisternLamps, spillway } from './storybookCistern';
 import { colors, craft } from './storybookKit';
+import { collectSpineMotion } from './spineMotionArt';
 import { windVanes } from './storybookLandscape';
 import { basinLamps, shadeStalls } from './storybookSettlements';
 
@@ -112,6 +113,7 @@ export function collectWeather(world: RoamSnapshot, frame: RoamFrame, visible: W
     }
   }
   flowingWater(pieces, t, level, visible);
+  collectSpineMotion(pieces, world, frame, visible);
   if (frame.reducedMotion) return pieces;
 
   for (const [seed, [x, z]] of dustSites.entries()) {

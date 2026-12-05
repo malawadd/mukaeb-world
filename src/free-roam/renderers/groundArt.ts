@@ -1,6 +1,6 @@
 import { loadCellKey, type LoadBlock } from '../performance/load';
 import { ROADS } from '../sim/layout';
-import { BASIN_HALF, CHUNK_SIZE, CISTERN_HALF_DEPTH, CISTERN_HALF_WIDTH, clamp, groundHeight, nearestSegment } from '../sim/terrain';
+import { BASIN_HALF, CHUNK_SIZE, CISTERN_HALF_DEPTH, CISTERN_HALF_WIDTH, GROUND_TILE_SIZE, clamp, groundHeight, nearestSegment } from '../sim/terrain';
 import type { Point, Position, Road } from '../sim/types';
 import { blendColor, terrainColor } from './artPalette';
 import { box, hash, palette, shade, type CubeArt } from './cubeArt';
@@ -58,29 +58,15 @@ export function groundColor(cell: Cell, x: number, z: number, y: number) {
 
 export function groundTiles(cell: Cell): Tile[] {
   // The terrain stays the same as the camera moves. Only the small surface detail streams.
-  const step = roadsByCell.has(cell.key) || groundHeight(cell.x, cell.z) > 2 ? 2 : 4;
+  const step = GROUND_TILE_SIZE;
   const result: Tile[] = [];
   const left = cell.column * CHUNK_SIZE, back = cell.row * CHUNK_SIZE;
   const right = left + CHUNK_SIZE, front = back + CHUNK_SIZE;
   const at = (x: number, z: number): Position => ({ x, y: groundHeight(x, z), z });
-  function patch(x: number, z: number, size: number, sample: typeof at) {
-    const corners = [sample(x, z), sample(x, z + size), sample(x + size, z + size), sample(x + size, z)] satisfies Tile['corners'];
-    const y = corners.reduce((sum, point) => sum + point.y, 0) * .25;
-    result.push({ corners, color: groundColor(cell, x + size * .5, z + size * .5, y) });
-  }
   for (let z = back; z < front; z += step) for (let x = left; x < right; x += step) {
-    const boundary = x === left || z === back || x + step === right || z + step === front;
-    if (step === 2 || !boundary) {
-      patch(x, z, step, at);
-      continue;
-    }
-    const stitch = (px: number, pz: number): Position => {
-      if (px === left || pz === back || px === right || pz === front) return at(px, pz);
-      if (px === x + 2 && pz !== z + 2) return { x: px, z: pz, y: (groundHeight(x, pz) + groundHeight(x + step, pz)) * .5 };
-      if (pz === z + 2 && px !== x + 2) return { x: px, z: pz, y: (groundHeight(px, z) + groundHeight(px, z + step)) * .5 };
-      return at(px, pz);
-    };
-    for (const dz of [0, 2]) for (const dx of [0, 2]) patch(x + dx, z + dz, 2, stitch);
+    const corners = [at(x, z), at(x, z + step), at(x + step, z + step), at(x + step, z)] satisfies Tile['corners'];
+    const y = corners.reduce((sum, point) => sum + point.y, 0) * .25;
+    result.push({ corners, color: groundColor(cell, x + step * .5, z + step * .5, y) });
   }
   return result;
 }

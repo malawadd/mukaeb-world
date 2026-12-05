@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { distance } from './collision';
-import { cargoPosition } from './life';
+import { cargoPosition, cisternServiceSupply } from './life';
 import { onGround, SUPPLY_POINTS } from './lifeLayout';
 import { POINTS } from './layout';
 import { DAY_TICKS, dayAt } from './npcWork';
@@ -63,6 +63,19 @@ describe('Windscar daily life and cargo', () => {
     const delivered = run(loaded, 2800);
     expect(supply(delivered)).toMatchObject({ owner: 'stockpile', helpOwner: 'stockpile', completed: 2, assisted: 1 });
     expect(supply(run(delivered, 600)).assisted).toBe(1);
+  });
+
+  it('raises the delivered crate from the Cistern stockpile to the service deck', () => {
+    const start = createRoam();
+    expect(cisternServiceSupply(start)).toBeNull();
+    const world = run(start, 1800);
+    const atArrival = { ...world, tick: world.life.delivery.lastArrival };
+    const stockpile = cisternServiceSupply(atArrival)!;
+    const onWinch = cisternServiceSupply({ ...atArrival, tick: atArrival.tick + 150 })!;
+    expect(stockpile).toEqual(onGround(SUPPLY_POINTS.stockpile));
+    expect(onWinch.y).toBeGreaterThan(stockpile.y);
+    expect(onWinch.y).toBeLessThan(10.8);
+    expect(cisternServiceSupply({ ...atArrival, tick: atArrival.tick + 271 })).toEqual({ x: 36.85, z: -38, y: 10.8 });
   });
 
   it('pauses Nima alone while talking, then resumes work with the cart schedule intact', () => {

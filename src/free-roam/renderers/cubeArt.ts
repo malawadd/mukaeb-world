@@ -13,6 +13,8 @@ export type CubeArt = {
   finish?: Finish;
   shape?: Silhouette;
   alpha?: number;
+  riseX?: number;
+  riseZ?: number;
 };
 
 type Placement = { x: number; y: number; z: number; yaw: number };

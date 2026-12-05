@@ -81,6 +81,7 @@ export function PerformancePanel({ live, report, preset, onPresetChange, onStart
               <option value="stress sweep">Outdoor stress sweep</option>
               <option value="endurance">Three-minute circuit</option>
               <option value="fieldwork">Fieldwork trace</option>
+              <option value="vertical">Roof, bridge and ridge replay</option>
             </select>
           </label>
           {running ? <button type="button" onClick={onStop}>Stop Comparison</button> : (

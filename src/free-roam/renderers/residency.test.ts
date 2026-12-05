@@ -20,11 +20,11 @@ describe('Basin terrain residency', () => {
     expect(groundTiles(cell)).toHaveLength(64);
   });
 
-  it('joins terrain at identical heights between fixed fine and coarse cells', () => {
+  it('joins neighboring terrain meshes on the shared two-unit height grid', () => {
     const coarse = basinCells.find(({ column, row }) => column === -10 && row === -12)!;
     const fine = basinCells.find(({ column, row }) => column === -10 && row === -11)!;
     const coarseTiles = groundTiles(coarse), fineTiles = groundTiles(fine);
-    expect(coarseTiles).toHaveLength(52);
+    expect(coarseTiles).toHaveLength(64);
     expect(fineTiles).toHaveLength(64);
     const edge = (tiles: typeof coarseTiles) => Object.fromEntries(tiles.flatMap(({ corners }) => corners)
       .filter(({ z }) => z === -176).map((vertex) => [vertex.x, vertex.y]));

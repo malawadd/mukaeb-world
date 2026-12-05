@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { finishFirstVisit } from './helpers/origin-flow';
 
 const appearanceKey = 'traveler:indigo:lavender:serious:sparkle:scar';
 const canvas = (page: Page) => page.getByRole('region', { name: 'Saltglass Gate courtyard' });
@@ -19,6 +20,7 @@ async function newCharacter(page: Page, customized = false) {
     await expect(angle(page)).toHaveAttribute('data-appearance-key', appearanceKey);
   }
   await page.getByRole('button', { name: 'Save appearance' }).click();
+  await finishFirstVisit(page);
   await expect(page.getByRole('link', { name: 'Playground' })).toBeVisible();
 }
 
@@ -103,7 +105,7 @@ test('keeps a narrow creator usable with WebGL disabled', async ({ page }) => {
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: unknown) {
-      if (type.startsWith('webgl')) return null;
+      if (type.includes('webgl')) return null;
       return Reflect.apply(getContext, this, [type, options]);
     } as typeof getContext;
   });
@@ -116,5 +118,6 @@ test('keeps a narrow creator usable with WebGL disabled', async ({ page }) => {
   const overflows = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflows).toBe(false);
   await page.getByRole('button', { name: 'Save appearance' }).click();
+  await finishFirstVisit(page);
   await expect(page.getByRole('link', { name: 'Playground' })).toBeVisible();
 });

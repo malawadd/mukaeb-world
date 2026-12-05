@@ -1,4 +1,5 @@
 import { groundHeight, OUTER_ROAD, RIDGE_TRAIL } from './terrain';
+import { SPINE_GRADED_PATHS } from './spineTerrain';
 import { storybookSolids } from './storybookSolids';
 import type { Monument, Npc, Point, Road, Zone } from './types';
 
@@ -43,6 +44,7 @@ export const ROADS: readonly Road[] = [
     { x: -18, z: 2 }, { x: -37, z: -35 }, { x: -63, z: -32 }, { x: -83, z: -40 },
     { x: -106, z: -28 }, { x: -117, z: -53 }, { x: -133, z: -81 },
   ] },
+  ...SPINE_GRADED_PATHS.map((path) => ({ ...path, kind: 'ridge' as const })),
 ];
 
 export const NPCS: readonly Npc[] = [

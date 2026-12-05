@@ -41,6 +41,11 @@ function pickup(find: FieldFind, time: number, reduced: boolean, selected: boole
 }
 
 function flightGate(gate: FieldCheckpoint, yaw: number, active: boolean) {
+  if (gate.landing) {
+    const color = active ? 0xffdb8a : 0x9dd6c6;
+    return [-1, 1].flatMap((side) => [craft(gate.x + side * 1.73, gate.y + .057, gate.z, .14, .041, 2.44, color, 'lamp'),
+      craft(gate.x + side * .34, gate.y + 2.1, gate.z, .55, .13, .16, color, 'lamp', 'dressed', side * -.52)]);
+  }
   const radius = gate.radius * .94;
   const color = active ? 0xffc45f : 0xdba268;
   return Array.from({ length: 12 }, (_, index) => {
@@ -79,6 +84,13 @@ function activityArt(world: RoamSnapshot, within: InView, append: Append) {
       const boxes = activity.mode === 'flight' ? flightGate(gate, yaw, index === 0) : roadGate(gate, yaw, index === 0);
       append('gate-' + activity.id + '-' + (step + index), gate, boxes);
     }
+  } else if (activity.mode === 'route') {
+    const station = activity.stations[step - 1];
+    if (!station || !within(station.x, station.z, 2.2, station.y)) return;
+    const { x, y, z } = station;
+    append(`${activity.id}-station-${step}`, station, [craft(x, y + .05, z, .76, .075, .76, deepGlaze, 'tile', 'dressed'),
+      craft(x, y + 1.45, z, .23, .31, .23, 0xffc879, 'lamp', 'dressed', .78),
+      craft(x, y + 1.27, z, .11, .15, .11, 0xffe8af, 'lamp', 'dressed')]);
   } else if (activity.mode === 'puzzle' || activity.mode === 'sorting') {
     const isChime = activity.mode === 'puzzle';
     for (const [index, choice] of activity.choices.entries()) {

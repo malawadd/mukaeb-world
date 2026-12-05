@@ -2,19 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { isAppearance, type MukaebAppearance } from '../character/appearance';
 import type { DbConnection } from '../module_bindings';
 import { guestTokenKey, readGuestToken, saveGuestToken } from './guestToken';
+import { isStoryStage, type StoryMilestone } from './storyProgress';
 import type { Profile, ProfileState } from './types';
 
 const storageWarning = 'Browser storage is unavailable. Your guest profile is available until you reload this page.';
 const connectionError = 'Could not connect to SpacetimeDB. Start the local database and retry.';
-const initialState: ProfileState = { appearance: null, ready: false, error: null, storageWarning: null };
+const initialState: ProfileState = { appearance: null, story: null, ready: false, error: null, storageWarning: null };
 
-function readAppearance(connection: DbConnection): MukaebAppearance | null {
-  const row = connection.db.myPlayer.iter().next().value;
-  if (!row) return null;
+function readStoryProfile(connection: DbConnection): Pick<ProfileState, 'appearance' | 'story'> {
+  const row = connection.db.myStory.iter().next().value;
+  if (!row) return { appearance: null, story: null };
 
   const appearance: unknown = JSON.parse(row.appearanceJson);
-  if (!isAppearance(appearance)) throw new Error('Invalid stored appearance.');
-  return appearance;
+  if (!isAppearance(appearance) || (row.stage !== 'legacy' && !isStoryStage(row.stage))) throw new Error('Invalid stored profile.');
+  return { appearance, story: row.stage };
 }
 
 export function useSpacetimeProfile(): Profile {
@@ -86,16 +87,16 @@ export function useSpacetimeProfile(): Profile {
           function sync() {
             if (stopped || usableConnection.current !== conn) return;
             try {
-              const appearance = readAppearance(conn);
-              setState((current) => ({ ...current, appearance, ready: true, error: null }));
+              const saved = readStoryProfile(conn);
+              setState((current) => ({ ...current, ...saved, ready: true, error: null }));
             } catch {
               fail('Could not read your saved Mukaeb appearance from SpacetimeDB.');
             }
           }
 
-          conn.db.myPlayer.onInsert(sync);
-          conn.db.myPlayer.onUpdate(sync);
-          conn.db.myPlayer.onDelete(sync);
+          conn.db.myStory.onInsert(sync);
+          conn.db.myStory.onUpdate(sync);
+          conn.db.myStory.onDelete(sync);
           conn.subscriptionBuilder()
             .onApplied(() => {
               if (stopped) return;
@@ -104,7 +105,7 @@ export function useSpacetimeProfile(): Profile {
               sync();
             })
             .onError(() => fail('Could not load your Mukaeb profile from SpacetimeDB. Retry the connection.'))
-            .subscribe(tables.myPlayer);
+            .subscribe(tables.myStory);
         })
         .onAutomaticReconnect((_conn, _identity, newToken) => {
           if (!stopped) rememberToken(newToken);
@@ -134,10 +135,21 @@ export function useSpacetimeProfile(): Profile {
     }
   }
 
+  async function advanceStory(milestone: StoryMilestone) {
+    const connection = usableConnection.current;
+    if (!connection) throw new Error('Reconnect to save your story progress.');
+    try {
+      if (milestone === 'childhood') await connection.reducers.finishOpening({});
+      else await connection.reducers.finishChildhood({});
+    } catch {
+      throw new Error('SpacetimeDB could not save this story checkpoint.');
+    }
+  }
+
   function retry() {
     usableConnection.current = null;
     setAttempt((current) => current + 1);
   }
 
-  return { ...state, mode: 'spacetime', save, retry };
+  return { ...state, mode: 'spacetime', save, advanceStory, retry };
 }

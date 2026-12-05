@@ -1,6 +1,7 @@
 import type { Camera3D } from '@pixi/3d';
 import type { RoamFrame } from '../sceneTypes';
-import { ZONE_BLOCKS } from '../sim/layout';
+import { solidsInArea } from '../sim/solidIndex';
+import { spineSurfaceBlocked, supportBelow } from '../sim/spineSurfaces';
 import { BASIN_HALF, CISTERN_HALF_DEPTH, CISTERN_HALF_WIDTH, clamp, heightAt } from '../sim/terrain';
 import type { Position, RoamSnapshot } from '../sim/types';
 import { cameraProfiles } from './cameraProfiles';
@@ -48,7 +49,8 @@ function between(from: Position, to: Position, t: number): Position {
 
 export function clearBoom(world: RoamSnapshot, from: Position, to: Position) {
   let free = 1;
-  for (const block of ZONE_BLOCKS[world.zone]) {
+  for (const block of solidsInArea(world.zone, Math.min(from.x, to.x) - radius, Math.min(from.z, to.z) - radius,
+    Math.max(from.x, to.x) + radius, Math.max(from.z, to.z) + radius)) {
     if (world.zone === 'cistern' && block.kind === 'roof') continue;
     free = Math.min(free, intersectBox(from, to, block));
   }
@@ -65,7 +67,8 @@ export function clearBoom(world: RoamSnapshot, from: Position, to: Position) {
   const length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
   const steps = Math.max(1, Math.ceil(length * 2.5));
   const obstructed = (point: Position) => Math.abs(point.x) > width - radius || Math.abs(point.z) > depth - radius
-    || point.y - radius < heightAt(world.zone, point.x, point.z) + .12;
+    || point.y - radius < heightAt(world.zone, point.x, point.z) + .12
+    || spineSurfaceBlocked(world.zone, { ...point, y: point.y - radius }, radius, radius * 2);
   for (let index = 1; index <= steps; index++) {
     const t = free * index / steps;
     if (!obstructed(between(from, to, t))) continue;
@@ -94,7 +97,8 @@ export function followOrbit(camera: Camera3D) {
     const { player } = world;
     const orbit = frame.camera;
     const inside = world.zone === 'cistern';
-    const air = Math.max(0, player.y - heightAt(world.zone, player.x, player.z));
+    const support = supportBelow(world.zone, player.x, player.z, player.y + .025);
+    const air = Math.max(0, player.y - support.y);
     const yaw = orbit?.yaw ?? 0;
     const pitch = clamp(orbit?.pitch ?? .53, .13, 1.30);
     const zoom = clamp(orbit?.zoom ?? 1, .57, 1.75);

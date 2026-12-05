@@ -8,6 +8,7 @@ import type { FieldActivity, FieldChoice, FieldState, FieldTravel } from './type
 function activitySize(activity: FieldActivity) {
   if ('gates' in activity) return activity.gates.length;
   switch (activity.mode) {
+    case 'route': return activity.stations.length;
     case 'puzzle': return activity.sequence.length;
     case 'sorting': return activity.samples.length;
     case 'tracking': return activity.tracks.length;
@@ -23,7 +24,10 @@ export function activityStatus(field: FieldState) {
   const { nextGate, startedTick } = current;
   const step = nextGate + 1;
   let hint = activity.instructions;
-  if ('gates' in activity) hint = startedTick === null ? activity.instructions : 'Aim for the next brass gate.';
+  if ('gates' in activity && startedTick !== null) {
+    hint = activity.gates[nextGate]?.landing ? 'Land on the marked perch.' : 'Aim for the next brass gate.';
+  }
+  if (activity.mode === 'route') hint = activity.stations[nextGate]?.hint ?? hint;
   if (activity.mode === 'sorting') {
     const sample = activity.samples[nextGate];
     if (sample) hint = `${sample.name}. ${sample.clue}`;
@@ -67,7 +71,7 @@ export function advanceActivityStage(world: RoamSnapshot, activity: FieldActivit
     ...world, field: { ...world.field, activeTrial: null, bestTimes: {
       ...world.field.bestTimes, [activity.id]: Math.min(best ?? duration, duration),
     } },
-    notice: `Finished ${activity.name} in ${(duration / 60).toFixed(1)} seconds.`,
+    notice: activity.completion ?? `Finished ${activity.name} in ${(duration / 60).toFixed(1)} seconds.`,
   }, 'field-activity');
 }
 
@@ -106,6 +110,15 @@ export function activeActivityAction(world: RoamSnapshot): FieldAction | null {
     }
     return found;
   }
+  if (activity.mode === 'route') {
+    const target = activity.stations[step - 1];
+    if (!target) return null;
+    const { cart } = world.vehicles;
+    const waiting = target.requiresCart && (Math.hypot(cart.x - target.x, cart.z - target.z) > 6 || cart.speed > .42);
+    return fieldAction(world, target, `${activity.id}:${step}`, waiting ? 'Check the cart bay' : target.label, (current) =>
+      waiting ? { ...current, notice: 'Bring your cart beside the scale. Brake and step down before weighing it.' }
+        : advanceActivityStage(current, activity, target.confirmation), 1.85);
+  }
   if (activity.mode !== 'tracking') return null;
   const clue = activity.tracks[step - 1];
   if (!clue) return null;
@@ -128,9 +141,9 @@ export function startActivityAction(world: RoamSnapshot): FieldAction | null {
 function insideGate(world: RoamSnapshot, activity: FieldTravel, step: number) {
   const gate = activity.gates[step];
   const { player } = world;
-  return !!gate && world.zone === 'basin' && player.ride === activity.mode
+  return !!gate && world.zone === 'basin' && player.ride === (gate.landing ? 'foot' : activity.mode)
     && Math.hypot(gate.x - player.x, gate.z - player.z) < gate.radius
-    && Math.abs(player.y - gate.y) < (activity.mode === 'flight' ? gate.radius : 2.75);
+    && Math.abs(player.y - gate.y) < (gate.landing ? .85 : activity.mode === 'flight' ? gate.radius : 2.75);
 }
 
 export function advanceActivity(world: RoamSnapshot, previous: RoamSnapshot) {

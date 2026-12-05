@@ -34,12 +34,15 @@ import {
 } from "spacetimedb";
 
 // Import all reducer arg schemas
+import FinishChildhoodReducer from "./finish_childhood_reducer";
+import FinishOpeningReducer from "./finish_opening_reducer";
 import SaveAppearanceReducer from "./save_appearance_reducer";
 
 // Import all procedure arg schemas
 
 // Import all table schema definitions
 import MyPlayerRow from "./my_player_table";
+import MyStoryRow from "./my_story_table";
 
 /** Type-only namespace exports for generated type groups. */
 
@@ -52,10 +55,19 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPlayerRow),
+  myStory: __table({
+    name: 'my_story',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyStoryRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
+  __reducerSchema("finish_childhood", FinishChildhoodReducer),
+  __reducerSchema("finish_opening", FinishOpeningReducer),
   __reducerSchema("save_appearance", SaveAppearanceReducer),
 );
 

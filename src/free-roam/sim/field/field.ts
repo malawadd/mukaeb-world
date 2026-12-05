@@ -89,6 +89,13 @@ export function fieldInteraction(world: RoamSnapshot): Prompt | null {
   return action ? { kind: 'field', id: action.id, label: action.label } : null;
 }
 
+export function activeRouteInteraction(world: RoamSnapshot): Prompt | null {
+  const active = world.field.activeTrial;
+  if (!active || fieldActivitiesById.get(active.id)?.mode !== 'route') return null;
+  const action = activeActivityAction(world);
+  return action ? { kind: 'field', id: action.id, label: action.label } : null;
+}
+
 export function handleFieldAction(world: RoamSnapshot, id?: string) {
   const action = actionAtPlayer(world);
   return action && action.id === id ? action.apply(world) : world;

@@ -5,7 +5,7 @@ import { depth, project } from '../../playground/renderers/projection';
 import { createSurface } from '../../playground/renderers/surface';
 import { classicAppearance, type EnvironmentAppearance } from '../environment';
 import type { RoamRenderer, RoamRendererCallbacks, VisibleCounts } from '../sceneTypes';
-import { heightAt } from '../sim/terrain';
+import { supportBelow } from '../sim/spineSurfaces';
 import type { Zone } from '../sim/types';
 import { collectActors } from './actorsArt';
 import { blendColor } from './artPalette';
@@ -78,7 +78,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
             requestedAtmosphere = storybookAtmosphere(world, frame);
           }
           const nextEnvironment = frame.environment ?? classicAppearance;
-          const groundY = heightAt(world.zone, player.x, player.z);
+          const groundY = supportBelow(world.zone, player.x, player.z, player.y + .06).y;
           const altitude = Math.max(0, player.y - groundY);
           const dt = Math.min(.10, Math.max(0, frame.elapsed - previous));
           const zoom = Math.min(31, Math.max(18, width / (inside ? 20 : 30)));
@@ -97,7 +97,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           layer.scale.set(actualScale);
           layer.position.set(left, top);
           const terrain = scenery.draw(world.zone, x, z, altitude, center, width * .5 / actualScale, height * .65 / actualScale,
-            frame, requestedAtmosphere.overheadFace);
+            frame, requestedAtmosphere.overheadFace, player);
           if (terrain.environmentReady) activeByZone[world.zone] = nextEnvironment;
           const activeEnvironment = activeByZone[world.zone] ?? nextEnvironment;
           materials.setStyle(activeEnvironment.textures);

@@ -1,5 +1,6 @@
 import type { SpellId } from '../spells/types';
 import { fieldPlace } from './places';
+import { SPINE_ACTIVITIES } from './spineActivities';
 import type { FieldActivity, FieldCheckpoint, FieldChoice, FieldSpellTarget, TrackClue } from './types';
 
 function gate(x: number, z: number, radius: number, lift = 0): FieldCheckpoint {
@@ -43,7 +44,7 @@ export const FIELD_ACTIVITIES: readonly FieldActivity[] = [
     id: 'ridge-ring-run', name: 'Ridge Ring Run', siteId: 'ridge-launch', mode: 'flight', limit: 48,
     instructions: 'Launch from the trail and fly through the brass rings in order. Rise to meet the high rings.',
     gates: [gate(73, -84, 4.8, 8.5), gate(83, -98, 5.1, 12), gate(74, -113, 5.2, 11),
-      gate(95, -116, 5.2, 10), gate(111, -125, 5.4, 9)],
+      gate(95, -116, 5.2, 10), gate(111, -125, 5.4, 10.25)],
   },
   {
     id: 'deema-salt-sort', name: 'Deema’s Salt Sorting', siteId: 'salt-frames', mode: 'sorting', limit: null,
@@ -76,6 +77,7 @@ export const FIELD_ACTIVITIES: readonly FieldActivity[] = [
       target('fault-ring', -25.6, 17, 0), target('sunthread-beam', -25.6, 14.1),
     ],
   },
+  ...SPINE_ACTIVITIES,
 ];
 
 export const fieldActivitiesById = new Map(FIELD_ACTIVITIES.map((activity) => [activity.id, activity]));

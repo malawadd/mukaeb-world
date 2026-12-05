@@ -1,4 +1,5 @@
 import { advanceFoot, blocked, canLand, distance, fitsVehicle } from './collision';
+import { supportBelow } from './spineSurfaces';
 import { clamp, FLIGHT_CEILING, heightAt } from './terrain';
 import type { Player, Position, RoamInput, RoamSnapshot, VehicleState } from './types';
 
@@ -57,8 +58,9 @@ export function fly(world: RoamSnapshot, input: RoamInput): Player {
   }
   const ground = heightAt(world.zone, position.x, position.z);
   const rise = (Number(input.ascend) - Number(input.descend)) * 11 * ROAM_STEP;
-  const floor = { ...position, y: ground };
-  if (rise < 0 && position.y + rise <= ground + .14 && canLand(world, floor)) {
+  const support = supportBelow(world.zone, position.x, position.z, position.y + .001).y;
+  const floor = { ...position, y: support };
+  if (rise < 0 && position.y + rise <= support + .14 && canLand(world, floor)) {
     return { ...player, ...floor, yaw: aim?.yaw ?? player.yaw, ride: 'foot', speed: 0, gait: 'idle' };
   }
   const vertical = { ...position, y: clamp(position.y + rise, ground + .14, FLIGHT_CEILING) };

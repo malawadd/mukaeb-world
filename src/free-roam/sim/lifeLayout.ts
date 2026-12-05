@@ -2,6 +2,7 @@ import { NPCS } from './layout';
 import { groundHeight } from './terrain';
 import type { LiveNpc, WorkPoint } from './lifeTypes';
 import type { Npc, Point, Position } from './types';
+import { startingSpineNpcs } from './spineWork';
 
 export const SUPPLY_POINTS = {
   depot: { x: -2.5, z: 10.9 },
@@ -59,5 +60,5 @@ export function startingNpcs(): LiveNpc[] {
     ...onGround(jobs[0]), id, name, lines, zone: 'basin', yaw: .55, role: 'resident',
     activity: jobs[0].work, speed: 0, waypoint: 0, wait: jobs[0].wait,
   }));
-  return [...named, { ...porter, role: 'porter', activity: 'rest', speed: 0, waypoint: 0, wait: 0 }, ...residents];
+  return [...named, { ...porter, role: 'porter', activity: 'rest', speed: 0, waypoint: 0, wait: 0 }, ...residents, ...startingSpineNpcs()];
 }

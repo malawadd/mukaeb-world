@@ -13,9 +13,24 @@ import {
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
 
+export const MyStory = __t.object("MyStory", {});
+export type MyStory = __Infer<typeof MyStory>;
+
+export const PlayerOrigins = __t.object("PlayerOrigins", {
+  identity: __t.identity(),
+  stage: __t.string(),
+});
+export type PlayerOrigins = __Infer<typeof PlayerOrigins>;
+
 export const PlayerProfiles = __t.object("PlayerProfiles", {
   identity: __t.identity(),
   appearanceJson: __t.string(),
 });
 export type PlayerProfiles = __Infer<typeof PlayerProfiles>;
+
+export const StoryProfile = __t.object("StoryProfile", {
+  appearanceJson: __t.string(),
+  stage: __t.string(),
+});
+export type StoryProfile = __Infer<typeof StoryProfile>;
 

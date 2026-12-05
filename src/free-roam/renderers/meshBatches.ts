@@ -122,7 +122,7 @@ export function makeMeshBatches() {
     const sine = Math.sin(current.yaw ?? 0), cosine = Math.cos(current.yaw ?? 0);
     matrix.set(
       cosine * current.w, 0, sine * current.d, current.x,
-      0, current.h, 0, current.y + current.h * .5,
+      current.riseX ?? 0, current.h, current.riseZ ?? 0, current.y + current.h * .5,
       -sine * current.w, 0, cosine * current.d, current.z,
       0, 0, 0, 1,
     );

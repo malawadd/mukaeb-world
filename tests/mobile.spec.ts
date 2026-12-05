@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { finishFirstVisit } from './helpers/origin-flow';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -37,6 +38,7 @@ test('creates a character and holds the touch D-pad in both playground views', a
   await expect(lavender).toHaveAttribute('aria-pressed', 'true');
   expect(await fitsPhone(page)).toBe(true);
   await page.getByRole('button', { name: 'Save appearance' }).tap();
+  await finishFirstVisit(page, true);
   await page.getByRole('link', { name: 'Playground' }).tap();
 
   const courtyard = page.getByRole('region', { name: 'Saltglass Gate courtyard' });

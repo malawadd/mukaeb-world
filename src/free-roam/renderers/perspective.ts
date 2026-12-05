@@ -6,7 +6,7 @@ import { createNativeRig } from '../../playground/renderers/pixiRig';
 import { createSurface } from '../../playground/renderers/surface';
 import { classicAppearance } from '../environment';
 import type { RoamRenderer, RoamRendererCallbacks, VisibleCounts } from '../sceneTypes';
-import { heightAt } from '../sim/terrain';
+import { supportBelow } from '../sim/spineSurfaces';
 import type { RoamSnapshot } from '../sim/types';
 import { collectActors } from './actorsArt';
 import { avatarPose, avatarScale } from './avatarPose';
@@ -142,7 +142,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           const eye = coverage.position;
           avatar.root.visible = Math.hypot(eye.x - player.x, eye.y - player.y - 1.15, eye.z - player.z) > .71;
           avatar.sync();
-          const ground = heightAt(world.zone, player.x, player.z);
+          const ground = supportBelow(world.zone, player.x, player.z, player.y + .06).y;
           const flight = Math.max(0, player.y - ground);
           const size = .72 + Math.min(.79, flight * .050);
           shadow.position.set(player.x + .10, ground + .08, player.z + .16);

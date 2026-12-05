@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { finishFirstVisit } from './helpers/origin-flow';
 
 function preview(page: Page) {
   return page.getByRole('region', { name: 'Creature animation stage' });
@@ -59,6 +60,7 @@ test('uses the saved Mukaeb in a scrubbed Shardback encounter', async ({ page })
   await page.getByRole('button', { name: 'Traveler', exact: true }).click();
   await page.getByRole('button', { name: 'Indigo', exact: true }).click();
   await page.getByRole('button', { name: 'Save appearance' }).click();
+  await finishFirstVisit(page);
   await page.getByRole('link', { name: 'Animation Preview' }).click();
   await page.getByRole('link', { name: 'Creatures' }).click();
   await page.getByRole('button', { name: 'Encounters', exact: true }).click();

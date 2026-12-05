@@ -1,44 +1,73 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isAppearance, parseAppearance, type MukaebAppearance } from '../character/appearance';
+import { advanceStory as advance, isStoryStage, type StoryMilestone, type StoryStage } from './storyProgress';
 import type { Profile, ProfileState } from './types';
 
-const storageKey = 'mukaeb-world:appearance:v1';
+const legacyKey = 'mukaeb-world:appearance:v1';
+const storageKey = 'mukaeb-world:profile:v2';
 const storageWarning = 'Browser storage is unavailable. Your Mukaeb will be saved until you reload this page.';
-let sessionAppearance: MukaebAppearance | null = null;
+type SavedProfile = { appearance: MukaebAppearance; story: StoryStage | 'legacy' };
+let session: SavedProfile | null = null;
+let memoryOnly = false;
+
+function parse(value: string | null): unknown {
+  try { return value === null ? null : JSON.parse(value); }
+  catch { return null; }
+}
+
+function snapshot(profile: SavedProfile | null, warning: string | null = null): ProfileState {
+  return { appearance: profile?.appearance ?? null, story: profile?.story ?? null, ready: true, error: null, storageWarning: warning };
+}
 
 function readBrowserProfile(): ProfileState {
-  const state = { appearance: sessionAppearance, ready: true, error: null, storageWarning: null };
+  if (memoryOnly) return snapshot(session, storageWarning);
   try {
-    const stored = window.localStorage.getItem(storageKey);
-    if (sessionAppearance || stored === null) return state;
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(stored);
-    } catch {
-      return state;
+    const record = parse(localStorage.getItem(storageKey));
+    if (record && typeof record === 'object' && 'appearance' in record && 'story' in record && isAppearance(record.appearance)
+      && (record.story === 'legacy' || isStoryStage(record.story))) {
+      session = { appearance: record.appearance, story: record.story };
+    } else {
+      const appearance = parse(localStorage.getItem(legacyKey));
+      session = isAppearance(appearance) ? { appearance, story: 'legacy' } : null;
     }
-    return { ...state, appearance: isAppearance(parsed) ? parsed : null };
+    return snapshot(session);
   } catch {
-    return { ...state, storageWarning };
+    memoryOnly = true;
+    return snapshot(session, storageWarning);
   }
+}
+
+function store(profile: SavedProfile): ProfileState {
+  session = profile;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(profile));
+    memoryOnly = false;
+  } catch { memoryOnly = true; }
+  return snapshot(profile, memoryOnly ? storageWarning : null);
 }
 
 export function useBrowserProfile(): Profile {
   const [state, setState] = useState(readBrowserProfile);
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (!event.key || event.key === storageKey || event.key === legacyKey) setState(readBrowserProfile());
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
 
   async function save(appearance: MukaebAppearance) {
     if (!isAppearance(appearance)) throw new Error('This Mukaeb appearance is invalid.');
-    sessionAppearance = parseAppearance(appearance);
-
-    let warning = null;
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(sessionAppearance));
-    } catch {
-      warning = storageWarning;
-    }
-    setState({ appearance: sessionAppearance, ready: true, error: null, storageWarning: warning });
+    const current = readBrowserProfile();
+    setState(store({ appearance: parseAppearance(appearance), story: current.story ?? 'opening' }));
   }
 
-  return { ...state, mode: 'browser', save, retry: () => setState(readBrowserProfile()) };
+  async function advanceStory(milestone: StoryMilestone) {
+    const current = readBrowserProfile();
+    if (!current.appearance) throw new Error('Save your Mukaeb before starting the story.');
+    const story = advance(current.story, milestone);
+    setState(store({ appearance: current.appearance, story }));
+  }
+
+  return { ...state, mode: 'browser', save, advanceStory, retry: () => setState(readBrowserProfile()) };
 }

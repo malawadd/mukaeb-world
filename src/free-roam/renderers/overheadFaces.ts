@@ -50,9 +50,10 @@ export function makeOverheadProjector() {
       const depth = dx * viewSine + dz * viewCosine;
       depths[i] = depth;
       bottom[2 * i] = centerX + across;
-      bottom[2 * i + 1] = centerY + depth * tilt;
+      const slope = ((item.riseX ?? 0) * outline[i][0] + (item.riseZ ?? 0) * outline[i][1]) * vertical;
+      bottom[2 * i + 1] = centerY + depth * tilt - slope;
       top[2 * i] = centerX + across * pinch;
-      top[2 * i + 1] = high + depth * tilt * pinch;
+      top[2 * i + 1] = high + depth * tilt * pinch - slope;
     }
     for (let index = 0; index < outline.length; index++) {
       const next = (index + 1) % outline.length;

@@ -11,7 +11,7 @@ if (presets.some((preset) => !loads.includes(preset))) throw new Error(`Use a st
 
 const mode = process.env.MUKAEB_ROAM_RUN ?? 'comparison';
 const quality = Number(process.env.MUKAEB_ROAM_QUALITY ?? 0);
-if (!['comparison', 'stress sweep', 'endurance', 'fieldwork'].includes(mode) || ![0, 1, 2, 3].includes(quality)) throw new Error('Unknown benchmark route or quality level.');
+if (!['comparison', 'stress sweep', 'endurance', 'fieldwork', 'vertical'].includes(mode) || ![0, 1, 2, 3].includes(quality)) throw new Error('Unknown benchmark route or quality level.');
 const viewport = { width: Number(process.env.MUKAEB_ROAM_WIDTH ?? 1280), height: Number(process.env.MUKAEB_ROAM_HEIGHT ?? 800) };
 const deviceScaleFactor = Number(process.env.MUKAEB_ROAM_DPR ?? 1);
 const visual = {

@@ -6,7 +6,11 @@
 import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
+import FinishChildhoodReducer from "../finish_childhood_reducer";
+import FinishOpeningReducer from "../finish_opening_reducer";
 import SaveAppearanceReducer from "../save_appearance_reducer";
 
+export type FinishChildhoodParams = __Infer<typeof FinishChildhoodReducer>;
+export type FinishOpeningParams = __Infer<typeof FinishOpeningReducer>;
 export type SaveAppearanceParams = __Infer<typeof SaveAppearanceReducer>;
 

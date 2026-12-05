@@ -1,7 +1,9 @@
+import { defineSpineTerrain } from './spineTerrain';
 import type { Point, Position, Zone } from './types';
 
 export const BASIN_HALF = 192;
 export const CHUNK_SIZE = 16;
+export const GROUND_TILE_SIZE = 2;
 export const CISTERN_HALF_WIDTH = 13;
 export const CISTERN_HALF_DEPTH = 23;
 export const FLIGHT_CEILING = 72;
@@ -47,7 +49,7 @@ export function nearestSegment(x: number, z: number, a: Point, b: Point) {
   return { ratio, distance: Math.hypot(x - a.x - ratio * dx, z - a.z - ratio * dz) };
 }
 
-export function groundHeight(x: number, z: number) {
+function originalGround(x: number, z: number) {
   let height = 0;
   for (const peak of peaks) {
     const dx = (x - peak.x) / peak.rx;
@@ -79,6 +81,33 @@ export function groundHeight(x: number, z: number) {
     trail = a.y + candidate.ratio * (b.y - a.y);
   }
   return trail + (terraced - trail) * smooth(2, 13, distance);
+}
+
+const spineGround = defineSpineTerrain(OUTER_ROAD, RIDGE_TRAIL);
+const latticeWidth = BASIN_HALF * 2 / GROUND_TILE_SIZE + 1;
+let vertexHeights: Float32Array | undefined;
+
+function vertices() {
+  const lattice = new Float32Array(latticeWidth * latticeWidth);
+  for (let z = 0; z < latticeWidth; z++) {
+    for (let x = 0; x < latticeWidth; x++) {
+      const px = x * GROUND_TILE_SIZE - BASIN_HALF, pz = z * GROUND_TILE_SIZE - BASIN_HALF;
+      lattice[z * latticeWidth + x] = spineGround(px, pz, originalGround(px, pz));
+    }
+  }
+  return lattice;
+}
+
+export function groundHeight(x: number, z: number) {
+  if (Math.abs(x) > BASIN_HALF || Math.abs(z) > BASIN_HALF) return originalGround(x, z);
+  const lattice = vertexHeights ??= vertices();
+  const u = (x + BASIN_HALF) / GROUND_TILE_SIZE, v = (z + BASIN_HALF) / GROUND_TILE_SIZE;
+  const column = Math.min(latticeWidth - 2, Math.floor(u)), row = Math.min(latticeWidth - 2, Math.floor(v));
+  const xFraction = u - column, zFraction = v - row;
+  const first = row * latticeWidth + column;
+  const a = lattice[first], c = lattice[first + latticeWidth + 1];
+  if (xFraction >= zFraction) return a + (lattice[first + 1] - a) * xFraction + (c - lattice[first + 1]) * zFraction;
+  return a + (lattice[first + latticeWidth] - a) * zFraction + (c - lattice[first + latticeWidth]) * xFraction;
 }
 
 export function heightAt(zone: Zone, x: number, z: number) {

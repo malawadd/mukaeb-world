@@ -24,8 +24,9 @@ export type FieldStory = {
   steps: readonly FieldStoryStep[];
 };
 
-export type FieldCheckpoint = Position & { radius: number };
+export type FieldCheckpoint = Position & { radius: number; landing?: true };
 export type FieldChoice = FieldPlace & { id: string; name: string };
+export type FieldStation = FieldPlace & { label: string; hint: string; confirmation: string; requiresCart?: true };
 export type SaltSample = { name: string; clue: string; tray: string };
 export type TrackClue = FieldPlace & { text: string };
 export type FieldSpellTarget = FieldPlace & { id: string; spell: SpellId; radius: number };
@@ -36,6 +37,7 @@ type ActivityBase = {
   siteId: string;
   instructions: string;
   limit: number | null;
+  completion?: string;
 };
 
 export type FieldTravel = ActivityBase & {
@@ -43,6 +45,7 @@ export type FieldTravel = ActivityBase & {
   gates: readonly FieldCheckpoint[];
 };
 export type FieldActivity = FieldTravel
+  | (ActivityBase & { mode: 'route'; stations: readonly FieldStation[] })
   | (ActivityBase & { mode: 'puzzle'; choices: readonly FieldChoice[]; sequence: readonly string[] })
   | (ActivityBase & { mode: 'sorting'; choices: readonly FieldChoice[]; samples: readonly SaltSample[] })
   | (ActivityBase & { mode: 'tracking'; tracks: readonly TrackClue[] })

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { MukaebPortrait } from '../character/MukaebPortrait';
+import { primeOriginAudio } from '../origin/sound/originAudio';
 import type { useProfile } from '../profiles/useProfile';
 import { TitleScene } from './TitleScene';
 import styles from './menu.module.css';
@@ -8,6 +9,7 @@ type Profile = ReturnType<typeof useProfile>;
 
 export function MainMenu({ profile, labEnabled = false }: { profile: Profile; labEnabled?: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const worldOpen = profile.story === 'legacy' || profile.story === 'complete';
 
   useEffect(() => {
     if (window.location.hash === '#/') heading.current?.focus({ preventScroll: true });
@@ -26,8 +28,14 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
         <div className={styles.actions}>
           {profile.appearance ? (
             <>
-              <a className={styles.primary} href="#/playground">Playground</a>
-              <a className={styles.secondary} href="#/free-roam">Free Roam</a>
+              {worldOpen ? <>
+                <a className={styles.primary} href="#/playground">Playground</a>
+                <a className={styles.secondary} href="#/free-roam">Free Roam</a>
+                <a className={styles.secondary} href="#/origin/replay" onClick={primeOriginAudio}>Replay Opening</a>
+              </> : (
+                <a className={styles.primary} href={profile.story === 'childhood' ? '#/childhood' : '#/origin'}
+                  onClick={profile.story === 'opening' ? primeOriginAudio : undefined}>Continue Story</a>
+              )}
               <a className={styles.secondary} href="#/create">Edit Mukaeb</a>
             </>
           ) : profile.ready ? (
@@ -38,7 +46,7 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
             <p className={styles.status} role="status">Connecting to your character profile…</p>
           )}
           <a className={styles.secondary} href="#/animations">Animation Preview</a>
-          {labEnabled && profile.appearance && <a className={styles.secondary} href="#/integration-lab">Integration Lab</a>}
+          {labEnabled && worldOpen && <a className={styles.secondary} href="#/integration-lab">Integration Lab</a>}
         </div>
         {(profile.error || profile.storageWarning) && (
           <div className={styles.status} role="status">

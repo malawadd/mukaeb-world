@@ -1,5 +1,5 @@
 import { blocked, dismountPoint, distance } from './collision';
-import { fieldInteraction, handleFieldAction } from './field/field';
+import { activeRouteInteraction, fieldInteraction, handleFieldAction } from './field/field';
 import { POINTS } from './layout';
 import { rackWithinReach } from './life';
 import { onGround } from './lifeLayout';
@@ -23,6 +23,8 @@ function candidateAction(world: RoamSnapshot): Prompt | null {
   if (zone === 'basin' && cargo.helpOwner === 'player') {
     return { kind: 'cargo-drop', label: rackWithinReach(player) ? 'Load the supply rack' : 'Set down supply crate' };
   }
+  const route = activeRouteInteraction(world);
+  if (route) return route;
 
   const options: Array<{ point: Point & { y?: number }; range: number; prompt: Prompt }> = [];
   for (const npc of world.life.npcs) {

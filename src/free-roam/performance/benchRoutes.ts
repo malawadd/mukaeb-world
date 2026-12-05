@@ -7,21 +7,24 @@ import { groundHeight } from '../sim/terrain';
 import type { RoamInput, RoamSnapshot } from '../sim/types';
 import { createRoam, EMPTY_INPUT, ROAM_STEP, stepRoam } from '../sim/world';
 import { fieldTraceInput, fieldTraceStart } from './fieldReplay';
+import { verticalTraceInput } from './verticalReplay';
 
 export const traceLabels = {
   road: 'Wagon road and orbit', ridge: 'Ridge flight and reversal', dungeon: 'Amber Cistern entry and combat',
   delivery: 'Supply delivery', endurance: 'Three-minute basin circuit', field: 'Finds, tracking and frontier magic',
+  vertical: 'Court roofs, canyon bridge and ridge relay',
 } as const;
 export type Trace = keyof typeof traceLabels;
-export type BenchmarkMode = 'comparison' | 'stress sweep' | 'endurance' | 'fieldwork';
+export type BenchmarkMode = 'comparison' | 'stress sweep' | 'endurance' | 'fieldwork' | 'vertical';
 
 export const traceOrder: Record<BenchmarkMode, readonly Trace[]> = {
   comparison: ['road', 'ridge', 'dungeon', 'delivery', 'field'],
   'stress sweep': ['road', 'ridge'],
   endurance: ['endurance'],
   fieldwork: ['field'],
+  vertical: ['vertical'],
 };
-const seconds: Record<Trace, number> = { road: 8, ridge: 13, dungeon: 10, delivery: 40, endurance: 180, field: 24 };
+const seconds: Record<Trace, number> = { road: 8, ridge: 13, dungeon: 10, delivery: 40, endurance: 180, field: 24, vertical: 75 };
 export const ticksFor = (trace: Trace) => Math.round(seconds[trace] / ROAM_STEP);
 
 export function traceStart(trace: Trace) {
@@ -68,6 +71,7 @@ function circuitGuide(elapsed: number) {
 
 export function traceInput(trace: Trace, tick: number, world: RoamSnapshot): RoamInput {
   if (trace === 'field') return fieldTraceInput(world);
+  if (trace === 'vertical') return verticalTraceInput(world);
   if (trace === 'road') return { ...EMPTY_INPUT, x: 1 };
   if (trace === 'dungeon') return tick > 28 ? dungeonInput(world) : EMPTY_INPUT;
   if (trace === 'ridge') {
@@ -101,5 +105,6 @@ export function traceCamera(trace: Trace, tick: number): BasinCamera {
   if (trace === 'road') return { ...initialCamera, yaw: time / seconds.road * Math.PI * 2, zoom: 1.12 };
   if (trace === 'ridge') return { ...initialCamera, yaw: time * .88, pitch: .45 + Math.cos(time * .7) * .2, zoom: 1.07 };
   if (trace === 'dungeon') return { ...initialCamera, yaw: time < 1 ? 0 : Math.sin(time * .76) * .8, zoom: .88 };
+  if (trace === 'vertical') return { ...initialCamera, yaw: time * .43, pitch: .59 + Math.sin(time * .58) * .27, zoom: 1.14 };
   return { ...initialCamera, yaw: time * (trace === 'delivery' ? .26 : .41), pitch: .54 + Math.sin(time * .47) * .21, zoom: 1.03 };
 }

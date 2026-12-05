@@ -1,10 +1,11 @@
 import type { Npc, Point, Position } from './types';
+import type { SaltFreight } from './saltFreight';
 
 export type DayPhase = 'dawn' | 'day' | 'dusk' | 'night';
 export type DayCycle = { phase: DayPhase; progress: number; daylight: number; lanterns: number };
 
 export type NpcActivity = 'tend' | 'load' | 'drive' | 'carry' | 'walk' | 'lantern' | 'market' | 'well' | 'rest' | 'talk';
-export type NpcRole = 'stablehand' | 'driver' | 'keeper' | 'porter' | 'resident';
+export type NpcRole = 'stablehand' | 'driver' | 'keeper' | 'porter' | 'resident' | 'district-worker';
 
 export type LiveNpc = Npc & {
   role: NpcRole;
@@ -31,6 +32,7 @@ export type LifeState = {
   day: DayCycle;
   npcs: readonly LiveNpc[];
   delivery: SupplyDelivery;
+  saltFreight: SaltFreight;
   stopSince: number;
 };
 

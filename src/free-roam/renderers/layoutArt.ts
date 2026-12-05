@@ -1,9 +1,12 @@
 import { ZONE_BLOCKS } from '../sim/layout';
+import { spineStructureSolids } from '../sim/spineStructures';
 import { storybookSolid } from '../sim/storybookSolids';
 import type { Monument, Zone } from '../sim/types';
 import { finish, hash, shade, type CubeArt } from './cubeArt';
 import { fieldSetArt } from './fieldSetArt';
 import { fieldWaymarks } from './fieldWaymarks';
+import { spineDeckArt } from './spineDeckArt';
+import { spineDistrictArt } from './spineDistrictArt';
 import { cisternApproach, cisternInterior } from './storybookCistern';
 import { colors, craft, type PropGroup } from './storybookKit';
 import { landscapeArt } from './storybookLandscape';
@@ -84,7 +87,8 @@ function dressBlock(block: Monument, zone: Zone): PropGroup {
 
 const all: Record<Zone, readonly PropGroup[]> = {
   basin: [...ZONE_BLOCKS.basin.filter((block) => !storybookSolid(block)).map((block) => dressBlock(block, 'basin')),
-    ...settlementArt, ...cisternApproach, ...landscapeArt, ...fieldSetArt.basin, ...fieldWaymarks],
+    ...settlementArt, ...cisternApproach, ...landscapeArt, ...fieldSetArt.basin, ...fieldWaymarks,
+    ...spineStructureSolids.map((block) => dressBlock(block, 'basin')), ...spineDeckArt, ...spineDistrictArt],
   cistern: [...ZONE_BLOCKS.cistern.filter((block) => !storybookSolid(block)).map((block) => dressBlock(block, 'cistern')),
     ...cisternInterior, ...fieldSetArt.cistern],
 };

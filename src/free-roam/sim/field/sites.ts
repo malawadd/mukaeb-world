@@ -1,4 +1,5 @@
 import { fieldPlace } from './places';
+import { SPINE_SITES } from './spineActivities';
 import type { FieldSite, FieldSiteStyle } from './types';
 
 function site(id: string, name: string, x: number, z: number, style: FieldSiteStyle, summary: string): FieldSite {
@@ -32,6 +33,7 @@ export const FIELD_SITES: readonly FieldSite[] = [
   site('east-roost', 'High Fan Roost', 160, 3, 'nest', 'Feathers caught in the reed screen point towards the eastern escarpment.'),
   site('ridge-launch', 'Ridge Flight Station', 70, -74, 'vane', 'The launch board describes the windframe rings above the ridge.'),
   site('ridge-vane', 'The Storm Vane', 121, -124, 'vane', 'The old brass needle has stopped turning above the trail.'),
+  ...SPINE_SITES,
 ];
 
 export const fieldSitesById = new Map(FIELD_SITES.map((entry) => [entry.id, entry]));

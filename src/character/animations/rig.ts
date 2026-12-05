@@ -8,7 +8,7 @@ const nodeNames: Record<JointChannel, string> = {
   body: 'rigid-cube', leftHand: 'left-hand', rightHand: 'right-hand', leftFoot: 'left-foot',
   rightFoot: 'right-foot', leftCoat: 'left-coat', rightCoat: 'right-coat',
 };
-const rests: Record<JointChannel, Vec3> = {
+export const animationJointRests: Readonly<Record<JointChannel, Vec3>> = {
   body: [0, 1.36, 0], leftHand: [-1.15, .98, .40], rightHand: [1.15, .98, .40],
   leftFoot: [-.32, .16, .14], rightFoot: [.32, .16, .14], leftCoat: [-.63, -.04, 0], rightCoat: [.63, -.04, 0],
 };
@@ -25,18 +25,7 @@ function applyJoint(node: Object3D, rest: Vec3, joint: Joint) {
   node.rotation.set(...joint.rotation);
 }
 
-export function attachAnimationRig(rig: ReturnType<typeof createMukaeb>) {
-  const actor = new Group();
-  actor.name = 'animation-actor';
-  actor.add(...[...rig.root.children]);
-  rig.root.add(actor);
-  function getNode(id: JointChannel) {
-    const node = actor.getObjectByName(nodeNames[id]);
-    const target = id === 'body' ? node?.parent : node;
-    if (!target) throw new Error(`Missing character animation joint ${id}`);
-    return target;
-  }
-  const joints = jointChannels.map((id) => ({ id, node: getNode(id), rest: rests[id] }));
+function attachEquipment(actor: Group, getNode: (id: JointChannel) => Object3D) {
   const left = getNode('leftHand'), right = getNode('rightHand'), body = getNode('body');
   const drawn = makeSword(), sheathed = makeSword();
   right.add(drawn);
@@ -58,20 +47,38 @@ export function attachAnimationRig(rig: ReturnType<typeof createMukaeb>) {
     return { id, prop };
   });
 
+  return (pose: ResolvedPose) => {
+    drawn.visible = pose.sword === 'hand';
+    sheathed.visible = pose.sword === 'back';
+    shield.visible = pose.shield === 'hand';
+    stowed.visible = pose.shield === 'back';
+    cargo.visible = pose.item === 'cube';
+    cargo.position.copy(left.position).lerp(right.position, .5);
+    cargo.position.z += .15;
+    cargo.rotation.set(0, .37, 0);
+    foods.forEach(({ id, prop }) => { prop.visible = id === pose.item; });
+  };
+}
+
+export function attachAnimationRig(rig: ReturnType<typeof createMukaeb>, options: { equipment?: boolean } = {}) {
+  const actor = new Group();
+  actor.name = 'animation-actor';
+  actor.add(...[...rig.root.children]);
+  rig.root.add(actor);
+  function getNode(id: JointChannel) {
+    const node = actor.getObjectByName(nodeNames[id]);
+    const target = id === 'body' ? node?.parent : node;
+    if (!target) throw new Error(`Missing character animation joint ${id}`);
+    return target;
+  }
+  const joints = jointChannels.map((id) => ({ id, node: getNode(id), rest: animationJointRests[id] }));
+  const equipment = options.equipment !== false ? attachEquipment(actor, getNode) : undefined;
   return {
     apply(pose: ResolvedPose) {
       actor.rotation.y = pose.turn;
       actor.visible = !pose.hidden;
       for (const { id, node, rest } of joints) applyJoint(node, rest, pose[id]);
-      drawn.visible = pose.sword === 'hand';
-      sheathed.visible = pose.sword === 'back';
-      shield.visible = pose.shield === 'hand';
-      stowed.visible = pose.shield === 'back';
-      cargo.visible = pose.item === 'cube';
-      cargo.position.copy(left.position).lerp(right.position, .5);
-      cargo.position.z += .15;
-      cargo.rotation.set(0, .37, 0);
-      foods.forEach(({ id, prop }) => { prop.visible = id === pose.item; });
+      equipment?.(pose);
       rig.setFaceReaction(`animation:${pose.face}`, reactions[pose.face]);
     },
   };

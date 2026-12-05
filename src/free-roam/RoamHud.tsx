@@ -1,6 +1,8 @@
 import type { ButtonHTMLAttributes, PointerEvent } from 'react';
 import type { HoldAction, RoamControls } from './input';
 import { BASIN_LANDMARKS } from './sim/layout';
+import { spineAtlas } from './sim/spineAtlas';
+import { supportBelow } from './sim/spineSurfaces';
 import type { RoamSnapshot } from './sim/types';
 import { SpellPalette } from './SpellPalette';
 import styles from './roam.module.css';
@@ -35,12 +37,14 @@ function holdHandlers(controls: RoamControls, action: HoldAction): ButtonHTMLAtt
 }
 
 const travelNames = { foot: 'On foot', horse: 'Horseback', driver: 'Driving cart', passenger: 'Cart passenger', flight: 'In flight' };
+const neighborhoodNames = [...BASIN_LANDMARKS, ...spineAtlas.filter(({ id }) => id === 'northwatch' || id === 'spring'),
+  { id: 'ridge-high-roost', name: 'Ridge High Perch', x: 140, z: -148 }];
 
 function landmarkLabel({ player, zone }: RoamSnapshot) {
   if (zone === 'cistern') return 'Amber Cistern';
   let bestDistance = 30;
   let location = 'Open basin';
-  for (const landmark of BASIN_LANDMARKS) {
+  for (const landmark of neighborhoodNames) {
     const distance = Math.hypot(landmark.x - player.x, landmark.z - player.z);
     if (distance >= bestDistance) continue;
     bestDistance = distance;
@@ -52,6 +56,7 @@ function landmarkLabel({ player, zone }: RoamSnapshot) {
 export function RoamLocation({ snapshot }: { snapshot: RoamSnapshot }) {
   const { player, zone } = snapshot;
   const { phase } = snapshot.life.day;
+  const supported = player.ride === 'foot' && supportBelow(zone, player.x, player.z, player.y + .06).id;
   return (
     <div className={styles.location}>
       <span className={styles.pin} aria-hidden="true" />
@@ -59,7 +64,7 @@ export function RoamLocation({ snapshot }: { snapshot: RoamSnapshot }) {
         <strong>{landmarkLabel(snapshot)}</strong>
         <small>
           {travelNames[player.ride]}
-          {player.ride === 'flight' && <> · Elevation {Math.round(player.y)}</>}
+          {(player.ride === 'flight' || supported) && <> · Elevation {Math.round(player.y)}</>}
           {(zone === 'cistern' || snapshot.frontier.engaged || player.health < 4) && <> · Health {player.health}</>}
         </small>
         <small className={styles.phase}>{phase}</small>

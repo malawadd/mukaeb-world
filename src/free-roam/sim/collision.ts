@@ -1,4 +1,5 @@
-import { ZONE_BLOCKS } from './layout';
+import { solidsInArea } from './solidIndex';
+import { spineSurfaceBlocked, supportBelow } from './spineSurfaces';
 import { BASIN_HALF, CISTERN_HALF_DEPTH, CISTERN_HALF_WIDTH, heightAt } from './terrain';
 import type { Position, RoamSnapshot, VehicleState } from './types';
 
@@ -16,19 +17,23 @@ function intersects(point: Position, radius: number, height: number, box: Positi
   return x * x + z * z < radius * radius;
 }
 
-export function blocked(world: RoamSnapshot, point: Position, radius = WALK_RADIUS, height = BODY_HEIGHT) {
+export function blocked(world: RoamSnapshot, point: Position, radius = WALK_RADIUS, height = BODY_HEIGHT, soleAllowance = 0) {
   const inBasin = world.zone === 'basin';
   const maxX = inBasin ? BASIN_HALF : CISTERN_HALF_WIDTH;
   const maxZ = inBasin ? BASIN_HALF : CISTERN_HALF_DEPTH;
   if (Math.abs(point.x) > maxX - radius || Math.abs(point.z) > maxZ - radius) return true;
-  if (ZONE_BLOCKS[world.zone].some((box) => intersects(point, radius, height, box))) return true;
+  const solids = solidsInArea(world.zone, point.x - radius, point.z - radius, point.x + radius, point.z + radius);
+  if (solids.some((box) => intersects(point, radius, height, box))) return true;
+  if (spineSurfaceBlocked(world.zone, point, radius, height, soleAllowance)) return true;
   return !inBasin && world.breakables.some((box) => !box.broken && intersects(point, radius, height, box));
 }
 
 export function canLand(world: RoamSnapshot, point: Position) {
   if (blocked(world, point)) return false;
+  const center = supportBelow(world.zone, point.x, point.z, point.y + .028);
+  if (Math.abs(center.y - point.y) > .03) return false;
   return [[-.38, 0], [.38, 0], [0, -.38], [0, .38]].every(([dx, dz]) => {
-    return Math.abs(heightAt(world.zone, point.x + dx, point.z + dz) - point.y) < .3;
+    return Math.abs(supportBelow(world.zone, point.x + dx, point.z + dz, point.y + .299).y - point.y) < .3;
   });
 }
 
@@ -37,10 +42,11 @@ export function advanceFoot(world: RoamSnapshot, from: Position, dx: number, dz:
   for (const [x, z] of [[from.x + dx, from.z], [from.x, from.z + dz]]) {
     const targetX = x === from.x ? position.x : x;
     const targetZ = z === from.z ? position.z : z;
-    const y = heightAt(world.zone, targetX, targetZ);
+    const step = Math.hypot(targetX - position.x, targetZ - position.z);
+    const stepLimit = step * .91 + .01;
+    const { y, id } = supportBelow(world.zone, targetX, targetZ, position.y + stepLimit);
     const next = { x: targetX, y, z: targetZ };
-    const step = distance(position, next);
-    if (Math.abs(y - position.y) > step * .91 + .01 || blocked(world, next, radius, height)) continue;
+    if (Math.abs(y - position.y) > stepLimit || blocked(world, next, radius, height, id ? .31 : 0)) continue;
     position = next;
   }
   return position;

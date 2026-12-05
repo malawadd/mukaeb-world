@@ -1,5 +1,5 @@
 import type { RoamFrame } from '../sceneTypes';
-import { cargoPosition } from '../sim/life';
+import { cargoPosition, cisternServiceSupply } from '../sim/life';
 import { onGround, SUPPLY_POINTS } from '../sim/lifeLayout';
 import type { CargoOwner, LiveNpc } from '../sim/lifeTypes';
 import type { Position, RoamSnapshot } from '../sim/types';
@@ -114,13 +114,18 @@ export function collectLivingArt(world: RoamSnapshot, frame: RoamFrame, within: 
     blocks++;
   }
   const stockpile = onGround(SUPPLY_POINTS.stockpile);
-  if (completed && within(stockpile.x, stockpile.z, 1.8, stockpile.y)) {
-    const amount = Math.min(4, completed);
+  if (completed > 1 && within(stockpile.x, stockpile.z, 1.8, stockpile.y)) {
+    const amount = Math.min(4, completed - 1);
     const pile = Array.from({ length: amount }, (_, index) => crateBoxes({ ...stockpile,
       x: stockpile.x + index % 2 * .80, z: stockpile.z + (index > 1 ? -.71 : 0),
     }, false)).flat();
     groups.push({ id: 'delivered-supplies', ...stockpile, boxes: pile });
     blocks += amount;
+  }
+  const serviceCrate = cisternServiceSupply(world, frame.reducedMotion);
+  if (serviceCrate && within(serviceCrate.x, serviceCrate.z, 1.8, serviceCrate.y)) {
+    groups.push({ id: 'cistern-service-crate', ...serviceCrate, boxes: crateBoxes(serviceCrate, true) });
+    blocks++;
   }
   if (world.prompt?.kind === 'cargo-drop' && world.prompt.label === 'Load the supply rack') {
     const rack = onGround(SUPPLY_POINTS.rack);

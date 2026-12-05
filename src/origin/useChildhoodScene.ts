@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState } from 'react';
+import type { MukaebAppearance } from '../character/appearance';
+import type { GameControls } from '../playground/controls';
+import { WORLD_STEP } from '../playground/world';
+import { createChildhood, readLantern, stepChildhood } from './childhoodWorld';
+
+type Status = 'loading' | 'ready' | 'unavailable';
+type Renderer = Awaited<ReturnType<typeof import('./originStage')['mountChildhood']>>;
+
+export function useChildhoodScene(appearance: MukaebAppearance, completed: boolean) {
+  const host = useRef<HTMLDivElement>(null);
+  const controls = useRef<GameControls | null>(null);
+  const [look] = useState(appearance);
+  const [snapshot, setSnapshot] = useState(() => createChildhood(completed));
+  const state = useRef(snapshot);
+  const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = useState<Status>(completed ? 'ready' : 'loading');
+  const [needStage] = useState(!completed);
+
+  useEffect(() => {
+    const target = host.current;
+    if (!target || !needStage) return;
+    const slot = document.createElement('div');
+    slot.className = 'origin-canvas-slot';
+    target.append(slot);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let renderer: Renderer | undefined;
+    let active = true;
+    let failed = false;
+    let ready = false;
+    let visibleAt = -1;
+    let previous: number | undefined;
+    let elapsed = 0;
+    let accumulator = 0;
+    let handle = 0;
+
+    function unavailable() {
+      if (!active || failed) return;
+      failed = true;
+      clearTimeout(startup);
+      cancelAnimationFrame(handle);
+      setStatus('unavailable');
+    }
+
+    function draw(now: number) {
+      if (!active || failed || !renderer) return;
+      if (document.hidden) previous = undefined;
+      else {
+        accumulator += Math.min(.1, (now - (previous ?? now)) / 1000);
+        previous = now;
+        while (accumulator >= WORLD_STEP) {
+          const input = controls.current?.read();
+          if (input) state.current = stepChildhood(state.current, input);
+          elapsed += WORLD_STEP;
+          accumulator -= WORLD_STEP;
+        }
+        const current = state.current;
+        renderer.draw({ ...current.player, elapsed, holding: current.lantern === 'held' }, readLantern(current), current.lantern === 'placed', motion.matches);
+        if (failed) return;
+        if (!ready) { ready = true; clearTimeout(startup); setStatus('ready'); }
+        if (now - visibleAt > 45 || current.lantern === 'placed') { visibleAt = now; setSnapshot(current); }
+      }
+      handle = requestAnimationFrame(draw);
+    }
+
+    const startup = setTimeout(unavailable, 15_000);
+    void import('./originStage').then(async ({ mountChildhood }) => {
+      if (!active || failed) return;
+      const mounted = await mountChildhood(slot, look, unavailable);
+      if (!active || failed) { mounted.destroy(); return; }
+      renderer = mounted;
+      handle = requestAnimationFrame(draw);
+    }).catch(unavailable);
+
+    return () => {
+      active = false;
+      clearTimeout(startup);
+      cancelAnimationFrame(handle);
+      renderer?.destroy();
+      slot.remove();
+    };
+  }, [look, attempt, needStage]);
+
+  return {
+    host, controls, snapshot, status,
+    retry() { setStatus('loading'); setAttempt((current) => current + 1); },
+  };
+}

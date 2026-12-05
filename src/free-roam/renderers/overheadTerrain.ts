@@ -3,7 +3,8 @@ import { depth, project } from '../../playground/renderers/projection';
 import { getRoamLoad } from '../performance/load';
 import type { RoamFrame } from '../sceneTypes';
 import { groundHeight } from '../sim/terrain';
-import type { Zone } from '../sim/types';
+import type { Position, Zone } from '../sim/types';
+import type { PropGroup } from './storybookKit';
 import { createDetailStream, overheadDetails } from './detailStream';
 import { basinCells, cellDecoration, cisternFloor, groundPages, horizonFloor } from './groundArt';
 import { placeArt } from './layoutArt';
@@ -12,7 +13,8 @@ import type { makeOverheadMaterials } from './overheadMaterials';
 
 type Painter = ReturnType<typeof makeLandscapePaint>;
 type Artwork = { art: Graphics; paint: (art: GraphicsContext, painter: Painter) => void };
-type Authored = { artwork: Artwork; minX: number; minY: number; maxX: number; maxY: number; count: number };
+type Authored = { artwork: Artwork; minX: number; minY: number; maxX: number; maxY: number; count: number;
+  cutaway?: NonNullable<PropGroup['cutaway']> & { x: number; z: number } };
 type Grounds = { floors: Container; pads: Container; solids: Container; authored: Authored[]; backdrop?: Artwork; lighting?: string };
 type Page = { center: { x: number; y: number }; floor: Artwork; rocks: Artwork; count: number };
 type LightingPass = {
@@ -108,7 +110,8 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
         // Put the structures in the same sort layer as characters and carts.
         objects.addChild(art);
         const { minX, minY, maxX, maxY } = art.getLocalBounds();
-        set.authored.push({ artwork, minX, minY, maxX, maxY, count: above.length });
+        const cutaway = group.cutaway ? { ...group.cutaway, x: group.x, z: group.z } : undefined;
+        set.authored.push({ artwork, minX, minY, maxX, maxY, count: above.length, cutaway });
       }
       if (floor.length) {
         const artwork = makeArt(painter, (g, colors) => paintSolids(g, floor, colors));
@@ -143,19 +146,24 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
     return authored('cistern', inside, painter);
   }
 
-  function authoredVisible(set: Grounds, center: { x: number; y: number }, extentX: number, extentY: number) {
+  function authoredVisible(set: Grounds, center: { x: number; y: number }, extentX: number, extentY: number, player: Position) {
     let blocks = 0;
-    for (const { artwork, minX, minY, maxX, maxY, count } of set.authored) {
+    for (const { artwork, minX, minY, maxX, maxY, count, cutaway } of set.authored) {
       const visible = minX < center.x + extentX + 2 && maxX > center.x - extentX - 2
         && minY < center.y + extentY + 2 && maxY > center.y - extentY - 2;
       artwork.art.renderable = visible;
+      if (cutaway && visible) {
+        const underneath = player.y + 1 < cutaway.bottom && Math.abs(player.x - cutaway.x) < cutaway.width / 2 + 1.1
+          && Math.abs(player.z - cutaway.z) < cutaway.depth / 2 + 1.1;
+        artwork.art.alpha = underneath ? .27 : 1;
+      }
       if (visible) blocks += count;
     }
     return blocks;
   }
 
   function draw(zone: Zone, x: number, z: number, air: number, center: { x: number; y: number }, extentX: number, extentY: number,
-    frame: RoamFrame, light: OverheadFaceLight) {
+    frame: RoamFrame, light: OverheadFaceLight, player: Position) {
     const outdoors = zone === 'basin';
     const set = outdoors ? outside : inside;
     const revision = revisionOf(light);
@@ -171,7 +179,7 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
       zoneBefore = zone;
     }
     const floorCount = (outsideAuthored === undefined ? 0 : basinCells.length) + (insideAuthored === undefined ? 0 : 1);
-    const staticBlocks = authoredVisible(set, center, extentX, extentY);
+    const staticBlocks = authoredVisible(set, center, extentX, extentY, player);
     if (!outdoors) return { cells: 1, blocks: staticBlocks, builds: 0, evictions: 0,
       residentCells: floorCount, residentDetailCells: stream.residentCells, environmentReady: stageLighting(zone, set, light, revision) };
     if (loadBefore !== frame.load) {

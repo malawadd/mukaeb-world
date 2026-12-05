@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishFirstVisit } from './helpers/origin-flow';
 
 test('previews the original and the saved Mukaeb in both animation views', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -23,6 +24,7 @@ test('previews the original and the saved Mukaeb in both animation views', async
   await page.getByRole('button', { name: 'Traveler', exact: true }).click();
   await page.getByRole('button', { name: 'Indigo', exact: true }).click();
   await page.getByRole('button', { name: 'Save appearance' }).click();
+  await finishFirstVisit(page);
   await page.getByRole('link', { name: 'Animation Preview' }).click();
   await expect(stage).toHaveAttribute('data-graphics', 'ready', { timeout: 18_000 });
   await expect(stage).toHaveAttribute('data-appearance-key', /^traveler:indigo:lavender:/);

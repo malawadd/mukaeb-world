@@ -3,13 +3,15 @@ import { KEEPER_JOBS, KEEPER_NIGHT, onGround, PORTER_PATH, RESIDENT_JOBS, STABLE
 import { anchored, angleTo, dayAt, moveNpc, near, workDriver, workRoute } from './npcWork';
 import type { CargoOwner, LifeState, LiveNpc, SupplyDelivery } from './lifeTypes';
 import type { Point, Position, RoamSnapshot } from './types';
+import { saltFreightAt } from './saltFreight';
+import { SPINE_WORK_SCHEDULES } from './spineWork';
 
 const STAGING_TICK = 150;
 const RESUPPLY_TICKS = 38 * 60;
 
 export function createLife(): LifeState {
   return {
-    day: dayAt(0), npcs: startingNpcs(), stopSince: 0,
+    day: dayAt(0), npcs: startingNpcs(), stopSince: 0, saltFreight: saltFreightAt(0),
     delivery: { owner: 'depot', ownerTick: 0, sequence: 0, helpOwner: 'depot', helpTick: 0, helpGround: onGround(SUPPLY_POINTS.spare), completed: 0, assisted: 0, lastArrival: 0 },
   };
 }
@@ -36,8 +38,9 @@ function moveWorker(world: RoamSnapshot, previous: LiveNpc, night: boolean, age:
     case 'driver': return workDriver(world, previous, age);
     case 'keeper': return workRoute(world, previous, night ? KEEPER_NIGHT : KEEPER_JOBS);
     case 'porter': return towardsRouteEnd(world, previous, PORTER_PATH, delivery.owner === 'porter' || delivery.helpOwner === 'porter');
-    case 'resident': {
-      const schedule = RESIDENT_JOBS.get(previous.id)!;
+    case 'resident':
+    case 'district-worker': {
+      const schedule = (previous.role === 'resident' ? RESIDENT_JOBS : SPINE_WORK_SCHEDULES).get(previous.id)!;
       return night ? moveNpc(world, previous, schedule.rest, schedule.rest.work) : workRoute(world, previous, schedule.jobs);
     }
   }
@@ -85,7 +88,7 @@ export function advanceLife(world: RoamSnapshot, previousStop: number | null) {
   const outdoor = world.zone === 'basin' ? world : { ...world, zone: 'basin' as const };
   const restTime = day.phase === 'dusk' || day.phase === 'night';
   const npcs = world.life.npcs.map((npc) => moveWorker(outdoor, npc, restTime, age));
-  return { ...world, life: { day, stopSince, npcs, delivery: transfer(outdoor, npcs, age) } };
+  return { ...world, life: { day, stopSince, npcs, delivery: transfer(outdoor, npcs, age), saltFreight: saltFreightAt(world.tick) } };
 }
 
 export function allowDialogue(world: RoamSnapshot) {
@@ -109,4 +112,20 @@ export function cargoPosition(world: RoamSnapshot, owner: CargoOwner, help: bool
     case 'porter': return anchored(world.life.npcs[3], .02, .85, .71);
     case 'stockpile': return onGround(SUPPLY_POINTS.stockpile);
   }
+}
+
+const serviceWinch = { x: 37.9, z: -40.15 };
+const serviceRack = { x: 36.85, y: 10.8, z: -38 };
+
+export function cisternServiceSupply(world: Pick<RoamSnapshot, 'tick' | 'life'>, stationary = false): Position | null {
+  const { completed, lastArrival } = world.life.delivery;
+  if (!completed) return null;
+  const age = world.tick - lastArrival;
+  if (stationary || age >= 270) return serviceRack;
+  const stockpile = onGround(SUPPLY_POINTS.stockpile);
+  const bottom = onGround(serviceWinch);
+  const top = { ...serviceWinch, y: serviceRack.y };
+  const [from, to, amount]: [Position, Position, number] = age < 86 ? [stockpile, bottom, age / 86] : age < 216
+    ? [bottom, top, (age - 86) / 130] : [top, serviceRack, (age - 216) / 54];
+  return { x: from.x + (to.x - from.x) * amount, y: from.y + (to.y - from.y) * amount, z: from.z + (to.z - from.z) * amount };
 }
