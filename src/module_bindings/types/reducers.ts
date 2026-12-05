@@ -6,11 +6,29 @@
 import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
+import AdvanceStorySlotReducer from "../advance_story_slot_reducer";
+import ConfirmStoryIdentityReducer from "../confirm_story_identity_reducer";
+import CreateSealPreviewCharacterReducer from "../create_seal_preview_character_reducer";
+import FailStoryIdentityReducer from "../fail_story_identity_reducer";
 import FinishChildhoodReducer from "../finish_childhood_reducer";
 import FinishOpeningReducer from "../finish_opening_reducer";
+import MarkStoryIdentitySubmittedReducer from "../mark_story_identity_submitted_reducer";
+import PrepareStorySlotsReducer from "../prepare_story_slots_reducer";
+import RenameSealPreviewCharacterReducer from "../rename_seal_preview_character_reducer";
 import SaveAppearanceReducer from "../save_appearance_reducer";
+import SaveStoryAppearanceReducer from "../save_story_appearance_reducer";
+import SignStoryCertificateReducer from "../sign_story_certificate_reducer";
 
+export type AdvanceStorySlotParams = __Infer<typeof AdvanceStorySlotReducer>;
+export type ConfirmStoryIdentityParams = __Infer<typeof ConfirmStoryIdentityReducer>;
+export type CreateSealPreviewCharacterParams = __Infer<typeof CreateSealPreviewCharacterReducer>;
+export type FailStoryIdentityParams = __Infer<typeof FailStoryIdentityReducer>;
 export type FinishChildhoodParams = __Infer<typeof FinishChildhoodReducer>;
 export type FinishOpeningParams = __Infer<typeof FinishOpeningReducer>;
+export type MarkStoryIdentitySubmittedParams = __Infer<typeof MarkStoryIdentitySubmittedReducer>;
+export type PrepareStorySlotsParams = __Infer<typeof PrepareStorySlotsReducer>;
+export type RenameSealPreviewCharacterParams = __Infer<typeof RenameSealPreviewCharacterReducer>;
 export type SaveAppearanceParams = __Infer<typeof SaveAppearanceReducer>;
+export type SaveStoryAppearanceParams = __Infer<typeof SaveStoryAppearanceReducer>;
+export type SignStoryCertificateParams = __Infer<typeof SignStoryCertificateReducer>;
 

@@ -1,0 +1,161 @@
+.registryPage {
+  min-height: 100svh;
+  display: grid;
+  align-items: safe center;
+  justify-items: center;
+  padding: clamp(.75rem, 3vw, 2rem);
+  background: radial-gradient(ellipse at 50% 8%, #504033, #17241f 66%);
+}
+
+.paper {
+  --ink: #392a1f;
+  --line: #a36c42;
+  box-sizing: border-box;
+  width: min(34rem, calc(100vw - 1.5rem));
+  max-height: calc(100svh - 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1.15rem, 5vw, 2.6rem);
+  border: 1px solid #cba66f;
+  border-radius: .55rem;
+  color: var(--ink);
+  color-scheme: light;
+  background: radial-gradient(ellipse at 26% 4%, #fff4d6 8%, #f0ddb4 91%);
+  box-shadow: 0 1rem 4rem #10171095, inset 0 0 1.8rem #bc874637;
+}
+
+.paper::backdrop { background: #101911b3; }
+.paper.ceremony {
+  width: min(36rem, calc(100vw - 1.15rem));
+  padding: clamp(1.1rem, 4vw, 2.2rem);
+  border-color: #b87b35;
+  border-radius: .32rem;
+  background:
+    radial-gradient(ellipse at 50% 21%, #fff6dc 22%, transparent 78%),
+    linear-gradient(122deg, #f5e0b6, #f7e9c9 45%, #eed5a5);
+  box-shadow: 0 1rem 4rem #14170fc4, inset 0 0 0 .28rem #f9eac8, inset 0 0 0 .33rem #b680478c;
+}
+.paper.ceremony::backdrop { background: radial-gradient(ellipse at center, #10261c69, #12160ed1); }
+.header { margin: 0 0 1rem; padding-bottom: .7rem; border-bottom: 1px solid #9d67396b; }
+.registry { color: #774522; font-size: .76rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.header h1 { margin: .23rem 0 0; font: 580 clamp(1.8rem, 6vw, 2.85rem)/1.04 var(--display); letter-spacing: -.042em; }
+.header h1:focus { outline: 0; }
+.form { display: grid; gap: .8rem; }
+.form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.field { display: grid; gap: .3rem; margin-bottom: .7rem; font-weight: 650; }
+.field input {
+  width: 100%;
+  min-height: 2.7rem;
+  padding: .4rem .6rem;
+  border: 1px solid #a16f47;
+  border-radius: .25rem;
+  background: #fff9e7;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 450;
+}
+.handle { margin: -.24rem 0 .28rem; color: #59422b; overflow-wrap: anywhere; font: 550 .84rem/1.4 ui-monospace, monospace; }
+.note { margin: 0; font-size: .88rem; line-height: 1.4; }
+.terms { border-top: 1px solid #9d67396b; border-bottom: 1px solid #9d67396b; padding: .48rem 0; }
+.terms summary { font-weight: 650; cursor: pointer; }
+.terms p { margin: .45rem 0 .28rem; white-space: pre-wrap; font-size: .94rem; }
+.consent { display: flex; align-items: flex-start; gap: .62rem; font-size: .91rem; line-height: 1.4; }
+.consent input { margin: .18rem 0 0; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; accent-color: #284b39; }
+.error { margin: .15rem 0; color: #792e25; font-size: .9rem; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; margin-top: .35rem; }
+
+.paper .primary, .paper .back {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: .48rem .72rem;
+  border: 1px solid transparent;
+  border-radius: .35rem;
+  font: 650 .9rem var(--body);
+  cursor: pointer;
+}
+.paper .primary { color: #fff3d8; background: #284b39; }
+.paper .primary:not(:disabled):hover { background: #365e43; }
+.paper .back { color: var(--ink); border-color: #a16f47; background: #fff3d872; }
+.paper .back:not(:disabled):hover { background: #fff3d8; }
+.paper button:disabled { cursor: default; opacity: .62; }
+.paper :focus-visible { outline: 2px solid #295848; outline-offset: 2px; }
+.ceremony .form { gap: .72rem; }
+.ceremony .field input { border-color: #b88655; background: #fff9e8b3; }
+.ceremony .field input::placeholder { color: #826b53; }
+.ceremony .primary {
+  padding-inline: 1rem;
+  border-color: #345949;
+  background: #24483b;
+  box-shadow: 0 2px 4px #26180924;
+}
+.ceremony .primary:not(:disabled):hover { background: #315a48; }
+
+.worldRegistry, .signedRegistry {
+  min-width: 0;
+  padding: .63rem .78rem;
+  border: 1px solid #8f906855;
+  border-left: 2px solid #627f66;
+  border-radius: .22rem;
+  background: #e0e1c594;
+}
+.registryHeading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .75rem; }
+.registryHeading h2, .signedRegistry strong {
+  margin: 0;
+  color: #315749;
+  font: 700 .74rem/1.4 var(--body);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.worldRegistry .handle, .signedRegistry .handle { margin: .25rem 0 .24rem; color: #314239; }
+.worldRegistry .note { color: #454d3a; font-size: .79rem; }
+.paper .registryEdit {
+  min-height: 2rem;
+  padding: .16rem 0;
+  border: 0;
+  color: #3c5544;
+  background: transparent;
+  font: 650 .79rem/1.35 var(--body);
+  text-decoration: underline;
+  text-underline-offset: .14rem;
+  cursor: pointer;
+}
+.paper .registryEdit:not(:disabled):hover { color: #213f32; background: transparent; }
+.registryFields { margin: .45rem 0; }
+.registryFields label { margin-bottom: .15rem; }
+.signedPaper { display: grid; gap: .85rem; }
+.signedRegistry small { color: #475848; }
+.record { display: grid; gap: .42rem; margin: 0 0 1rem; }
+.record div { display: grid; grid-template-columns: minmax(5rem, .4fr) 1fr; gap: .65rem; }
+.record dt { font-weight: 650; }
+.record dd { margin: 0; overflow-wrap: anywhere; }
+
+.receipt {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--edge, 1rem) + 3.4rem);
+  left: var(--edge, 1rem);
+  max-width: calc(100% - 2 * var(--edge, 1rem));
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  box-sizing: border-box;
+  padding: .55rem .75rem;
+  border: 1px solid #c49a58;
+  border-radius: .4rem;
+  color: #452b1a;
+  background: #f5e1b8;
+  box-shadow: 0 .3rem 1.2rem #19190b46;
+}
+.receipt strong, .receipt small, .receipt div > span { display: block; overflow-wrap: anywhere; line-height: 1.3; }
+.receipt div > span { font-size: .76rem; }
+.receipt small { margin-top: .13rem; color: #714926; }
+.stamp {
+  display: grid;
+  flex: 0 0 2rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 3px double #f5d298;
+  border-radius: 50%;
+  color: #ffe0a8;
+  background: #854834;
+}

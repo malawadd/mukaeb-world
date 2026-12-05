@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const max = 300;
-const skippedDirectories = new Set(['.git', '.social-exports', '.integration-lab', '.spacetime', '.spacetime-data', 'node_modules', 'dist', 'coverage', 'playwright-report', 'test-results']);
+const skippedDirectories = new Set([
+  '.git', '.evidence', '.social-exports', '.integration-lab', '.story-worker', '.spacetime', '.spacetime-data',
+  'node_modules', 'dist', 'coverage', 'playwright-report', 'test-results',
+]);
 const generatedPaths = new Set(['src/module_bindings', 'contracts/tachi/out', 'contracts/tachi/cache', 'contracts/bloxchain/out', 'contracts/bloxchain/cache']);
 const generatedFiles = new Set(['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock']);
 const sourceExtensions = new Set([

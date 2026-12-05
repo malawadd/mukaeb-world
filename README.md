@@ -70,6 +70,8 @@ Saltglass Gate and Windscar Basin run local simulations with scripted dialogue. 
 
 Open **Animation Preview** from the title menu to explore 81 sword, spell, traversal, and interaction animations with your saved character in either view. The [animation pack guide](assets/mukaeb-animations/README.md) links the sprite sheets and illustrated movement boards and explains how to regenerate and use them.
 
+The **VFX** tab adds 54 spell, attack, and adventure effect studies with outcomes and frame cues. See the [VFX guide](assets/vfx/README.md) for the transparent sprite sheets and export workflow.
+
 ## Integration Lab
 
 Run `npm run dev:lab`, create or load a Mukaeb, and open **Integration Lab**. Walk with the usual controls and press **E** to open each station. Switch between **2.5D** and **3D Beta** without resetting an interaction. The default fixture mode works without wallets or network credentials. [Integration Lab setup](docs/integration-lab.md)

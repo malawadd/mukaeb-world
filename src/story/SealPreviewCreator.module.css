@@ -1,0 +1,48 @@
+.appearance {
+  margin: 0 0 .85rem;
+  border: 1px solid #a36c4269;
+  border-radius: .4rem;
+  background: #f7e8c8;
+}
+
+.appearance summary {
+  display: flex;
+  min-height: 3.65rem;
+  align-items: center;
+  gap: .7rem;
+  padding: .35rem .68rem;
+  border-radius: inherit;
+  cursor: pointer;
+  font-weight: 660;
+}
+
+.appearance summary::-webkit-details-marker { display: none; }
+.appearance summary svg { border-radius: .3rem; background: #d9c9a6; }
+.appearance summary::after {
+  width: .45rem;
+  height: .45rem;
+  margin: 0 .18rem 0 auto;
+  border-right: 2px solid #664429;
+  border-bottom: 2px solid #664429;
+  content: '';
+  transform: rotate(45deg);
+}
+.appearance[open] summary::after { transform: rotate(225deg); }
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  padding: .35rem .68rem .68rem;
+}
+.fields label { display: grid; gap: .24rem; font-size: .9rem; font-weight: 650; }
+.fields select {
+  min-width: 0;
+  min-height: 2.65rem;
+  padding: .35rem .4rem;
+  border: 1px solid #a16f47;
+  border-radius: .24rem;
+  color: var(--ink);
+  background: #fff9e7;
+  font-weight: 450;
+}

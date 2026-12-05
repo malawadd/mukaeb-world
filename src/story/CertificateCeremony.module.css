@@ -1,0 +1,279 @@
+/* Birthstone by the Birthstone Project Authors. License in public/fonts/Birthstone-OFL.txt. */
+@font-face {
+  font-family: 'Birthstone';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../assets/fonts/Birthstone-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Birthstone';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../assets/fonts/Birthstone-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Birthstone';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../assets/fonts/Birthstone-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.header {
+  display: grid;
+  justify-items: center;
+  margin: 0 0 .85rem;
+  text-align: center;
+}
+
+.crestLine {
+  display: flex;
+  width: min(100%, 20rem);
+  align-items: center;
+  gap: .86rem;
+  color: #aa7b45;
+}
+
+.crestFlourish {
+  position: relative;
+  flex: 1 1 0;
+  height: .375rem;
+  border-block: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent 8%, currentColor 82%) 1;
+}
+
+.crestFlourish::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: .44rem;
+  aspect-ratio: 1;
+  border: 1px solid #935e2b;
+  background: #e8c180;
+  content: '';
+  transform: translate(50%, -50%) rotate(45deg);
+}
+
+.crestFlourish:last-child { transform: scaleX(-1); }
+
+.crest {
+  position: relative;
+  display: block;
+  flex: 0 0 3.125rem;
+  height: 3.28rem;
+  background: radial-gradient(ellipse at 50% 61%, #dcaa5340, transparent 67%);
+}
+
+.crest::before {
+  position: absolute;
+  inset: .12rem .27rem .31rem;
+  border: 1px solid currentColor;
+  border-bottom: none;
+  border-radius: 52% 52% 0 0;
+  content: '';
+}
+
+.crest::after {
+  position: absolute;
+  right: .1rem;
+  bottom: .29rem;
+  left: .1rem;
+  height: .18rem;
+  border-block: 1px solid currentColor;
+  content: '';
+}
+
+.crestSun {
+  position: absolute;
+  inset: .5rem auto auto 50%;
+  width: .77rem;
+  aspect-ratio: 1;
+  border: 1px solid #a56930;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 33%, #ffdd8a 5%, #cc8a43 86%);
+  box-shadow: 0 .07rem 0 #ffedb2 inset, -.77rem .36rem 0 -.34rem #ad7540, .77rem .36rem 0 -.34rem #ad7540;
+  translate: -50% 0;
+}
+
+.crestGate {
+  position: absolute;
+  inset: 1.26rem .62rem .45rem;
+  border: 2px solid #4c6955;
+  border-bottom: 0;
+  border-radius: 40% 40% 0 0;
+  box-shadow: inset 0 0 0 2px #f2dbaa, inset 0 0 0 3px #9aa18b;
+}
+
+.crestStone {
+  position: absolute;
+  inset: auto auto .68rem 50%;
+  width: 1.03rem;
+  aspect-ratio: 1;
+  background: conic-gradient(from 60deg, #396253 0 33.3%, #507e66 0 66.6%, #7b9a72 0);
+  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+  translate: -50% 0;
+}
+
+.registry {
+  margin-top: .3rem;
+  color: #7c512d;
+  font-size: .68rem;
+  font-weight: 730;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: .14rem 0 .38rem;
+  color: #2c4a3d;
+  font: 590 clamp(2rem, 6.5vw, 3.18rem)/1 var(--display);
+  letter-spacing: -.058em;
+}
+
+.title:focus { outline: 0; }
+
+.welcome {
+  margin: 0;
+  color: #5a382a;
+  font: 520 clamp(.97rem, 2.4vw, 1.18rem)/1.25 var(--display);
+}
+
+.invitation {
+  max-width: 31ch;
+  margin: .27rem 0 0;
+  color: #6a503a;
+  font-size: .84rem;
+  line-height: 1.38;
+  text-wrap: balance;
+}
+
+.nameLine {
+  position: relative;
+  display: grid;
+  min-height: 3.38rem;
+  justify-items: center;
+  align-items: center;
+  padding: .02rem .4rem .22rem;
+  background: linear-gradient(90deg, transparent, #b8875525 20% 80%, transparent) center calc(100% - .59rem) / 100% 1px no-repeat;
+  text-align: center;
+}
+
+.nameLine[data-filled='false']::after {
+  position: absolute;
+  bottom: .43rem;
+  left: 50%;
+  width: .32rem;
+  aspect-ratio: 1;
+  background: #c39b68;
+  content: '';
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.handwritten, .signedInk {
+  min-width: 0;
+  max-width: 100%;
+  font: 400 clamp(2.45rem, 7vw, 3.2rem)/.87 'Birthstone', 'Segoe Print', cursive;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.handwritten { color: #234c45; }
+.handwritten[data-signed='true'] { color: #1a3e38; }
+
+.signed {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(.8rem, 4vw, 1.4rem);
+  margin: .65rem 0 .8rem;
+  color: #773824;
+}
+
+.signature {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  text-align: center;
+}
+
+.signedInk {
+  position: relative;
+  display: block;
+  min-width: 4.9rem;
+  padding: .16rem .55rem .25rem;
+  font-size: clamp(2rem, 5.6vw, 2.75rem);
+  animation: ink-written .28s cubic-bezier(.23, 1, .32, 1) both;
+}
+
+.signedInk::after {
+  position: absolute;
+  inset: auto .2rem .12rem;
+  height: .36rem;
+  border-bottom: 1px solid #984531;
+  border-radius: 0 0 70% 50%;
+  content: '';
+  transform: rotate(-4deg);
+}
+
+.witnessed {
+  margin-top: .12rem;
+  color: #68492e;
+  font-size: .73rem;
+  font-weight: 650;
+}
+
+.wax {
+  position: relative;
+  display: grid;
+  flex: 0 0 3.4rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #8e3728;
+  border-radius: 40% 49% 44% 52% / 45% 42% 52% 43%;
+  background: radial-gradient(circle at 37% 20%, #db956e, #b65439 48%, #883723 85%);
+  box-shadow: inset 0 1.5px 1px #f6b387b0, inset 0 -3px 2px #682c2375, 0 2px 3px #4d201747;
+  transform: rotate(-12deg);
+  animation: seal-impression .3s .12s cubic-bezier(.23, 1, .32, 1) both;
+}
+
+.wax::before {
+  position: absolute;
+  inset: .36rem;
+  border: 3px double #712917;
+  border-radius: 50%;
+  box-shadow: 0 1px 1px #ffb08783;
+  content: '';
+}
+
+.waxMark {
+  width: 1.24rem;
+  aspect-ratio: 1;
+  background: conic-gradient(from 60deg, #762916 0 33.3%, #8b3922 0 66.6%, #b15a3e 0);
+  clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%);
+}
+
+@keyframes ink-written {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes seal-impression {
+  from { opacity: 0; transform: translateY(-25%) rotate(-18deg) scale(1.16); }
+  75% { opacity: 1; transform: rotate(-12deg) scale(.95); }
+  to { opacity: 1; transform: rotate(-12deg) scale(1); }
+}
+
+@media (max-width: 480px) {
+  .header { margin-bottom: .7rem; }
+  .crest { scale: .9; }
+  .nameLine { min-height: 3.08rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signedInk, .wax { animation: none; }
+}

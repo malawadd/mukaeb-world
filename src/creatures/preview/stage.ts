@@ -1,8 +1,9 @@
 import { Graphics } from 'pixi.js';
 import { CAMERA_ELEVATION } from '../../character/animations/framing';
 import type { MukaebAppearance } from '../../character/appearance';
-import { rotateStage, type StageFrame } from '../encounterModel';
+import { stagePosition, type StageFrame } from '../encounterModel';
 import type { Vec3 } from '../model';
+import { drawPixiEffects } from '../../vfx/drawing';
 
 export type View = 'sprites' | 'mesh';
 export type StageRenderer = { draw(frame: StageFrame): void; destroy(): void };
@@ -12,13 +13,14 @@ export const viewNames = ['Front', 'Front right', 'Right', 'Back right', 'Back',
 const elevationCos = Math.cos(CAMERA_ELEVATION);
 const elevationSin = Math.sin(CAMERA_ELEVATION);
 
-export function stageLayout(width: number, height: number, { view, direction }: StageFrame) {
+export function stageLayout(width: number, height: number, frame: StageFrame) {
+  const { view, direction } = frame;
   const units = Math.min(width * .94 / view.width, height * .92 / view.height);
   const x = width / 2, y = height / 2 + view.targetY * elevationCos * units;
   return {
     units, x, y, direction,
     project(position: Vec3) {
-      const [px, py, pz] = rotateStage(position, direction);
+      const [px, py, pz] = stagePosition(position, frame);
       return { x: x + px * units, y: y + (pz * elevationSin - py * elevationCos) * units, depth: pz * elevationCos + py * elevationSin };
     },
   };
@@ -59,4 +61,10 @@ export function paintEffects(layer: Graphics, frame: StageFrame, layout: Layout)
         .fill({ color, alpha: (1 - progress) * .77 });
     }
   }
+  if (frame.vfx) drawPixiEffects(layer, frame.vfx.filter(({ layer: kind }) => kind !== 'ground'), layout.project, layout.units);
+}
+
+export function paintGroundEffects(layer: Graphics, frame: StageFrame, layout: Layout) {
+  layer.clear();
+  if (frame.vfx) drawPixiEffects(layer, frame.vfx.filter(({ layer: kind }) => kind === 'ground'), layout.project, layout.units);
 }

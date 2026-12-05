@@ -16,6 +16,7 @@
     "benchmark:roam": "node scripts/benchmark-free-roam.mjs",
     "export:animations": "node scripts/export-animations.mjs",
     "export:creature-animations": "node scripts/export-creature-animations.mjs",
+    "export:vfx": "node scripts/export-vfx.mjs",
     "test": "vitest run src",
     "test:db": "vitest run spacetimedb/test/profile.integration.test.ts",
     "test:lab": "node --experimental-sqlite node_modules/vitest/vitest.mjs run server/integrations",

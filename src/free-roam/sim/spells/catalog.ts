@@ -6,6 +6,11 @@ export const FOCUS_TICKS = 120;
 export const CHARGE_TICKS = 50;
 export const BEAM_PULSE_TICKS = 18;
 export const FROST_SLOW_TICKS = 120;
+export const PROJECTILE_TRAVEL = {
+  'ember-bolt': { stride: .47 },
+  'frost-shard': { stride: .4 },
+  'clay-orb': { ticks: 42, arc: 7.4, splashRadius: 2.4 },
+} as const;
 
 type Spell = {
   id: SpellId;

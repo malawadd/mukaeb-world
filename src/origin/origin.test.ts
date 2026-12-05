@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advanceStory } from '../profiles/storyProgress';
 import { createChildhood, readLantern, stepChildhood } from './childhoodWorld';
 import { createPlaybackClock } from './playbackClock';
-import { originDuration, originShotAt, originShots } from './shots';
+import { birthCertificateTime, originDuration, originShotAt, originShots } from './shots';
 
 describe('origin timeline', () => {
   it('has continuous shots, clamps the ending and resumes from the presented timestamp', () => {
@@ -18,6 +18,16 @@ describe('origin timeline', () => {
     expect(clock.tick(10_000, true)).toBeCloseTo(43);
     clock.seek(61);
     expect(clock.seconds).toBe(60);
+  });
+
+  it('holds the last family frame until the certificate checkpoint advances', () => {
+    const clock = createPlaybackClock(originDuration, 52.6);
+    clock.tick(1_000, true, birthCertificateTime);
+    expect(clock.tick(2_000, true, birthCertificateTime)).toBe(53);
+    expect(originShotAt(clock.seconds).id).toBe('embrace');
+    expect(clock.tick(8_000, false, birthCertificateTime)).toBe(53);
+    expect(clock.tick(8_000, true)).toBe(53);
+    expect(originShotAt(clock.tick(10_000, true)).id).toBe('childhood');
   });
 });
 

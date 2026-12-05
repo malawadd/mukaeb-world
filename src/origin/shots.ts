@@ -1,4 +1,5 @@
 export const originDuration = 60;
+export const birthCertificateTime = 53;
 
 export const originShots = [
   { id: 'arrival', title: 'A Light in the Window', start: 0, end: 7,

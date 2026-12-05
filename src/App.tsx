@@ -3,14 +3,19 @@ import { defaultAppearance } from './character/appearance';
 import { MainMenu } from './menu/MainMenu';
 import { primeOriginAudio } from './origin/sound/originAudio';
 import { useProfile } from './profiles/useProfile';
+import { storyRoute } from './story/routes';
+import { liveSealPreview } from './story/runtime';
 
 const Creator = lazy(() => import('./creator/Creator').then(({ Creator }) => ({ default: Creator })));
 const Playground = lazy(() => import('./playground/Playground').then(({ Playground }) => ({ default: Playground })));
 const FreeRoam = lazy(() => import('./free-roam/FreeRoam').then(({ FreeRoam }) => ({ default: FreeRoam })));
 const AnimationPreview = lazy(() => import('./animations-preview/AnimationPreview').then(({ AnimationPreview }) => ({ default: AnimationPreview })));
 const CreaturePreview = lazy(() => import('./creatures/preview/CreaturePreview').then(({ CreaturePreview }) => ({ default: CreaturePreview })));
+const VfxPreview = lazy(() => import('./vfx/VfxPreview').then(({ VfxPreview }) => ({ default: VfxPreview })));
 const Origin = lazy(() => import('./origin/Origin').then(({ Origin }) => ({ default: Origin })));
 const Childhood = lazy(() => import('./origin/Childhood').then(({ Childhood }) => ({ default: Childhood })));
+const StoryMode = lazy(() => import('./story/StoryMode').then(({ StoryMode }) => ({ default: StoryMode })));
+const SealPreview = lazy(() => import('./story/SealPreview').then(({ SealPreview }) => ({ default: SealPreview })));
 const labEnabled = import.meta.env.DEV && import.meta.env.VITE_INTEGRATION_LAB === '1';
 const IntegrationLab = labEnabled
   ? lazy(() => import('./integration-lab/IntegrationLab').then(({ IntegrationLab }) => ({ default: IntegrationLab }))) : null;
@@ -22,11 +27,14 @@ const titles = {
   roam: 'Windscar Basin · Mukaeb World',
   animations: 'Animation Preview · Mukaeb World',
   creatures: 'Creature Animation Preview · Mukaeb World',
+  vfx: 'VFX Preview · Mukaeb World',
   lab: 'Integration Lab · Mukaeb World',
   origin: 'A Light in the Court · Mukaeb World',
   replay: 'A Light in the Court · Mukaeb World',
   originPreview: 'Opening Preview · Mukaeb World',
   childhood: 'Childhood · Mukaeb World',
+  story: 'Story Mode · Mukaeb World',
+  sealPreview: 'Seal Interaction Preview · Mukaeb World',
 };
 
 function subscribe(listener: () => void) {
@@ -34,30 +42,41 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener('hashchange', listener);
 }
 
-function getScreen() {
-  if (window.location.hash === '#/create') return 'create';
-  if (window.location.hash === '#/playground') return 'playground';
-  if (window.location.hash === '#/free-roam') return 'roam';
-  if (window.location.hash === '#/animations') return 'animations';
-  if (window.location.hash === '#/animations/creatures') return 'creatures';
-  if (window.location.hash === '#/origin') return 'origin';
-  if (window.location.hash === '#/origin/replay') return 'replay';
-  if (window.location.hash === '#/childhood') return 'childhood';
-  if (import.meta.env.DEV && window.location.hash === '#/origin-preview') return 'originPreview';
-  if (labEnabled && window.location.hash === '#/integration-lab') return 'lab';
+const currentHash = () => window.location.hash;
+
+function getScreen(hash: string) {
+  if (storyRoute(hash)) return 'story';
+  if (!import.meta.env.DEV) return 'menu';
+  if (hash === '#/create') return 'create';
+  if (hash === '#/playground') return 'playground';
+  if (hash === '#/free-roam') return 'roam';
+  if (hash === '#/animations') return 'animations';
+  if (hash === '#/animations/creatures') return 'creatures';
+  if (hash === '#/animations/vfx') return 'vfx';
+  if (hash === '#/origin') return 'origin';
+  if (hash === '#/origin/replay') return 'replay';
+  if (hash === '#/childhood') return 'childhood';
+  if (hash === '#/origin-preview') return 'originPreview';
+  if (hash === '#/seal-preview') return 'sealPreview';
+  if (labEnabled && hash === '#/integration-lab') return 'lab';
   return 'menu';
 }
 
 export function App() {
-  const requestedScreen = useSyncExternalStore(subscribe, getScreen);
+  const hash = useSyncExternalStore(subscribe, currentHash);
+  const requestedScreen = getScreen(hash);
   const profile = useProfile();
   const screen = requestedScreen === 'origin' && profile.story === 'childhood' ? 'childhood' : requestedScreen;
   const [profileWasReady, setProfileWasReady] = useState(profile.ready);
   const waitingForProfile = !profileWasReady && !profile.ready;
-  const publicPreview = screen === 'animations' || screen === 'creatures' || screen === 'originPreview';
-  const worldOpen = profile.story === 'legacy' || profile.story === 'complete';
-  const showMenu = screen === 'menu' || (waitingForProfile && !publicPreview)
-    || ((screen === 'playground' || screen === 'roam' || screen === 'lab' || screen === 'replay') && !worldOpen)
+  const publicPreview = screen === 'animations' || screen === 'creatures' || screen === 'vfx' || screen === 'originPreview' || screen === 'sealPreview';
+  const previewAppearance = profile.sealPreview?.characters[0]?.appearance;
+  const devAppearance = profile.appearance ?? profile.storySlots[0]?.appearance ?? previewAppearance;
+  const sandboxAppearance = devAppearance ?? defaultAppearance;
+  const sandbox = screen === 'playground' || screen === 'roam' || screen === 'lab' || screen === 'replay';
+  const sandboxOpen = liveSealPreview || profile.story === 'legacy' || profile.story === 'complete' || profile.storySlots.length > 0;
+  const showMenu = screen === 'menu' || (waitingForProfile && !publicPreview && screen !== 'story' && !(liveSealPreview && sandbox))
+    || (sandbox && !sandboxOpen)
     || (screen === 'origin' && profile.story !== 'opening')
     || (screen === 'childhood' && profile.story !== 'childhood' && profile.story !== 'complete');
   const menu = () => { window.location.hash = '/'; };
@@ -70,7 +89,11 @@ export function App() {
 
   return showMenu ? <MainMenu profile={profile} labEnabled={labEnabled} /> : (
     <Suspense fallback={<main className="screen-loading" role="status">Loading Mukaeb World…</main>}>
-      {screen === 'create' ? (
+      {screen === 'story' ? (
+        <StoryMode route={storyRoute(hash)!} profile={profile} onMenu={menu} />
+      ) : screen === 'sealPreview' ? (
+        <SealPreview profile={profile} onBack={menu} />
+      ) : screen === 'create' ? (
         <Creator
           saved={profile.appearance}
           connectionError={profile.error}
@@ -84,7 +107,7 @@ export function App() {
           onBack={menu}
         />
       ) : screen === 'origin' || screen === 'replay' || screen === 'originPreview' ? (
-        <Origin key={screen} appearance={profile.appearance ?? defaultAppearance} preview={screen === 'originPreview'} replay={screen === 'replay'}
+        <Origin key={screen} appearance={(screen === 'origin' ? profile.appearance : devAppearance) ?? defaultAppearance} preview={screen === 'originPreview'} replay={screen === 'replay'}
           onRetryConnection={profile.error ? profile.retry : undefined} onBack={menu}
           onFinish={async () => {
             if (screen !== 'origin') { menu(); return; }
@@ -95,15 +118,17 @@ export function App() {
         <Childhood appearance={profile.appearance} completed={profile.story === 'complete'} onFinish={() => profile.advanceStory('complete')}
           onRetryConnection={profile.error ? profile.retry : undefined} onBack={menu} />
       ) : screen === 'animations' ? (
-        <AnimationPreview appearance={profile.appearance ?? defaultAppearance} saved={Boolean(profile.appearance)} />
+        <AnimationPreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'creatures' ? (
-        <CreaturePreview appearance={profile.appearance ?? defaultAppearance} saved={Boolean(profile.appearance)} />
+        <CreaturePreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
+      ) : screen === 'vfx' ? (
+        <VfxPreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'lab' ? (
-        profile.appearance && IntegrationLab && <IntegrationLab appearance={profile.appearance} onBack={menu} />
+        IntegrationLab && <IntegrationLab appearance={sandboxAppearance} onBack={menu} />
       ) : screen === 'roam' ? (
-        profile.appearance && <FreeRoam appearance={profile.appearance} onBack={menu} />
-      ) : profile.appearance && (
-        <Playground appearance={profile.appearance} onBack={menu} />
+        <FreeRoam appearance={sandboxAppearance} onBack={menu} />
+      ) : (
+        <Playground appearance={sandboxAppearance} onBack={menu} />
       )}
     </Suspense>
   );

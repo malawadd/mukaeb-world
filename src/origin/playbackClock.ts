@@ -9,9 +9,9 @@ export function createPlaybackClock(duration: number, initial = 0) {
       seconds = Math.max(0, Math.min(duration, time));
       last = undefined;
     },
-    tick(now: number, playing: boolean) {
-      if (playing && last !== undefined) seconds = Math.min(duration, seconds + Math.max(0, (now - last) / 1000));
-      last = playing ? now : undefined;
+    tick(now: number, playing: boolean, stopAt = duration) {
+      if (playing && last !== undefined) seconds = Math.min(stopAt, seconds + Math.max(0, (now - last) / 1000));
+      last = playing && seconds < stopAt ? now : undefined;
       return seconds;
     },
   };

@@ -1,9 +1,11 @@
 import { getClip } from '../character/animations/catalog';
 import { creatureClip, type SpeciesId } from './catalog';
 import { clipFrame, type Clip, type Vec3 } from './model';
+import type { Primitive } from '../vfx/model';
 
-export type Actor = SpeciesId | 'traveler';
-export type PropKind = 'lantern' | 'ledge' | 'scree' | 'scrub' | 'salt' | 'nectar';
+export type Actor = SpeciesId | 'traveler' | 'warden';
+export type PropKind = 'lantern' | 'ledge' | 'scree' | 'scrub' | 'salt' | 'nectar'
+  | 'wall' | 'receiver' | 'pot' | 'crate' | 'barrier' | 'gate' | 'portal' | 'water' | 'chime';
 export type EffectKind = 'dust' | 'glow' | 'impact';
 type MoveKey = readonly [frame: number, x: number, y: number, z: number, direction: number];
 type ActionKey = readonly [frame: number, clip: string];
@@ -29,6 +31,8 @@ export type StageFrame = {
   effects: readonly StageEffect[];
   view: Encounter['view'];
   direction: number;
+  center?: readonly [x: number, z: number];
+  vfx?: readonly Primitive[];
 };
 
 export const move = (frame: number, x: number, y: number, z: number, direction: number): MoveKey => [frame, x, y, z, direction];
@@ -39,6 +43,11 @@ export const mark = (frame: number, name: string, effect?: EffectKind, at?: Vec3
 export const encounter = (scene: Omit<Encounter, 'playback'>): Encounter => ({ ...scene, playback: 'once' });
 
 export function resolveActorClip(species: Actor, id: string): Pick<Clip, 'frames' | 'playback'> {
+  if (species === 'warden') {
+    if (id === 'idle') return { frames: 24, playback: 'loop' };
+    if (id === 'sweep' || id === 'flinch') return { frames: id === 'sweep' ? 20 : 16, playback: 'once' };
+    throw new Error(`Missing Warden study clip ${id}`);
+  }
   if (species !== 'traveler') return creatureClip(species, id);
   const clip = getClip(id);
   if (!clip) throw new Error(`Missing Traveler clip ${id}`);
@@ -49,6 +58,10 @@ export function rotateStage([x, y, z]: Vec3, direction: number): Vec3 {
   const yaw = direction * Math.PI / 4;
   const cos = Math.cos(yaw), sin = Math.sin(yaw);
   return [x * cos + z * sin, y, z * cos - x * sin];
+}
+
+export function stagePosition([x, y, z]: Vec3, { direction, center }: StageFrame): Vec3 {
+  return rotateStage([x - (center?.[0] ?? 0), y, z - (center?.[1] ?? 0)], direction);
 }
 
 export function sampleEncounter(scene: Encounter, frame: number, direction: number): StageFrame {

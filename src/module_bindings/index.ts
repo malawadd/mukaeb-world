@@ -34,20 +34,46 @@ import {
 } from "spacetimedb";
 
 // Import all reducer arg schemas
+import AdvanceStorySlotReducer from "./advance_story_slot_reducer";
+import ConfirmStoryIdentityReducer from "./confirm_story_identity_reducer";
+import CreateSealPreviewCharacterReducer from "./create_seal_preview_character_reducer";
+import FailStoryIdentityReducer from "./fail_story_identity_reducer";
 import FinishChildhoodReducer from "./finish_childhood_reducer";
 import FinishOpeningReducer from "./finish_opening_reducer";
+import MarkStoryIdentitySubmittedReducer from "./mark_story_identity_submitted_reducer";
+import PrepareStorySlotsReducer from "./prepare_story_slots_reducer";
+import RenameSealPreviewCharacterReducer from "./rename_seal_preview_character_reducer";
 import SaveAppearanceReducer from "./save_appearance_reducer";
+import SaveStoryAppearanceReducer from "./save_story_appearance_reducer";
+import SignStoryCertificateReducer from "./sign_story_certificate_reducer";
 
 // Import all procedure arg schemas
 
 // Import all table schema definitions
 import MyPlayerRow from "./my_player_table";
+import MySealPreviewCharactersRow from "./my_seal_preview_characters_table";
 import MyStoryRow from "./my_story_table";
+import MyStorySlotsRow from "./my_story_slots_table";
+import SealPreviewEnabledRow from "./seal_preview_enabled_table";
+import StoryCertificatePolicyRow from "./story_certificate_policy_table";
+import StoryIdentityJobsRow from "./story_identity_jobs_table";
+import VerifiedStorySealsRow from "./verified_story_seals_table";
 
 /** Type-only namespace exports for generated type groups. */
 
 /** The schema information for all tables in this module. This is defined the same was as the tables would have been defined in the server. */
 const tablesSchema = __schema({
+  verifiedStorySeals: __table({
+    name: 'verified_story_seals',
+    indexes: [
+      { accessor: 'nameKey', name: 'verified_story_seals_name_key_idx_btree', algorithm: 'btree', columns: [
+        'nameKey',
+      ] },
+    ],
+    constraints: [
+      { name: 'verified_story_seals_name_key_key', constraint: 'unique', columns: ['nameKey'] },
+    ],
+  }, VerifiedStorySealsRow),
   myPlayer: __table({
     name: 'my_player',
     indexes: [
@@ -55,6 +81,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPlayerRow),
+  mySealPreviewCharacters: __table({
+    name: 'my_seal_preview_characters',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MySealPreviewCharactersRow),
   myStory: __table({
     name: 'my_story',
     indexes: [
@@ -62,13 +95,50 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyStoryRow),
+  myStorySlots: __table({
+    name: 'my_story_slots',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyStorySlotsRow),
+  sealPreviewEnabled: __table({
+    name: 'seal_preview_enabled',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, SealPreviewEnabledRow),
+  storyCertificatePolicy: __table({
+    name: 'story_certificate_policy',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, StoryCertificatePolicyRow),
+  storyIdentityJobs: __table({
+    name: 'story_identity_jobs',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, StoryIdentityJobsRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
+  __reducerSchema("advance_story_slot", AdvanceStorySlotReducer),
+  __reducerSchema("confirm_story_identity", ConfirmStoryIdentityReducer),
+  __reducerSchema("create_seal_preview_character", CreateSealPreviewCharacterReducer),
+  __reducerSchema("fail_story_identity", FailStoryIdentityReducer),
   __reducerSchema("finish_childhood", FinishChildhoodReducer),
   __reducerSchema("finish_opening", FinishOpeningReducer),
+  __reducerSchema("mark_story_identity_submitted", MarkStoryIdentitySubmittedReducer),
+  __reducerSchema("prepare_story_slots", PrepareStorySlotsReducer),
+  __reducerSchema("rename_seal_preview_character", RenameSealPreviewCharacterReducer),
   __reducerSchema("save_appearance", SaveAppearanceReducer),
+  __reducerSchema("save_story_appearance", SaveStoryAppearanceReducer),
+  __reducerSchema("sign_story_certificate", SignStoryCertificateReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */

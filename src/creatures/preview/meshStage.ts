@@ -8,10 +8,11 @@ import { sampleClip as sampleMukaeb } from '../../character/animations/model';
 import { createNativeObject, createNativeRig } from '../../playground/renderers/pixiRig';
 import { createSurface } from '../../playground/renderers/surface';
 import { creatureClip, speciesCatalog } from '../catalog';
-import { rotateStage, type Actor, type StageActor } from '../encounterModel';
+import { stagePosition, type Actor, type StageActor } from '../encounterModel';
 import { sampleClip } from '../model';
 import { buildProp } from './props';
-import { paintEffects, paintFloor, stageLayout, type Mount } from './stage';
+import { paintEffects, paintFloor, paintGroundEffects, stageLayout, type Mount } from './stage';
+import { makeWarden, poseWarden } from '../../vfx/warden';
 
 type Native = ReturnType<typeof createNativeObject>;
 type ActorObject = Native & { pose(actor: StageActor): void; species: Actor };
@@ -20,7 +21,7 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
   const surface = await createSurface(host, { onUnavailable }, { background: 0, backgroundAlpha: 0 });
   const actors = new Map<string, ActorObject>();
   const props = new Map<string, Native>();
-  const floor = new Graphics(), effects = new Graphics();
+  const floor = new Graphics(), groundEffects = new Graphics(), effects = new Graphics();
 
   function buildActor(species: Actor): ActorObject {
     if (species === 'traveler') {
@@ -31,6 +32,10 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
         if (!clip) throw new Error(`Missing Traveler clip ${actor.clip}`);
         animation!.apply(sampleMukaeb(clip, actor.frame));
       } };
+    }
+    if (species === 'warden') {
+      const rig = makeWarden();
+      return { ...createNativeObject(rig.root), species, pose(actor) { poseWarden(rig, actor.clip, actor.frame); } };
     }
     const rig = speciesCatalog[species].createRig();
     const native = createNativeObject(rig.root);
@@ -53,7 +58,7 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
     sun.position.set(-3, 6, 4);
     sun.lookAt({ x: 0, y: 0, z: 0 });
     view.root.addChild(sun);
-    surface.app.stage.addChild(floor, view, effects);
+    surface.app.stage.addChild(floor, groundEffects, view, effects);
     return {
       draw(frame) {
         surface.draw(() => {
@@ -64,6 +69,7 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
           camera.lookAt({ x: 0, y, z: 0 });
           camera.orthographicSize = width / layout.units / 2;
           paintFloor(floor, frame, layout);
+          paintGroundEffects(groundEffects, frame, layout);
           const present = new Set<string>();
           for (const actor of frame.actors) {
             let mesh = actors.get(actor.id);
@@ -74,7 +80,7 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
               view.root.addChild(mesh.root);
             }
             mesh.pose(actor);
-            mesh.root.position.set(...rotateStage(actor.position, frame.direction));
+            mesh.root.position.set(...stagePosition(actor.position, frame));
             mesh.root.rotation.y = directionYaw(actor.direction + frame.direction);
             mesh.sync();
             present.add(actor.id);
@@ -93,7 +99,7 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
               props.set(id, mesh);
               view.root.addChild(mesh.root);
             }
-            mesh.root.position.set(...rotateStage(prop.position, frame.direction));
+            mesh.root.position.set(...stagePosition(prop.position, frame));
             mesh.root.rotation.y = directionYaw((prop.direction ?? 0) + frame.direction);
             mesh.sync();
             placed.add(id);

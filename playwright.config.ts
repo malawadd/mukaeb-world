@@ -16,6 +16,7 @@ export default defineConfig({
   },
   webServer: process.env.MUKAEB_TEST_ORIGIN ? undefined : {
     command: 'npm run dev -- --host 127.0.0.1 --port 5212 --strictPort --bypass-lock',
+    env: { VITE_STORY_TEST_FIXTURES: '1' },
     url: origin,
     reuseExistingServer: true,
   },

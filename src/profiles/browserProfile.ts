@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { isAppearance, parseAppearance, type MukaebAppearance } from '../character/appearance';
 import { advanceStory as advance, isStoryStage, type StoryMilestone, type StoryStage } from './storyProgress';
 import type { Profile, ProfileState } from './types';
+import { useBrowserStorySlots } from './browserStorySlots';
 
 const legacyKey = 'mukaeb-world:appearance:v1';
 const storageKey = 'mukaeb-world:profile:v2';
@@ -48,6 +49,7 @@ function store(profile: SavedProfile): ProfileState {
 
 export function useBrowserProfile(): Profile {
   const [state, setState] = useState(readBrowserProfile);
+  const { slotStorageWarning, ...slots } = useBrowserStorySlots(state);
   useEffect(() => {
     function sync(event: StorageEvent) {
       if (!event.key || event.key === storageKey || event.key === legacyKey) setState(readBrowserProfile());
@@ -69,5 +71,6 @@ export function useBrowserProfile(): Profile {
     setState(store({ appearance: current.appearance, story }));
   }
 
-  return { ...state, mode: 'browser', save, advanceStory, retry: () => setState(readBrowserProfile()) };
+  return { ...state, ...slots, storageWarning: slotStorageWarning ?? state.storageWarning,
+    mode: 'browser', save, advanceStory, retry: () => setState(readBrowserProfile()) };
 }

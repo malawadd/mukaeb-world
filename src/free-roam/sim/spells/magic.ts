@@ -1,15 +1,12 @@
 import { emitSound } from '../sound';
 import { heightAt } from '../terrain';
 import type { Position, RoamSnapshot } from '../types';
-import { BEAM_PULSE_TICKS, getSpell } from './catalog';
+import { BEAM_PULSE_TICKS, getSpell, PROJECTILE_TRAVEL } from './catalog';
 import { recoverFocus } from './state';
 import { ahead, applySpellImpact, hasContact, scanSpell } from './targeting';
 import type { SpellCast, SpellEffect, SpellProjectile } from './types';
 
 type EffectPlacement = Omit<SpellEffect, 'startedTick' | 'endTick'>;
-const ORB_TRAVEL_TICKS = 42;
-const BOLT_STRIDE = .47;
-const FROST_STRIDE = .40;
 
 function effect(world: RoamSnapshot, placement: EffectPlacement, duration: number): RoamSnapshot {
   const effect: SpellEffect = { ...placement, startedTick: world.tick, endTick: world.tick + duration };
@@ -26,14 +23,15 @@ function travel(world: RoamSnapshot, projectile: SpellProjectile) {
   const age = world.tick - projectile.startedTick;
   const { range } = getSpell(id);
   if (id === 'clay-orb') {
-    const t = Math.min(1, age / ORB_TRAVEL_TICKS);
+    const { ticks, arc } = PROJECTILE_TRAVEL[id];
+    const t = Math.min(1, age / ticks);
     const target = ahead(origin, yaw, range);
     const position = ahead(origin, yaw, range * t);
     const ground = heightAt(world.zone, target.x, target.z);
-    const y = origin.y * (1 - t) + ground * t + 7.4 * t * (1 - t);
+    const y = origin.y * (1 - t) + ground * t + arc * t * (1 - t);
     return { position: { ...position, y }, expired: t >= 1 };
   }
-  const stride = id === 'ember-bolt' ? BOLT_STRIDE : FROST_STRIDE;
+  const { stride } = PROJECTILE_TRAVEL[id];
   const distance = age * stride;
   return { position: ahead(origin, yaw, Math.min(range, distance)), expired: distance >= range };
 }

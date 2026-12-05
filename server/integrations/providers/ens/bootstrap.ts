@@ -34,7 +34,7 @@ const mockUsdcAbi = parseAbi(['function mint(address to, uint256 amount)']);
 
 export const bootstrapSteps = ['ens-resolver', 'ens-test-funds', 'ens-registrar-approval', 'ens-commit', 'ens-register', 'ens-set-resolver'];
 
-export async function registerParent(parent: string, signer: SepoliaSigner, context: ProviderContext) {
+export async function registerParent(parent: string, signer: SepoliaSigner, context: ProviderContext, resolverOwnerRole = ownerRole) {
   const [label, suffix, ...tail] = parent.split('.');
   if (!label || label.length < 5 || suffix !== 'eth' || tail.length) {
     throw new ProviderFailure('Automatic test registration supports a fresh second-level .eth name at least five characters long.');
@@ -49,10 +49,11 @@ export async function registerParent(parent: string, signer: SepoliaSigner, cont
   const currentResolver = owner === zeroAddress ? zeroAddress : await read.readContract({ address: registry, abi: registryAbi, functionName: 'getResolver', args: [label] });
   if (currentResolver !== zeroAddress) return currentResolver;
 
-  const salt = BigInt(keccak256(stringToHex(`Mukaeb Lab ENS resolver v1 ${parent}`)));
+  const resolverScope = resolverOwnerRole === ownerRole ? 'Mukaeb Lab' : 'Mukaeb Story QA';
+  const salt = BigInt(keccak256(stringToHex(`${resolverScope} ENS resolver v1 ${parent}`)));
   const resolver = await read.readContract({ address: factory, abi: factoryAbi, functionName: 'predictProxyAddress', args: [account.address, salt] });
   if (!(await read.getCode({ address: resolver })) || context.stepState('ens-resolver')) {
-    const initializer = encodeFunctionData({ abi: resolverAbi, functionName: 'initialize', args: [[{ account: account.address, roleBitmap: ownerRole }], []] });
+    const initializer = encodeFunctionData({ abi: resolverAbi, functionName: 'initialize', args: [[{ account: account.address, roleBitmap: resolverOwnerRole }], []] });
     await sepoliaTransaction(context, signer, 'ens-resolver', {
       to: factory, data: encodeFunctionData({ abi: factoryAbi, functionName: 'deployProxy', args: [resolverImpl, salt, initializer] }),
     });

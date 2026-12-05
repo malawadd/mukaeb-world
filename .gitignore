@@ -9,6 +9,7 @@ test-results/
 .spacetime/
 .spacetime-data/
 /.integration-lab/
+/.story-worker/
 spacetimedb/dist/
 /.inspiration
 /.social-exports/
@@ -19,3 +20,7 @@ package-lock.json
 /docs/*-evidence/
 /assets/**/concepts/
 /assets/windscar/vertical-basin/
+
+# Regenerable VFX sprite exports for local review and handoff
+/assets/vfx/index.json
+/assets/vfx/studies/

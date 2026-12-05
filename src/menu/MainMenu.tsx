@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { MukaebPortrait } from '../character/MukaebPortrait';
 import { primeOriginAudio } from '../origin/sound/originAudio';
 import type { useProfile } from '../profiles/useProfile';
+import { liveSealPreview } from '../story/runtime';
 import { TitleScene } from './TitleScene';
 import styles from './menu.module.css';
 
@@ -9,7 +10,9 @@ type Profile = ReturnType<typeof useProfile>;
 
 export function MainMenu({ profile, labEnabled = false }: { profile: Profile; labEnabled?: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const development = import.meta.env.DEV;
   const worldOpen = profile.story === 'legacy' || profile.story === 'complete';
+  const sandboxOpen = liveSealPreview || worldOpen || profile.storySlots.length > 0;
 
   useEffect(() => {
     if (window.location.hash === '#/') heading.current?.focus({ preventScroll: true });
@@ -26,36 +29,40 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
         </h1>
         <p className={styles.description}>A cube-built desert adventure.</p>
         <div className={styles.actions}>
-          {profile.appearance ? (
-            <>
-              {worldOpen ? <>
+          <a className={styles.primary} href="#/story">Play Game</a>
+        </div>
+        {development && <div className={styles.development} aria-label="Development tools">
+          <div className={styles.actions}>
+            {sandboxOpen && <>
                 <a className={styles.primary} href="#/playground">Playground</a>
                 <a className={styles.secondary} href="#/free-roam">Free Roam</a>
                 <a className={styles.secondary} href="#/origin/replay" onClick={primeOriginAudio}>Replay Opening</a>
-              </> : (
-                <a className={styles.primary} href={profile.story === 'childhood' ? '#/childhood' : '#/origin'}
+            </>}
+            {profile.appearance ? <>
+              {!worldOpen && <a className={styles.primary} href={profile.story === 'childhood' ? '#/childhood' : '#/origin'}
                   onClick={profile.story === 'opening' ? primeOriginAudio : undefined}>Continue Story</a>
-              )}
+              }
               <a className={styles.secondary} href="#/create">Edit Mukaeb</a>
-            </>
-          ) : profile.ready ? (
-            <a className={styles.primary} href="#/create">Create Mukaeb</a>
-          ) : profile.error ? (
-            <button className={styles.primary} type="button" onClick={profile.retry}>Retry connection</button>
-          ) : (
-            <p className={styles.status} role="status">Connecting to your character profile…</p>
-          )}
-          <a className={styles.secondary} href="#/animations">Animation Preview</a>
-          {labEnabled && worldOpen && <a className={styles.secondary} href="#/integration-lab">Integration Lab</a>}
-        </div>
-        {(profile.error || profile.storageWarning) && (
+            </> : profile.ready ? (
+              <a className={styles.secondary} href="#/create">Create Mukaeb</a>
+            ) : profile.error ? (
+              <button className={styles.primary} type="button" onClick={profile.retry}>Retry connection</button>
+            ) : (
+              <p className={styles.status} role="status">Connecting to your character profile…</p>
+            )}
+            <a className={styles.secondary} href="#/animations">Animation Preview</a>
+            <a className={styles.secondary} href="#/seal-preview">Seal Interaction Preview</a>
+            {labEnabled && sandboxOpen && <a className={styles.secondary} href="#/integration-lab">Integration Lab</a>}
+          </div>
+        </div>}
+        {development && (profile.error || profile.storageWarning) && (
           <div className={styles.status} role="status">
             {profile.error ?? profile.storageWarning}
             {profile.error && profile.appearance && <button type="button" onClick={profile.retry}>Retry connection</button>}
           </div>
         )}
       </section>
-      {profile.appearance && (
+      {development && profile.appearance && (
         <aside className={styles.player} aria-label="Saved character">
           <div className={styles.portrait}><MukaebPortrait size={66} appearance={profile.appearance} /></div>
           <div><strong>Your Mukaeb</strong><small>{profile.mode === 'browser' ? 'Browser save' : 'SpacetimeDB save'}</small></div>

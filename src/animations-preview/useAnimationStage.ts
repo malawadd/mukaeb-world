@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import type { PreviewFrame, PreviewView } from './stageTypes';
 import styles from './preview.module.css';
@@ -21,9 +21,9 @@ export function usePreviewStage<Frame>(view: PreviewView, appearance: MukaebAppe
   const host = useRef<HTMLDivElement>(null);
   const latestFrame = useRef(frame);
   const [attempt, setAttempt] = useState(0);
-  const [mounted, setMounted] = useState<{ key: string; renderer: Renderer<Frame> }>();
-  const [failed, setFailed] = useState('');
-  const key = `${appearanceKey(appearance)}:${view}:${attempt}`;
+  const key = useMemo(() => ({ appearance: appearanceKey(appearance), view, attempt }), [appearance, view, attempt]);
+  const [mounted, setMounted] = useState<{ key: typeof key; renderer: Renderer<Frame> }>();
+  const [failed, setFailed] = useState<typeof key>();
   const renderer = mounted?.key === key ? mounted.renderer : undefined;
   const ready = Boolean(renderer && failed !== key);
 

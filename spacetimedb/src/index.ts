@@ -1,22 +1,13 @@
-import { schema, SenderError, table, t } from 'spacetimedb/server';
-import { isAppearance, parseAppearance } from '../../src/character/appearance';
+import { SenderError, t } from 'spacetimedb/server';
 import { advanceStory, isStoryStage, type StoryMilestone } from '../../src/profiles/storyProgress';
+import { appearanceFromJson } from './savedAppearance';
+import spacetimedb, { playerProfiles } from './storyDatabase';
 
-const playerProfiles = table(
-  { public: false },
-  {
-    identity: t.identity().primaryKey(),
-    appearanceJson: t.string(),
-  },
-);
-
-const playerOrigins = table({ public: false }, {
-  identity: t.identity().primaryKey(),
-  stage: t.string(),
-});
-
-const spacetimedb = schema({ playerProfiles, playerOrigins });
 export default spacetimedb;
+export { createSealPreviewCharacter, mySealPreviewCharacters, renameSealPreviewCharacter, sealPreviewEnabled } from './sealPreview';
+export { advanceStorySlot, myStorySlots, prepareStorySlots, saveStoryAppearance } from './storySlots';
+export { confirmStoryIdentity, failStoryIdentity, markStoryIdentitySubmitted, signStoryCertificate,
+  storyCertificatePolicy, storyIdentityJobs } from './storySeals';
 
 export const myPlayer = spacetimedb.view(
   { name: 'my_player', public: true },
@@ -40,18 +31,7 @@ export const myStory = spacetimedb.view(
 export const saveAppearance = spacetimedb.reducer(
   { appearanceJson: t.string() },
   (ctx, args) => {
-    const invalidAppearance = 'Invalid version 1 Mukaeb appearance.';
-    if (args.appearanceJson.length > 1024) throw new SenderError(invalidAppearance);
-
-    let incoming: unknown;
-    try {
-      incoming = JSON.parse(args.appearanceJson);
-    } catch {
-      throw new SenderError(invalidAppearance);
-    }
-    if (!isAppearance(incoming)) throw new SenderError(invalidAppearance);
-
-    const appearanceJson = JSON.stringify(parseAppearance(incoming));
+    const appearanceJson = appearanceFromJson(args.appearanceJson);
     const current = ctx.db.playerProfiles.identity.find(ctx.sender);
     const row = { identity: ctx.sender, appearanceJson };
     if (!current) {

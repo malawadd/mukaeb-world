@@ -1,0 +1,24 @@
+.sand {
+  background: radial-gradient(ellipse at 52% 41%, #b89163, #8e6747 61%, #4d392e 100%);
+}
+
+.cistern {
+  background: radial-gradient(ellipse at 48% 38%, #344847, #1c2c31 61%, #101820 100%);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .6rem;
+}
+
+.flags {
+  display: grid;
+  gap: .65rem;
+  margin: .75rem 0 1.1rem;
+  color: #d4e1d9;
+  font-size: .86rem;
+}
+
+.flags label { display: flex; gap: .5rem; align-items: center; }
+.flags input { accent-color: #efc889; }

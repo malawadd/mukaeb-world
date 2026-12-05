@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
 import { createPlaybackClock } from './playbackClock';
-import { originDuration } from './shots';
+import { birthCertificateTime, originDuration } from './shots';
 import { makeOriginAudio } from './sound/originAudio';
 
 type OriginStatus = 'loading' | 'ready' | 'unavailable';
+export type OriginCheckpoint = 'opening' | 'birth-certificate' | 'years-later';
 
-export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean) {
+export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean, checkpoint?: OriginCheckpoint) {
   const host = useRef<HTMLDivElement>(null);
   const [look] = useState(appearance);
   const [query] = useState(() => new URLSearchParams(window.location.search));
@@ -15,12 +16,13 @@ export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean
   const [soundReady, setSoundReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<OriginStatus>('loading');
-  const clock = useMemo(() => createPlaybackClock(originDuration, preview ? Number(query.get('time')) || 0 : 0), [query, preview]);
+  const [clock] = useState(() => createPlaybackClock(originDuration,
+    checkpoint === 'birth-certificate' || checkpoint === 'years-later' ? birthCertificateTime : preview ? Number(query.get('time')) || 0 : 0));
   const [seconds, setSeconds] = useState(clock.seconds);
   const audio = useRef<ReturnType<typeof makeOriginAudio> | null>(null);
   const audioMounted = useRef(false);
-  const preferences = useRef({ paused, muted });
-  preferences.current = { paused, muted };
+  const preferences = useRef({ paused, muted, checkpoint });
+  preferences.current = { paused, muted, checkpoint };
 
   useEffect(() => {
     audioMounted.current = true;
@@ -70,9 +72,10 @@ export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean
 
     function draw(now: number) {
       if (!active || failed || !stage) return;
-      const { paused, muted } = preferences.current;
-      const playing = ready && !document.hidden && !paused && clock.seconds < originDuration;
-      const time = clock.tick(now, playing);
+      const { paused, muted, checkpoint } = preferences.current;
+      const end = checkpoint === 'opening' || checkpoint === 'birth-certificate' ? birthCertificateTime : originDuration;
+      const playing = ready && !document.hidden && !paused && clock.seconds < end;
+      const time = clock.tick(now, playing, end);
       if (!document.hidden) stage.draw(time, motion.matches);
       if (failed) return;
       if (!ready && !document.hidden) {
@@ -80,7 +83,7 @@ export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean
         clearTimeout(startup);
         setStatus('ready');
       }
-      audio.current?.draw({ seconds: time, playing: playing && time < originDuration, muted });
+      audio.current?.draw({ seconds: time, playing: playing && time < end, muted });
       const unlocked = audio.current?.unlocked() ?? false;
       if (unlocked !== previousSound) { previousSound = unlocked; setSoundReady(unlocked); }
       const frame = Math.floor(time * 24);

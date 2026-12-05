@@ -4,6 +4,7 @@
   min-height: 100svh;
   min-height: max(39rem, 100svh);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   overflow: hidden;
   background: #172824;
@@ -36,6 +37,8 @@
 .title span { display: block; color: #efc583; }
 .description { color: #e1dfc9; margin: 1.8rem 0 1.75rem .26rem; font-size: clamp(1rem, 1.55vw, 1.24rem); }
 .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-left: .25rem; }
+.development { margin-top: .65rem; }
+.development .primary { background: #263d35; border-color: #abbea0; color: #f0ecda; box-shadow: none; }
 .primary, .secondary {
   min-height: 3.22rem;
   display: inline-grid;
@@ -73,7 +76,7 @@
 
 @media (max-width: 690px) {
   .menu { align-items: end; padding-bottom: 7.8rem; }
-  .hero { margin: 0 1.5rem; max-width: calc(100% - 3rem); }
+  .hero { margin: 0 1.5rem; width: auto; max-width: none; }
   .title { font-size: clamp(4.05rem, 14vw, 6.25rem); }
   .mark { scale: .78; transform-origin: bottom left; margin-bottom: 1.15rem; }
   .description { margin: 1.3rem 0 1.25rem .12rem; }

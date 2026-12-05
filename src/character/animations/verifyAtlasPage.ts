@@ -1,16 +1,16 @@
 import { CELL, DIRECTIONS } from './framing';
 
-export function verifyAtlasPage(canvas: HTMLCanvasElement, label: string, emptyRows: readonly boolean[]) {
-  if (canvas.width !== CELL * DIRECTIONS.length || canvas.height !== CELL * emptyRows.length) {
+export function verifyAtlasPage(canvas: HTMLCanvasElement, label: string, emptyRows: readonly boolean[], directions: readonly number[] = DIRECTIONS) {
+  if (canvas.width !== CELL * directions.length || canvas.height !== CELL * emptyRows.length) {
     throw new Error(`${label} has unexpected page dimensions`);
   }
   const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
   if (!pixels) throw new Error('Could not inspect the exported PNG');
   for (const [row, mayBeEmpty] of emptyRows.entries()) {
-    for (const direction of DIRECTIONS) {
+    for (const [column, direction] of directions.entries()) {
       let minX = CELL, minY = CELL, maxX = -1, maxY = -1;
       for (let y = 0; y < CELL; y++) {
-        const start = ((y + row * CELL) * canvas.width + direction * CELL) * 4 + 3;
+        const start = ((y + row * CELL) * canvas.width + column * CELL) * 4 + 3;
         for (let x = 0; x < CELL; x++) {
           if (!pixels[start + x * 4]) continue;
           minX = Math.min(minX, x); minY = Math.min(minY, y);

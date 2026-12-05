@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAppearance, type MukaebAppearance } from '../character/appearance';
 import type { DbConnection } from '../module_bindings';
+import type { StoryCertificateInput, StoryCheckpoint, StorySlotId } from '../story/model';
 import { guestTokenKey, readGuestToken, saveGuestToken } from './guestToken';
+import { liveSealPreview } from '../story/runtime';
+import { emptySealPreview, readSpacetimeSealPreview } from './spacetimeSealPreview';
+import { readSpacetimeStorySlots } from './spacetimeStorySlots';
 import { isStoryStage, type StoryMilestone } from './storyProgress';
 import type { Profile, ProfileState } from './types';
 
 const storageWarning = 'Browser storage is unavailable. Your guest profile is available until you reload this page.';
 const connectionError = 'Could not connect to SpacetimeDB. Start the local database and retry.';
-const initialState: ProfileState = { appearance: null, story: null, ready: false, error: null, storageWarning: null };
+const initialState: ProfileState & Pick<Profile, 'storySlots' | 'certificatePolicy'> & { previewState: typeof emptySealPreview } = {
+  appearance: null, story: null, ready: false, error: null, storageWarning: null, storySlots: [], certificatePolicy: null,
+  previewState: emptySealPreview,
+};
 
 function readStoryProfile(connection: DbConnection): Pick<ProfileState, 'appearance' | 'story'> {
   const row = connection.db.myStory.iter().next().value;
@@ -40,6 +47,17 @@ export function useSpacetimeProfile(): Profile {
       clearTimeout(timeout);
       usableConnection.current = null;
       connection?.disconnect();
+    }
+
+    function sync(conn: DbConnection) {
+      if (stopped || usableConnection.current !== conn) return;
+      try {
+        const previewState = liveSealPreview ? readSpacetimeSealPreview(conn) : emptySealPreview;
+        const saved = { ...readStoryProfile(conn), ...readSpacetimeStorySlots(conn), previewState };
+        setState((current) => ({ ...current, ...saved, ready: true, error: null }));
+      } catch {
+        fail('Could not read your saved Mukaeb profile from SpacetimeDB.');
+      }
     }
 
     setState((current) => ({ ...current, ready: false, error: null }));
@@ -84,28 +102,34 @@ export function useSpacetimeProfile(): Profile {
           if (stopped) return;
           rememberToken(newToken);
 
-          function sync() {
-            if (stopped || usableConnection.current !== conn) return;
-            try {
-              const saved = readStoryProfile(conn);
-              setState((current) => ({ ...current, ...saved, ready: true, error: null }));
-            } catch {
-              fail('Could not read your saved Mukaeb appearance from SpacetimeDB.');
-            }
+          const refresh = () => sync(conn);
+          conn.db.myStory.onInsert(refresh);
+          conn.db.myStory.onUpdate(refresh);
+          conn.db.myStory.onDelete(refresh);
+          conn.db.myStorySlots.onInsert(refresh);
+          conn.db.myStorySlots.onUpdate(refresh);
+          conn.db.myStorySlots.onDelete(refresh);
+          conn.db.storyCertificatePolicy.onInsert(refresh);
+          conn.db.storyCertificatePolicy.onUpdate(refresh);
+          conn.db.storyCertificatePolicy.onDelete(refresh);
+          if (liveSealPreview) {
+            conn.db.mySealPreviewCharacters.onInsert(refresh);
+            conn.db.mySealPreviewCharacters.onUpdate(refresh);
+            conn.db.mySealPreviewCharacters.onDelete(refresh);
+            conn.db.sealPreviewEnabled.onInsert(refresh);
+            conn.db.sealPreviewEnabled.onUpdate(refresh);
+            conn.db.sealPreviewEnabled.onDelete(refresh);
           }
-
-          conn.db.myStory.onInsert(sync);
-          conn.db.myStory.onUpdate(sync);
-          conn.db.myStory.onDelete(sync);
           conn.subscriptionBuilder()
             .onApplied(() => {
               if (stopped) return;
               clearTimeout(timeout);
               usableConnection.current = conn;
-              sync();
+              sync(conn);
             })
             .onError(() => fail('Could not load your Mukaeb profile from SpacetimeDB. Retry the connection.'))
-            .subscribe(tables.myStory);
+            .subscribe([tables.myStory, tables.myStorySlots, tables.storyCertificatePolicy,
+              ...(liveSealPreview ? [tables.mySealPreviewCharacters, tables.sealPreviewEnabled] : [])]);
         })
         .onAutomaticReconnect((_conn, _identity, newToken) => {
           if (!stopped) rememberToken(newToken);
@@ -151,5 +175,36 @@ export function useSpacetimeProfile(): Profile {
     setAttempt((current) => current + 1);
   }
 
-  return { ...state, mode: 'spacetime', save, advanceStory, retry };
+  const storyConnection = useCallback(() => {
+    if (!usableConnection.current) throw new Error('Reconnect to SpacetimeDB to save your story.');
+    return usableConnection.current;
+  }, []);
+
+  const prepareSlots = useCallback(async () => {
+    await storyConnection().reducers.prepareStorySlots({});
+  }, [storyConnection]);
+
+  async function saveSlot(slot: StorySlotId, appearance: MukaebAppearance) {
+    await storyConnection().reducers.saveStoryAppearance({ slot, appearanceJson: JSON.stringify(appearance) });
+  }
+
+  async function advanceSlot(slot: StorySlotId, target: StoryCheckpoint) {
+    await storyConnection().reducers.advanceStorySlot({ slot, targetStage: target });
+  }
+
+  async function signCertificate(slot: StorySlotId, input: StoryCertificateInput) {
+    await storyConnection().reducers.signStoryCertificate({ slot, ...input });
+  }
+
+  const { previewState, ...profile } = state;
+  const sealPreview: Profile['sealPreview'] = liveSealPreview ? {
+    ...previewState,
+    async create(requestId, appearance, input) {
+      await storyConnection().reducers.createSealPreviewCharacter({ requestId, appearanceJson: JSON.stringify(appearance), ...input });
+    },
+    async rename(id, requestId, { label, termsVersion, termsDigest }) {
+      await storyConnection().reducers.renameSealPreviewCharacter({ id, requestId, label, termsVersion, termsDigest });
+    },
+  } : undefined;
+  return { ...profile, mode: 'spacetime', save, advanceStory, retry, prepareSlots, saveSlot, advanceSlot, signCertificate, sealPreview };
 }

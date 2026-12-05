@@ -1,4 +1,5 @@
 import { advanceFoot, blocked, distance } from '../collision';
+import { BASIN_SWORD, FRONTIER_ATTACKS } from '../attackTiming';
 import { ATTACK_CONTACT_TICK, MAX_HEALTH } from '../combat';
 import { POINTS, ROADS } from '../layout';
 import { ROAM_STEP } from '../movement';
@@ -99,13 +100,12 @@ function moveEnemy(world: RoamSnapshot, enemy: FrontierEnemy, pocket: Pocket, ta
 
 function noticeAttack(world: RoamSnapshot, enemy: FrontierEnemy, pocket: Pocket, threatened: boolean) {
   const { player, tick } = world;
-  const reach = enemy.species === 'silt-hound' ? 2.55 : 2.0;
+  const { reach, contactTick, forwardDot } = FRONTIER_ATTACKS[enemy.species];
   const near = distance(enemy, player);
   const facing = Math.cos(yawTo(enemy, player) - enemy.yaw);
   const canReach = threatened && near < reach && Math.abs(player.y - enemy.y) < attackHeight && canSee(world, enemy, player);
-  const windup = enemy.species === 'silt-hound' ? 28 : 39;
-  if (tick - enemy.modeTick < windup) return { enemy, hit: false };
-  const lunging = canReach && facing > .4;
+  if (tick - enemy.modeTick < contactTick) return { enemy, hit: false };
+  const lunging = canReach && facing > forwardDot;
   const ending = lunging ? moveEnemy(world, enemy, pocket, player, 9.6) : enemy;
   return { enemy: { ...ending, mode: 'recover' as const, modeTick: tick }, hit: lunging };
 }
@@ -135,8 +135,8 @@ function swordContact(world: RoamSnapshot) {
   if (player.swingTick === null || tick - player.swingTick !== ATTACK_CONTACT_TICK) return world;
   let next = world;
   for (const enemy of world.frontier.enemies) {
-    if (distance(enemy, player) > 2.13 || Math.abs(enemy.y - player.y) > 1.15
-      || Math.cos(yawTo(player, enemy) - player.yaw) < .46 || !canSee(world, player, enemy)) continue;
+    if (distance(enemy, player) > BASIN_SWORD.reach || Math.abs(enemy.y - player.y) > 1.15
+      || Math.cos(yawTo(player, enemy) - player.yaw) < BASIN_SWORD.forwardDot || !canSee(world, player, enemy)) continue;
     next = hurtFrontier(next, enemy.id, 1);
   }
   return next;

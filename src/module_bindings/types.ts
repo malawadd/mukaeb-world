@@ -13,8 +13,14 @@ import {
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
 
+export const MySealPreviewCharacters = __t.object("MySealPreviewCharacters", {});
+export type MySealPreviewCharacters = __Infer<typeof MySealPreviewCharacters>;
+
 export const MyStory = __t.object("MyStory", {});
 export type MyStory = __Infer<typeof MyStory>;
+
+export const MyStorySlots = __t.object("MyStorySlots", {});
+export type MyStorySlots = __Infer<typeof MyStorySlots>;
 
 export const PlayerOrigins = __t.object("PlayerOrigins", {
   identity: __t.identity(),
@@ -28,9 +34,130 @@ export const PlayerProfiles = __t.object("PlayerProfiles", {
 });
 export type PlayerProfiles = __Infer<typeof PlayerProfiles>;
 
+export const SealPreviewCapability = __t.object("SealPreviewCapability", {
+  enabled: __t.bool(),
+});
+export type SealPreviewCapability = __Infer<typeof SealPreviewCapability>;
+
+export const SealPreviewCharacterRecord = __t.object("SealPreviewCharacterRecord", {
+  id: __t.string(),
+  appearanceJson: __t.string(),
+  get certificate() {
+    return StoryCertificateRecord;
+  },
+});
+export type SealPreviewCharacterRecord = __Infer<typeof SealPreviewCharacterRecord>;
+
+export const SealPreviewCharacters = __t.object("SealPreviewCharacters", {
+  key: __t.string(),
+  owner: __t.identity(),
+  id: __t.string(),
+  appearanceJson: __t.string(),
+  operationId: __t.string(),
+});
+export type SealPreviewCharacters = __Infer<typeof SealPreviewCharacters>;
+
+export const SealPreviewEnabled = __t.object("SealPreviewEnabled", {});
+export type SealPreviewEnabled = __Infer<typeof SealPreviewEnabled>;
+
+export const StoryCertificatePolicy = __t.object("StoryCertificatePolicy", {});
+export type StoryCertificatePolicy = __Infer<typeof StoryCertificatePolicy>;
+
+export const StoryCertificateRecord = __t.object("StoryCertificateRecord", {
+  displayName: __t.string(),
+  label: __t.string(),
+  fullName: __t.string(),
+  sealId: __t.string(),
+  status: __t.string(),
+  network: __t.string(),
+  parent: __t.string(),
+  txHash: __t.option(__t.string()),
+  error: __t.option(__t.string()),
+  signedAt: __t.string(),
+  documentVersion: __t.string(),
+  documentDigest: __t.string(),
+  termsVersion: __t.string(),
+  termsDigest: __t.string(),
+});
+export type StoryCertificateRecord = __Infer<typeof StoryCertificateRecord>;
+
+export const StoryCertificateTermsRecord = __t.object("StoryCertificateTermsRecord", {
+  network: __t.string(),
+  parent: __t.string(),
+  termsVersion: __t.string(),
+  termsDigest: __t.string(),
+  termsText: __t.string(),
+});
+export type StoryCertificateTermsRecord = __Infer<typeof StoryCertificateTermsRecord>;
+
+export const StoryIdentityJob = __t.object("StoryIdentityJob", {
+  operationId: __t.string(),
+  fullName: __t.string(),
+  parent: __t.string(),
+  network: __t.string(),
+  publicSeal: __t.string(),
+  status: __t.string(),
+  txHash: __t.option(__t.string()),
+});
+export type StoryIdentityJob = __Infer<typeof StoryIdentityJob>;
+
+export const StoryIdentityJobs = __t.object("StoryIdentityJobs", {});
+export type StoryIdentityJobs = __Infer<typeof StoryIdentityJobs>;
+
+export const StoryIdentityOutbox = __t.object("StoryIdentityOutbox", {
+  operationId: __t.string(),
+  slotKey: __t.string(),
+  nameKey: __t.string(),
+  displayName: __t.string(),
+  label: __t.string(),
+  fullName: __t.string(),
+  sealId: __t.string(),
+  publicSeal: __t.string(),
+  network: __t.string(),
+  parent: __t.string(),
+  termsVersion: __t.string(),
+  termsDigest: __t.string(),
+  documentVersion: __t.string(),
+  documentDigest: __t.string(),
+  signedAt: __t.string(),
+  status: __t.string(),
+  txHash: __t.option(__t.string()),
+  error: __t.option(__t.string()),
+});
+export type StoryIdentityOutbox = __Infer<typeof StoryIdentityOutbox>;
+
 export const StoryProfile = __t.object("StoryProfile", {
   appearanceJson: __t.string(),
   stage: __t.string(),
 });
 export type StoryProfile = __Infer<typeof StoryProfile>;
+
+export const StorySaveSlot = __t.object("StorySaveSlot", {
+  slot: __t.u8(),
+  saveId: __t.string(),
+  stage: __t.string(),
+  appearanceJson: __t.string(),
+  get certificate() {
+    return __t.option(StoryCertificateRecord);
+  },
+});
+export type StorySaveSlot = __Infer<typeof StorySaveSlot>;
+
+export const StorySlots = __t.object("StorySlots", {
+  key: __t.string(),
+  slot: __t.u8(),
+  saveId: __t.string(),
+  appearanceJson: __t.string(),
+  stage: __t.string(),
+  operationId: __t.option(__t.string()),
+});
+export type StorySlots = __Infer<typeof StorySlots>;
+
+export const VerifiedStorySeals = __t.object("VerifiedStorySeals", {
+  nameKey: __t.string(),
+  fullName: __t.string(),
+  network: __t.string(),
+  publicSeal: __t.string(),
+});
+export type VerifiedStorySeals = __Infer<typeof VerifiedStorySeals>;
 

@@ -1,4 +1,5 @@
 import { advanceFoot, distance } from './collision';
+import { CISTERN_SWORD, WARDEN_ATTACK } from './attackTiming';
 import { POINTS } from './layout';
 import { ROAM_STEP } from './movement';
 import type { BreakableKind, BreakableState, MonsterState, Point, Position, RoamSnapshot } from './types';
@@ -54,7 +55,7 @@ function breakableHit(world: RoamSnapshot, object: BreakableState) {
 }
 
 function monsterHit(world: RoamSnapshot, monster: MonsterState): MonsterState {
-  if (monster.health === 0 || !attackArc(world.player, monster, 2.12, Math.PI * .36)) return monster;
+  if (monster.health === 0 || !attackArc(world.player, monster, CISTERN_SWORD.reach, CISTERN_SWORD.halfAngle)) return monster;
   return damageMonster(monster, 1, world.tick);
 }
 
@@ -82,10 +83,10 @@ function advanceMonster(world: RoamSnapshot, monster: MonsterState) {
   const proximity = distance(monster, player);
 
   if (monster.mode === 'windup') {
-    if (elapsed < 21) return { monster: idle, hit: false };
+    if (elapsed < WARDEN_ATTACK.contactTick) return { monster: idle, hit: false };
     return {
       monster: { ...idle, mode: 'recover' as const, modeTick: tick },
-      hit: visible && attackArc(monster, player, 1.92, Math.PI * .39),
+      hit: visible && attackArc(monster, player, WARDEN_ATTACK.reach, WARDEN_ATTACK.halfAngle),
     };
   }
   if (monster.mode === 'recover' && elapsed < 29) return { monster: idle, hit: false };

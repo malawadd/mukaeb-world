@@ -14,15 +14,20 @@ export function createAnimationBaker(appearance: MukaebAppearance, sharedRendere
   const animation = attachAnimationRig(rig);
   let destroyed = false;
 
+  function samplePage(clip: Clip, frames: readonly number[], directions: readonly number[]) {
+    if (destroyed) throw new Error('Animation baker has been disposed');
+    return renderer.page(rig.root, frames, directions, CAMERA_WORLD_HEIGHT, CAMERA_TARGET_Y, (frame) => {
+      const pose = sampleClip(clip, frame);
+      if (pose.hidden) return false;
+      animation.apply(pose);
+    });
+  }
+
   return {
+    samplePage,
     bakeActorPage(clip: Clip, firstSampleIndex: number, directions: readonly number[]) {
-      if (destroyed) throw new Error('Animation baker has been disposed');
       const frames = actorSampleFrames(clip).slice(firstSampleIndex, firstSampleIndex + PAGE_ROWS);
-      return renderer.page(rig.root, frames, directions, CAMERA_WORLD_HEIGHT, CAMERA_TARGET_Y, (frame) => {
-        const pose = sampleClip(clip, frame);
-        if (pose.hidden) return false;
-        animation.apply(pose);
-      });
+      return samplePage(clip, frames, directions);
     },
     destroy() {
       if (destroyed) return;

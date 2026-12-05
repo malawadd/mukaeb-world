@@ -5,13 +5,12 @@ import { hurtFrontier } from '../field/frontier';
 import type { FieldSpellTarget } from '../field/types';
 import { heightAt } from '../terrain';
 import type { Position, RoamSnapshot } from '../types';
-import { FROST_SLOW_TICKS, getSpell } from './catalog';
+import { FROST_SLOW_TICKS, getSpell, PROJECTILE_TRAVEL } from './catalog';
 import type { SpellId } from './types';
 
 type Contact = { at: Position; solid?: true; hostile?: string; field?: FieldSpellTarget };
 
 const sweepStep = .16;
-const orbRadius = 2.4;
 
 export function ahead(origin: Position, yaw: number, distance: number): Position {
   return { x: origin.x + Math.sin(yaw) * distance, y: origin.y, z: origin.z + Math.cos(yaw) * distance };
@@ -82,7 +81,7 @@ function aboveGround(world: RoamSnapshot, position: Position): Position {
 }
 
 function applyArea(world: RoamSnapshot, id: 'clay-orb' | 'fault-ring', at: Position) {
-  const radius = id === 'fault-ring' ? getSpell(id).range : orbRadius;
+  const radius = id === 'fault-ring' ? getSpell(id).range : PROJECTILE_TRAVEL[id].splashRadius;
   const center = aboveGround(world, at);
   let next = world;
   for (const target of hostiles(world)) {
