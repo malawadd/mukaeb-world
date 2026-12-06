@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isAppearance, parseAppearance, type MukaebAppearance } from '../character/appearance';
 import {
-  advanceSlotCheckpoint, checkpointAfterCertificate, createFixtureStoryCertificate, fixtureStoryCertificatePolicy, isStoryCheckpoint, isStorySlotId,
+  advanceSlotCheckpoint, checkpointAfterCertificate, checkpointRequiresCertificate, createFixtureStoryCertificate, fixtureStoryCertificatePolicy, isStoryCheckpoint, isStorySlotId,
   normalizeCertificateLabel, normalizeCertificateName,
   type StoryCertificateInput, type StoryCheckpoint, type StorySlot, type StorySlotId,
 } from '../story/model';
@@ -90,7 +90,7 @@ export function useBrowserStorySlots(legacy: Pick<ProfileState, 'appearance' | '
       const selected = slots.find((entry) => entry.slot === slot);
       if (!selected) throw new Error('This story slot is empty.');
       const stage = advanceSlotCheckpoint(selected.stage, target);
-      if (selected.stage === 'childhood' && stage === 'complete' && !selected.certificate) {
+      if (selected.stage !== stage && checkpointRequiresCertificate(stage) && !selected.certificate) {
         throw new Error('Sign the birth certificate before completing this chapter.');
       }
       return slots.map((entry) => entry.slot === slot ? { ...entry, stage } : entry);

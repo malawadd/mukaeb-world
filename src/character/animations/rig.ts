@@ -79,7 +79,8 @@ export function attachAnimationRig(rig: ReturnType<typeof createMukaeb>, options
       actor.visible = !pose.hidden;
       for (const { id, node, rest } of joints) applyJoint(node, rest, pose[id]);
       equipment?.(pose);
-      rig.setFaceReaction(`animation:${pose.face}`, reactions[pose.face]);
+      if (pose.faceReaction) rig.setFaceReaction(`face:${JSON.stringify(pose.faceReaction)}`, pose.faceReaction);
+      else rig.setFaceReaction(`animation:${pose.face}`, reactions[pose.face]);
     },
   };
 }

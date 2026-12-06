@@ -6,7 +6,8 @@ import {
 } from './actors';
 import { amber, entrance, gate, groundMarks, horizon, saltbeds, sand, teal, terrain } from './landscape';
 import { depth, diamond, groundOval, markerRect, paintCube, paintStone, project } from './projection';
-import { avatarRow, bakeSprites, spriteFloorAnchor, spriteUnitsPerPixel } from './spriteAtlas';
+import { avatarConversationRow, avatarRow, bakeSprites, guideConversationRow, keeperSpeechSeconds, spriteConversationPeriod,
+  spriteFloorAnchor, spriteUnitsPerPixel } from './spriteAtlas';
 import { createSurface } from './surface';
 import type { RendererCallbacks, SceneRenderer } from './types';
 
@@ -94,12 +95,18 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           landscape.scale.set(scale);
           landscape.position.set(width * .5 - look.x * scale, height * .57 - look.y * scale);
 
-          const row = avatarRow(poseMode(state), time, frame.reducedMotion, actionReach(state));
+          const row = state.dialogue ? avatarConversationRow(frame.conversation ?? 0, frame.reducedMotion, state.cube === 'held')
+            : avatarRow(poseMode(state), time, frame.reducedMotion, actionReach(state));
           avatar.texture = sheets.avatar.texture(state.complete ? cameraYaw : player.yaw, row);
           avatar.position.copyFrom(project(player.x, 0, player.z));
           avatar.zIndex = state.complete ? depth(LEVEL.gate.x, LEVEL.gate.z) + .4 : depth(player.x, player.z);
           const wave = frame.reducedMotion ? 1 : 1 + Math.floor(time * 4) % 2;
-          guide.texture = sheets.guide.texture(guideYaw(state), state.dialogue || state.prompt === 'guide' ? wave : 0);
+          const seconds = frame.conversation ?? 0;
+          const speaking = seconds < keeperSpeechSeconds;
+          const guidePhase = speaking ? seconds * spriteConversationPeriod / keeperSpeechSeconds : seconds;
+          const guideRow = state.dialogue ? guideConversationRow(guidePhase, frame.reducedMotion, speaking)
+            : state.prompt === 'guide' ? wave : 0;
+          guide.texture = sheets.guide.texture(guideYaw(state), guideRow);
           guide.position.copyFrom(project(LEVEL.guide.x, .10, LEVEL.guide.z));
           guide.zIndex = depth(LEVEL.guide.x, LEVEL.guide.z);
 

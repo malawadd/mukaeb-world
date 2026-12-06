@@ -1,3 +1,5 @@
+import type { FaceReaction } from '../faceDrawing';
+
 export const FPS = 24;
 
 export const effectIds = [
@@ -13,7 +15,7 @@ export type Item = 'none' | 'cube' | 'bread' | 'bitten-bread' | 'bottle';
 export const jointChannels = ['body', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot', 'leftCoat', 'rightCoat'] as const;
 export type JointChannel = typeof jointChannels[number];
 
-type PoseState = { face: Face; sword: Equipment; shield: Equipment; item: Item; hidden: boolean; turn: number };
+type PoseState = { face: Face; sword: Equipment; shield: Equipment; item: Item; hidden: boolean; turn: number; faceReaction?: FaceReaction };
 export type Pose = Partial<Record<JointChannel, Joint> & PoseState>;
 export type ResolvedPose = Record<JointChannel, Joint> & PoseState;
 export type Key = readonly [frame: number, pose: Pose];
@@ -76,6 +78,7 @@ export function sampleClip(clip: Clip, frame: number): ResolvedPose {
     leftFoot: channel('leftFoot'), rightFoot: channel('rightFoot'), leftCoat: channel('leftCoat'), rightCoat: channel('rightCoat'),
     face: start.face ?? 'neutral', sword: start.sword ?? 'none', shield: start.shield ?? 'none',
     item: start.item ?? 'none', hidden: start.hidden ?? false, turn: mix(start.turn ?? 0, end.turn ?? 0, weight),
+    ...(start.faceReaction ? { faceReaction: start.faceReaction } : {}),
   };
 }
 

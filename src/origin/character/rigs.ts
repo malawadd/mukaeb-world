@@ -9,7 +9,7 @@ import { createNativeObject, createNativeRig } from '../../playground/renderers/
 import { babyReveal, type Placement, type swaddleBlocking } from './blocking';
 
 type Parent = 'mother' | 'father';
-type Wardrobe = Parent | 'child';
+type Wardrobe = Parent | 'child' | 'adult';
 
 const familyLooks: Record<Parent, MukaebAppearance> = {
   mother: { ...defaultAppearance, paletteId: 'sage', skinToneId: 'warm-light', eyeStyleId: 'almond' },
@@ -21,7 +21,7 @@ function parentAppearance(parent: Parent, child: MukaebAppearance): MukaebAppear
   return { ...look, skinToneId: child.skinToneId === 'original' ? look.skinToneId : child.skinToneId };
 }
 
-function addClothing(core: Object3D, wardrobe: Wardrobe, appearance: MukaebAppearance) {
+function addClothing(core: Object3D, wardrobe: Exclude<Wardrobe, 'adult'>, appearance: MukaebAppearance) {
   if (wardrobe === 'mother') {
     const shawl = box(core, [1.74, .28, .12], [0, .10, .85], '#81585b');
     shawl.rotation.z = -.07;
@@ -45,14 +45,16 @@ function addClothing(core: Object3D, wardrobe: Wardrobe, appearance: MukaebAppea
   box(scarf, [.075, .032, .017], [-.06, -.052, .067], palette.cream);
 }
 
-export function makePerformer(wardrobe: Wardrobe, appearance: MukaebAppearance) {
+export function makePerformer(wardrobe: Wardrobe, appearance: MukaebAppearance, options: { equipment?: boolean } = {}) {
   let apply!: (pose: ResolvedPose) => void;
-  const look = wardrobe === 'child' ? appearance : parentAppearance(wardrobe, appearance);
+  const look = wardrobe === 'mother' || wardrobe === 'father' ? parentAppearance(wardrobe, appearance) : appearance;
   const native = createNativeRig(look, (rig) => {
-    const core = rig.root.getObjectByName('rigid-cube')?.parent;
-    if (!core) throw new Error('Missing the Mukaeb body for the origin costume.');
-    addClothing(core, wardrobe, look);
-    apply = attachAnimationRig(rig, { equipment: false }).apply;
+    if (wardrobe !== 'adult') {
+      const core = rig.root.getObjectByName('rigid-cube')?.parent;
+      if (!core) throw new Error('Missing the Mukaeb body for the origin costume.');
+      addClothing(core, wardrobe, look);
+    }
+    apply = attachAnimationRig(rig, { equipment: options.equipment ?? false }).apply;
   });
   native.root.label = `origin-${wardrobe}`;
   return {

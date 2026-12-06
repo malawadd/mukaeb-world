@@ -74,7 +74,7 @@ export type MonsterState = VehicleState & {
 
 export type PromptKind = 'talk' | 'close' | 'horse' | 'drive' | 'board' | 'dismount' | 'enter' | 'exit' | 'cargo-pickup' | 'cargo-drop' | 'field';
 export type Prompt = { kind: PromptKind; label: string; id?: string };
-export type Dialogue = { speaker: string; text: string; npcId?: string };
+export type Dialogue = { speaker: string; text: string; npcId?: string; startedTick?: number; inspectionPoint?: Position };
 
 export type RoamSnapshot = {
   tick: number;

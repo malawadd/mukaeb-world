@@ -55,6 +55,25 @@ async function chooseView(page: Page, name: '2.5D' | '3D Beta') {
 
 const close = (page: Page) => button(page, 'Close').click();
 
+test('keeps station advice open in both views', async ({ page }) => {
+  const line = 'Watch the wind before you cross the flats. Check the well for a marker.';
+  await page.route('**/api/integrations/operations', (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST') return route.continue();
+    const operation = request.postDataJSON();
+    return route.fulfill({ json: { ...operation, status: 'ready', message: line, data: { source: 'authored' }, receipts: [] } });
+  });
+  await enter(page);
+  await walk(page, 'z', -1.15);
+  await interact(page, 'Salt Tile Broker');
+  await button(page, 'Ask for advice').click();
+  await expect(page.getByText(line, { exact: true })).toBeVisible();
+  await chooseView(page, '3D Beta');
+  await expect(page.getByText(line, { exact: true })).toBeVisible();
+  await chooseView(page, '2.5D');
+  await expect(page.getByText(line, { exact: true })).toBeVisible();
+});
+
 for (const startView of ['2.5D', '3D Beta'] as const) {
   test(`walks to all five fixture NPCs starting in ${startView}`, async ({ page }) => {
     await enter(page);

@@ -14,10 +14,14 @@ export default defineConfig({
     launchOptions: hardware ? undefined : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
     trace: 'retain-on-failure',
   },
-  webServer: process.env.MUKAEB_TEST_ORIGIN ? undefined : {
+  webServer: process.env.MUKAEB_TEST_ORIGIN ? undefined : [{
     command: 'npm run dev -- --host 127.0.0.1 --port 5212 --strictPort --bypass-lock',
     env: { VITE_STORY_TEST_FIXTURES: '1' },
     url: origin,
     reuseExistingServer: true,
-  },
+  }, {
+    command: 'npm run dev -- --host 127.0.0.1 --port 5220 --strictPort --bypass-lock',
+    url: 'http://127.0.0.1:5220',
+    reuseExistingServer: true,
+  }],
 });

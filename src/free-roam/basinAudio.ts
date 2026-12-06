@@ -78,7 +78,7 @@ function makeAmbience() {
       const wind = worldWind(tick / 60);
       const daylight = snapshot.life.day.daylight;
       output.gain.setTargetAtTime(muted || comparing ? 0 : .52, context.currentTime, .18);
-      effects.update(snapshot, yaw, muted, comparing);
+      effects.update(snapshot, yaw, muted, comparing, snapshot.field.activeTrial?.id === 'echo-chimes');
       air.gain.gain.setTargetAtTime((interior ? .11 : player.y > 10 ? .29 : .22) * wind.strength, context.currentTime, .22);
       air.pan.pan.setTargetAtTime(interior ? 0 : Math.sin(wind.yaw - yaw) * .36, context.currentTime, .3);
       locate(spillway, interior ? { x: 0, z: -2 } : water, player, interior ? 47 : 42, .41, yaw);

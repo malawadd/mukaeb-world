@@ -37,6 +37,13 @@
 .endCard { width: min(33rem, 100%); }
 .endCard > button { align-self: flex-start; }
 
+.prologue { display: grid; isolation: isolate; }
+.prologueLayer { grid-area: 1 / 1; min-width: 0; }
+.cinemaCover { z-index: 1; opacity: 1; transition: opacity .24s ease; }
+.cinemaCover[data-fading="true"] { opacity: 0; pointer-events: none; }
+.prologueStill canvas { width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .cinemaCover { transition: none; } }
+
 .page :is(button, .button, .primary) {
   display: inline-flex;
   justify-content: center;

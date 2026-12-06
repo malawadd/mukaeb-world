@@ -3,6 +3,7 @@ import type { MukaebAppearance } from '../character/appearance';
 import { useControls, type Direction, type GameControls } from './controls';
 import { usePlaygroundScene } from './usePlaygroundScene';
 import styles from './playground.module.css';
+import { keeperDialogue } from './dialogue';
 
 const dpad: { direction: Direction; label: string; symbol: string }[] = [
   { direction: 'up', label: 'Move up', symbol: '▲' },
@@ -96,7 +97,7 @@ export function Playground({ appearance, onBack }: { appearance: MukaebAppearanc
             {hud.dialogue && (
               <div className={styles.dialogue} aria-live="polite">
                 <strong>Saltglass keeper</strong>
-                <p>The gate is waiting for its sun cube. Find it on the eastern pedestal and bring it to the socket beside the gate.</p>
+                <p>{keeperDialogue}</p>
               </div>
             )}
             {hud.complete && (

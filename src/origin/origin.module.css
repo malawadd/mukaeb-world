@@ -70,6 +70,7 @@
   box-shadow: 0 .5rem 2rem #09171664;
 }
 .storyCard, .errorCard { top: 50%; left: 50%; translate: -50% -50%; width: min(28rem, calc(100% - 2 * var(--edge))); padding: clamp(.9rem, 3.4vw, 1.45rem); }
+.yardDialogue { top: auto; bottom: calc(var(--edge) + 3rem); left: var(--edge); translate: none; }
 .errorCard { z-index: 3; }
 .storyCard h2 { margin: 0 0 .5rem; font: 560 clamp(1.28rem, 3vw, 2.05rem)/1.16 var(--display); }
 .storyCard p, .errorCard p { margin: 0 0 .85rem; line-height: 1.5; }

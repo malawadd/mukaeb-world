@@ -1,12 +1,10 @@
 import { advanceFoot, distance } from './collision';
-import { CISTERN_SWORD, WARDEN_ATTACK } from './attackTiming';
+import { ATTACK_CONTACT_TICK, CISTERN_SWORD, MAX_HEALTH, WARDEN_ATTACK } from './attackTiming';
 import { POINTS } from './layout';
 import { ROAM_STEP } from './movement';
 import type { BreakableKind, BreakableState, MonsterState, Point, Position, RoamSnapshot } from './types';
 
-export const ATTACK_TICKS = 25;
-export const ATTACK_CONTACT_TICK = 11;
-export const MAX_HEALTH = 4;
+export { ATTACK_TICKS, ATTACK_CONTACT_TICK, MAX_HEALTH } from './attackTiming';
 
 const patrols: Record<string, Point[]> = {
   'amber-warden': [{ x: 2, z: 7.5 }, { x: -4, z: 7 }, { x: -2, z: 12 }, { x: 5, z: 11 }],

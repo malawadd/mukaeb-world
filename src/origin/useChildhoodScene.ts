@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
+import { createConversationClock } from '../playground/conversationClock';
 import type { GameControls } from '../playground/controls';
 import { WORLD_STEP } from '../playground/world';
+import type { ChildhoodSpeaker } from './childhoodDialogue';
 import { createChildhood, readLantern, stepChildhood } from './childhoodWorld';
 
 type Status = 'loading' | 'ready' | 'unavailable';
@@ -13,6 +15,7 @@ export function useChildhoodScene(appearance: MukaebAppearance, completed: boole
   const [look] = useState(appearance);
   const [snapshot, setSnapshot] = useState(() => createChildhood(completed));
   const state = useRef(snapshot);
+  const conversationClock = useRef(createConversationClock<ChildhoodSpeaker>());
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<Status>(completed ? 'ready' : 'loading');
   const [needStage] = useState(!completed);
@@ -46,7 +49,8 @@ export function useChildhoodScene(appearance: MukaebAppearance, completed: boole
       if (!active || failed || !renderer) return;
       if (document.hidden) previous = undefined;
       else {
-        accumulator += Math.min(.1, (now - (previous ?? now)) / 1000);
+        const delta = (now - (previous ?? now)) / 1000;
+        accumulator += Math.min(.1, delta);
         previous = now;
         while (accumulator >= WORLD_STEP) {
           const input = controls.current?.read();
@@ -55,7 +59,14 @@ export function useChildhoodScene(appearance: MukaebAppearance, completed: boole
           accumulator -= WORLD_STEP;
         }
         const current = state.current;
-        renderer.draw({ ...current.player, elapsed, holding: current.lantern === 'held' }, readLantern(current), current.lantern === 'placed', motion.matches);
+        const speaker: ChildhoodSpeaker | null = current.dialogue ? 'mom' : current.lantern === 'placed' ? 'dad' : null;
+        const seconds = conversationClock.current.update(speaker, Math.min(.25, delta));
+        const conversation = speaker && seconds !== null ? { speaker, seconds } : undefined;
+        slot.dataset.conversationSpeaker = speaker ?? '';
+        if (seconds === null) delete slot.dataset.conversationMs;
+        else slot.dataset.conversationMs = String(Math.round(seconds * 1000));
+        renderer.draw({ ...current.player, elapsed, conversation, holding: current.lantern === 'held' },
+          readLantern(current), current.lantern === 'placed', motion.matches);
         if (failed) return;
         if (!ready) { ready = true; clearTimeout(startup); setStatus('ready'); }
         if (now - visibleAt > 45 || current.lantern === 'placed') { visibleAt = now; setSnapshot(current); }

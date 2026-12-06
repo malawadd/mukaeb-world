@@ -18,15 +18,16 @@ type OriginStory = {
 type Props = {
   appearance: MukaebAppearance; preview: boolean; replay: boolean;
   onFinish: () => Promise<void>; onBack: () => void; onRetryConnection?: () => void;
+  onFinalFrame?: (canvas: HTMLCanvasElement) => void;
   story?: OriginStory;
 };
 
-export function Origin({ appearance, preview, replay, onFinish, onBack, onRetryConnection, story }: Props) {
+export function Origin({ appearance, preview, replay, onFinish, onBack, onRetryConnection, onFinalFrame, story }: Props) {
   const checkpoint = story?.checkpoint;
   const [keepCertificate, setKeepCertificate] = useState(false);
   const signedPaper = keepCertificate && checkpoint === 'years-later' && !!story?.certificate;
   const signing = checkpoint === 'birth-certificate' || signedPaper;
-  const playback = useOriginPlayback(appearance, preview, signing ? 'birth-certificate' : checkpoint);
+  const playback = useOriginPlayback(appearance, preview, signing ? 'birth-certificate' : checkpoint, onFinalFrame);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);

@@ -1,9 +1,12 @@
+import { sampleConversation } from '../../character/animations/conversation';
+import type { ResolvedPose } from '../../character/animations/model';
 import type { RoamFrame } from '../sceneTypes';
 import { cargoPosition, cisternServiceSupply } from '../sim/life';
 import { onGround, SUPPLY_POINTS } from '../sim/lifeLayout';
 import type { CargoOwner, LiveNpc } from '../sim/lifeTypes';
-import type { Position, RoamSnapshot } from '../sim/types';
+import type { Dialogue, Position, RoamSnapshot } from '../sim/types';
 import { box, palette, placeBoxes, shade, type CubeArt } from './cubeArt';
+import { roamLineSeconds } from './conversation';
 import type { PropGroup } from './layoutArt';
 
 const { amber, flame, ink, ivory, jade, rust, teal, timber } = palette;
@@ -13,35 +16,51 @@ type ViewWindow = (x: number, z: number, radius?: number, y?: number) => boolean
 
 type Gesture = {
   stride: number; wave: number; seated?: boolean; carrying?: boolean; working?: boolean; lantern?: boolean;
+  speech?: ResolvedPose;
 };
 
 export function paintCitizen(parts: CubeArt[], position: Position & { yaw: number }, color: number, face: number, gesture: Gesture, small = false) {
   const h = small ? 1.33 : 1.92;
-  const { stride, wave, seated, carrying, working, lantern } = gesture;
+  const { stride, wave, seated, carrying, working, lantern, speech } = gesture;
   const seat = seated ? -.26 : 0;
-  const bounce = Math.abs(stride) * .055;
+  const shiftX = (speech?.body.position[0] ?? 0) * .56;
+  const shiftZ = ((speech?.body.position[2] ?? 0) + (speech?.body.rotation[0] ?? 0) * .23) * .56;
+  const bounce = Math.abs(stride) * .055 + (speech?.body.position[1] ?? 0) * .66;
   const head = h * .49 + bounce + seat;
   const local = [
     box(0, .19 * h + seat, .01, h * .36, h * .36, h * .32, shade(color, .77)),
-    box(0, head, 0, h * .68, h * .61, h * .59, color),
-    box(0, head + h * .12, h * .300, h * .49, h * .31, .072, face),
-    box(0, head + h * .58, -.018, h * .73, .11, h * .64, shade(ivory, .86)),
+    box(shiftX, head, shiftZ, h * .68, h * .61, h * .59, color),
+    box(shiftX, head + h * .12, h * .300 + shiftZ, h * .49, h * .31, .072, face),
+    box(shiftX, head + h * .58, -.018 + shiftZ, h * .73, .11, h * .64, shade(ivory, .86)),
   ];
   if (!small) {
-    local.push(box(0, head + h * .522, .02, h * .70, .08, h * .61, shade(color, .68)));
+    local.push(box(shiftX, head + h * .522, .02 + shiftZ, h * .70, .08, h * .61, shade(color, .68)));
     local.push(box(0, .39 * h + seat, h * .161, h * .40, .095, .09, amber));
     local.push(box(-.18 * h, .222 * h + seat, h * .14, h * .095, .18, .14, shade(color, .52)));
   }
+  const reaction = speech?.faceReaction;
+  if (speech) {
+    const mouth = reaction?.mouth ?? 0;
+    local.push(box(shiftX, head + h * .212, h * .345 + shiftZ, (.082 + mouth * .033) * h,
+      .018 + mouth * .082, .030, ink));
+  }
   for (const side of [-1, 1]) {
     const foot = seated ? .47 : stride * side * .20;
-    const handX = carrying || seated ? side * .23 * h : side * .42 * h;
-    const handY = (carrying ? .51 : .46) * h + seat + (side > 0 ? wave : 0);
-    const handZ = carrying ? .65 : seated ? .64 : .12 + stride * side * .15 + (working ? .22 : 0);
+    const hand = side < 0 ? speech?.leftHand.position : speech?.rightHand.position;
+    const handX = (carrying || seated ? side * .23 * h : side * .42 * h) + (hand?.[0] ?? 0) * .42;
+    const handY = (carrying ? .51 : .46) * h + seat + (side > 0 ? wave : 0) + (hand?.[1] ?? 0) * .68;
+    const handZ = (carrying ? .65 : seated ? .64 : .12 + stride * side * .15 + (working ? .22 : 0)) + (hand?.[2] ?? 0) * .67;
     local.push(box(side * .11 * h, .052 + Math.max(0, stride * side) * .15, foot, h * .14, .18, h * .18, ink));
     local.push(box(handX, handY, handZ, h * .13, h * .12, h * .13, face));
     if (!small) {
       local.push(box(handX, handY - .052, handZ - .05, h * .13, .084, h * .14, shade(color, .65)));
-      local.push(box(side * .11 * h, head + h * .298, h * .345, .10, .12, .036, ink));
+    }
+    if (speech || !small) {
+      const eye = .12 * (1 - .79 * (reaction?.blink ?? 0)) * (small ? .8 : 1);
+      const eyeX = side * .11 * h + shiftX;
+      local.push(box(eyeX, head + h * .328 - eye * .5, h * .345 + shiftZ, .10, eye, .036, ink));
+      if (speech) local.push(box(eyeX, head + h * .382 + (reaction?.brow ?? 0) * .032,
+        h * .345 + shiftZ, .124, .025, .034, shade(face, .53)));
     }
   }
   if (lantern) {
@@ -51,12 +70,20 @@ export function paintCitizen(parts: CubeArt[], position: Position & { yaw: numbe
   placeBoxes(parts, position, local);
 }
 
-function npcGesture(npc: LiveNpc, frame: RoamFrame, index: number): Gesture {
+function npcGesture(npc: LiveNpc, frame: RoamFrame, index: number, dialogue?: Dialogue): Gesture {
+  if (dialogue) {
+    const style = npc.role === 'driver' ? 'bright' : npc.role === 'keeper' ? 'steady' : 'warm';
+    const speech = sampleConversation({
+      seconds: frame.elapsed, lineSeconds: roamLineSeconds(dialogue, frame.elapsed), text: dialogue.text,
+      role: 'speak', style, intent: 'explain', seed: index, reducedMotion: frame.reducedMotion,
+    });
+    return { stride: 0, wave: 0, speech };
+  }
   const pulse = frame.reducedMotion ? 0 : Math.sin(frame.elapsed * 5 + index);
   const stride = frame.reducedMotion ? 0 : Math.sin(frame.elapsed * 6.9 + index * 1.7) * Math.min(1, npc.speed * .55);
   const working = npc.activity === 'tend' || npc.activity === 'load' || npc.activity === 'well' || npc.activity === 'market';
   return {
-    stride, wave: npc.activity === 'talk' ? .57 + pulse * .12 : working ? .13 + pulse * .14 : npc.activity === 'lantern' ? .25 : 0,
+    stride, wave: working ? .13 + pulse * .14 : npc.activity === 'lantern' ? .25 : 0,
     seated: npc.activity === 'drive', carrying: npc.activity === 'carry', working, lantern: npc.activity === 'lantern',
   };
 }
@@ -96,7 +123,10 @@ export function collectLivingArt(world: RoamSnapshot, frame: RoamFrame, within: 
   for (const [index, npc] of world.life.npcs.entries()) {
     if (npc.zone !== world.zone || !within(npc.x, npc.z, 2.3, npc.y)) continue;
     const pieces: CubeArt[] = [];
-    paintCitizen(pieces, npc, colors[index % colors.length], faces[index % faces.length], npcGesture(npc, frame, index), npc.role === 'resident');
+    const dialogue = world.dialogue?.npcId === npc.id ? world.dialogue : undefined;
+    const yaw = dialogue ? Math.atan2(world.player.x - npc.x, world.player.z - npc.z) : npc.yaw;
+    paintCitizen(pieces, dialogue ? { ...npc, yaw } : npc, colors[index % colors.length], faces[index % faces.length],
+      npcGesture(npc, frame, index, dialogue), npc.role === 'resident');
     if (world.prompt?.id === npc.id && npc.activity !== 'talk') pieces.push(...marker(npc, 2.35));
     groups.push({ id: npc.id, x: npc.x, y: npc.y, z: npc.z, boxes: pieces });
     actors++;

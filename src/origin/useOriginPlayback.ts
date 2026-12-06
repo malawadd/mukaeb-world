@@ -7,7 +7,8 @@ import { makeOriginAudio } from './sound/originAudio';
 type OriginStatus = 'loading' | 'ready' | 'unavailable';
 export type OriginCheckpoint = 'opening' | 'birth-certificate' | 'years-later';
 
-export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean, checkpoint?: OriginCheckpoint) {
+export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean, checkpoint?: OriginCheckpoint,
+  onFinalFrame?: (canvas: HTMLCanvasElement) => void) {
   const host = useRef<HTMLDivElement>(null);
   const [look] = useState(appearance);
   const [query] = useState(() => new URLSearchParams(window.location.search));
@@ -21,6 +22,8 @@ export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean
   const [seconds, setSeconds] = useState(clock.seconds);
   const audio = useRef<ReturnType<typeof makeOriginAudio> | null>(null);
   const audioMounted = useRef(false);
+  const captureFinal = useRef(onFinalFrame);
+  captureFinal.current = onFinalFrame;
   const preferences = useRef({ paused, muted, checkpoint });
   preferences.current = { paused, muted, checkpoint };
 
@@ -52,6 +55,7 @@ export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean
     let startup: number | undefined;
     let shown = -1;
     let previousSound = false;
+    let captured = false;
 
     function unavailable() {
       if (!active || failed) return;
@@ -78,6 +82,11 @@ export function useOriginPlayback(appearance: MukaebAppearance, preview: boolean
       const time = clock.tick(now, playing, end);
       if (!document.hidden) stage.draw(time, motion.matches);
       if (failed) return;
+      if (!captured && !document.hidden && time >= originDuration && captureFinal.current) {
+        captured = true;
+        const canvas = slot.querySelector('canvas');
+        if (canvas) captureFinal.current(canvas);
+      }
       if (!ready && !document.hidden) {
         ready = true;
         clearTimeout(startup);

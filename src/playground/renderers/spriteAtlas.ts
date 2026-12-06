@@ -1,9 +1,12 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import { AmbientLight, DirectionalLight, OrthographicCamera, Scene, WebGLRenderer } from 'three';
+import { conversationSpeechDuration } from '../../character/animations/conversation';
 import { appearanceKey, type MukaebAppearance } from '../../character/appearance';
 import { createMukaeb } from '../../character/rig/character';
 import { disposeTree } from '../../character/rig/geometry';
-import { cameraYaw, guideAppearance, overheadElevation, positionRig, type PoseMode, type Rig } from './actors';
+import { keeperDialogue } from '../dialogue';
+import { cameraYaw, guideAppearance, overheadElevation, positionConversationRig, positionRig, prepareConversationRig,
+  type PoseMode, type Rig, type RigConversation } from './actors';
 
 const width = 152;
 const height = 160;
@@ -11,6 +14,12 @@ const worldHeight = 4.28;
 const targetY = 1.6;
 const directions = 8;
 const quarter = Math.PI / 20;
+export const spriteConversationPeriod = 4.8;
+export const keeperSpeechSeconds = conversationSpeechDuration(keeperDialogue);
+const listenSamples = 4;
+const carrySamples = 3;
+const speakSamples = 16;
+const quietSamples = 3;
 const poses = [
   { mode: 'idle', time: 0 }, { mode: 'idle', time: 4.475 },
   ...[0, 1, 2, 3].map((i) => ({ mode: 'walk' as const, time: i * quarter })),
@@ -21,7 +30,20 @@ const poses = [
   { mode: 'wave', time: .25 }, { mode: 'wave', time: 1.05 },
   { mode: 'cheer', time: 0 }, { mode: 'cheer', time: .36 },
 ] satisfies { mode: PoseMode; time: number; reach?: number }[];
-const guidePoses = [poses[0], poses[14], poses[15]];
+type AtlasFrame = { mode: PoseMode; time: number; reach?: number } | RigConversation;
+
+function conversationRows(count: number, role: 'speak' | 'listen' | 'idle', holding = false): RigConversation[] {
+  return Array.from({ length: count }, (_, index) => {
+    let seconds = spriteConversationPeriod * index / count;
+    if (role === 'speak') seconds = keeperSpeechSeconds * index / count;
+    else if (index === count - 1) seconds = 3.46;
+    else if (role === 'listen' && index === 1) seconds = .91;
+    return { role, seconds, lineSeconds: seconds, holding, style: 'steady', intent: 'explain', text: keeperDialogue };
+  });
+}
+
+const avatarPoses = [...poses, ...conversationRows(listenSamples, 'listen'), ...conversationRows(carrySamples, 'listen', true)];
+const guidePoses = [poses[0], poses[14], poses[15], ...conversationRows(speakSamples, 'speak'), ...conversationRows(quietSamples, 'idle')];
 let lastBake: { key: string; avatar: HTMLCanvasElement; guide: HTMLCanvasElement } | undefined;
 
 export const spriteUnitsPerPixel = worldHeight / height;
@@ -32,7 +54,7 @@ function renderSheet(
   scene: Scene,
   camera: OrthographicCamera,
   rig: Rig,
-  frames: readonly { mode: PoseMode; time: number; reach?: number }[],
+  frames: readonly AtlasFrame[],
 ) {
   const canvas = document.createElement('canvas');
   canvas.width = width * directions;
@@ -41,10 +63,12 @@ function renderSheet(
   if (!context) throw new Error('Canvas 2D unavailable');
   renderer.setSize(canvas.width, canvas.height, false);
   renderer.setScissorTest(true);
+  prepareConversationRig(rig);
   scene.add(rig.root);
   try {
     for (const [row, frame] of frames.entries()) {
-      positionRig(rig, frame.mode, frame.time, false, frame.reach);
+      if ('mode' in frame) positionRig(rig, frame.mode, frame.time, false, frame.reach);
+      else positionConversationRig(rig, frame);
       for (let direction = 0; direction < directions; direction++) {
         rig.root.rotation.y = direction * Math.PI / 4;
         const x = direction * width, y = canvas.height - (row + 1) * height;
@@ -94,7 +118,7 @@ function renderAtlases(appearance: MukaebAppearance) {
   camera.lookAt(0, targetY, 0);
   try {
     return {
-      avatar: renderSheet(renderer, scene, camera, createMukaeb(appearance), poses),
+      avatar: renderSheet(renderer, scene, camera, createMukaeb(appearance), avatarPoses),
       guide: renderSheet(renderer, scene, camera, createMukaeb(guideAppearance), guidePoses),
     };
   } finally {
@@ -109,13 +133,26 @@ export function bakeSprites(appearance: MukaebAppearance) {
     lastBake = undefined;
     lastBake = { key, ...renderAtlases(appearance) };
   }
-  const avatar = createSheet(lastBake.avatar, poses.length);
+  const avatar = createSheet(lastBake.avatar, avatarPoses.length);
   try {
     return { avatar, guide: createSheet(lastBake.guide, guidePoses.length) };
   } catch (error) {
     avatar.destroy();
     throw error;
   }
+}
+
+function conversationRow(seconds: number, reduced: boolean, samples: number) {
+  return reduced ? 0 : Math.floor((seconds % spriteConversationPeriod) / spriteConversationPeriod * samples);
+}
+
+export function avatarConversationRow(seconds: number, reduced: boolean, holding = false) {
+  return poses.length + (holding ? listenSamples : 0) + conversationRow(seconds, reduced, holding ? carrySamples : listenSamples);
+}
+
+export function guideConversationRow(seconds: number, reduced: boolean, speaking = true) {
+  if (speaking) return 3 + conversationRow(seconds, reduced, speakSamples);
+  return reduced ? 0 : 3 + speakSamples + conversationRow(seconds, false, quietSamples);
 }
 
 export function avatarRow(mode: PoseMode, time: number, reduced: boolean, reach: number) {

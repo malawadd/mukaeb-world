@@ -5,7 +5,7 @@ import { CHARGE_TICKS, getSpell } from './catalog';
 
 const charge = getClip('cast-charge')!;
 
-export function spellPlayback(world: RoamSnapshot, reducedMotion: boolean) {
+export function spellPlayback(world: Pick<RoamSnapshot, 'tick' | 'magic'>, reducedMotion: boolean) {
   const { cast } = world.magic;
   if (!cast) return null;
   const spell = getSpell(cast.id);

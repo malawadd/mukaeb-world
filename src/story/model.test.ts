@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceSlotCheckpoint, certificateDetails, checkpointAfterCertificate, createFixtureStoryCertificate,
+import { advanceSlotCheckpoint, certificateDetails, checkpointAfterCertificate, checkpointRequiresCertificate, createFixtureStoryCertificate,
   fixtureStoryCertificatePolicy, isStoryCheckpoint, normalizeCertificateLabel, normalizeCertificateName, storyManifest } from './model';
 
 const { termsVersion, termsDigest } = fixtureStoryCertificatePolicy;
@@ -8,13 +8,28 @@ const signature = { displayName: ' سلمى  من الساحة ', label: ' Salma
 describe('the opening story contract', () => {
   it('uses stable stage IDs and leaves the certificate transition to signing', () => {
     expect(storyManifest.version).toBe(1);
-    expect(storyManifest.steps.map(({ id }) => id)).toEqual(['creation', 'opening', 'birth-certificate', 'years-later', 'prologue-ready']);
+    expect(storyManifest.steps.map(({ id }) => id)).toEqual([
+      'creation', 'opening', 'birth-certificate', 'years-later', 'prologue-ready', 'sword-trained', 'tutorial-complete',
+    ]);
     expect(isStoryCheckpoint('creation')).toBe(false);
     expect(advanceSlotCheckpoint('opening', 'birth-certificate')).toBe('birth-certificate');
     expect(() => advanceSlotCheckpoint('birth-certificate', 'years-later')).toThrow(/checkpoint/);
     expect(checkpointAfterCertificate('birth-certificate')).toBe('years-later');
     expect(checkpointAfterCertificate('childhood')).toBe('childhood');
     expect(advanceSlotCheckpoint('years-later', 'prologue-ready')).toBe('prologue-ready');
+  });
+
+  it('requires the sword lesson before magic and accepts repeated tutorial acknowledgments', () => {
+    expect(checkpointRequiresCertificate('prologue-ready')).toBe(true);
+    expect(checkpointRequiresCertificate('sword-trained')).toBe(true);
+    expect(checkpointRequiresCertificate('tutorial-complete')).toBe(true);
+    expect(() => advanceSlotCheckpoint('prologue-ready', 'tutorial-complete')).toThrow(/checkpoint/);
+    expect(() => advanceSlotCheckpoint('complete', 'sword-trained')).toThrow(/checkpoint/);
+    expect(advanceSlotCheckpoint('prologue-ready', 'sword-trained')).toBe('sword-trained');
+    expect(advanceSlotCheckpoint('sword-trained', 'sword-trained')).toBe('sword-trained');
+    expect(advanceSlotCheckpoint('sword-trained', 'tutorial-complete')).toBe('tutorial-complete');
+    expect(advanceSlotCheckpoint('tutorial-complete', 'sword-trained')).toBe('tutorial-complete');
+    expect(advanceSlotCheckpoint('tutorial-complete', 'tutorial-complete')).toBe('tutorial-complete');
   });
 
   it('separates the display name from the normalized ENS label', () => {

@@ -1,12 +1,16 @@
 # Story Mode
 
-**Play Game** opens three private slots. Pick an empty slot to create a Mukaeb and watch *A Light in the Court*. Sign the birth certificate to continue the family embrace and reach **Prologue Ready**. The playable prologue can attach at that checkpoint. If you already have a single character save, its appearance and last checkpoint are copied into Slot 1 the first time you enter Story Mode. A migrated character who has already seen the birth scene signs from the slot and returns to their saved checkpoint.
+**Play Game** opens three private slots. Pick an empty slot to create a Mukaeb and watch *A Light in the Court*. Sign the birth certificate to continue the family embrace. After the opening ends at the doorway, control returns to your grown Mukaeb at the family homestead. Speak with Dad for sword training, then find Mom for magic training. Each completed lesson saves to the selected slot. Returning during a lesson starts from the beginning of that lesson.
+
+If you already have a single character save, its appearance and last checkpoint are copied into Slot 1 the first time you enter Story Mode. A migrated character who has already seen the birth scene signs from the slot and returns to their saved checkpoint.
 
 The story manifest in `src/story/model.ts` defines stable steps and the allowed transitions. The cinematic writes the certificate checkpoint before it opens the form. Signing reserves the address, stores the versioned signature, and creates the publication job in the same save. Signing advances a new character to **Years Later**. ENS publication continues in the background and a conflict can be resolved from the affected slot.
 
 Story testing uses Sepolia. Set `VITE_PROFILE_MODE=spacetime` in Vite development and point `VITE_SPACETIME_HOST` and `VITE_SPACETIME_DATABASE` at the configured test database. Production builds always use SpacetimeDB. Signing requires a deployed certificate policy and a funded publisher. Deploy approved Terms for a public release. The browser adapter offers local appearance and story saves, with certificate fixtures enabled only during automation.
 
 For the module settings and issuer command, see [Sepolia deployment](../server/story/README.md#sepolia-deployment).
+
+On the development server at `http://127.0.0.1:5220`, open **Sword Tutorial** or **Magic Tutorial** from the title menu to try either lesson on its own. Both previews can open with the default Mukaeb and leave story slots untouched.
 
 **Seal Interaction Preview** is available in development. Choose **Create preview character** to customize and sign directly on Sepolia. Preview characters have their own persistent list with no story slot limit. Try the first seal at the Caravan Court Registry, then add a contact to test greetings and inspection. **Presented seal** lets you try another character's actual seal against the selected presenter. A successful match updates once the publisher verifies the ENS record.
 

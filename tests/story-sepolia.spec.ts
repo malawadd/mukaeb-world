@@ -32,9 +32,10 @@ test('a real Sepolia signing resumes the opening and publishes the seal', async 
   await expect(certificate.locator('[data-certificate-signed]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('sepolia-signed-certificate.png') });
   await expect(certificate).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Prologue Ready', exact: true })).toBeVisible({ timeout: 30_000 });
+  const tutorial = page.locator('[data-story-checkpoint="prologue-ready"]').getByRole('heading', { name: 'Sword Training', exact: true });
+  await expect(tutorial).toBeVisible({ timeout: 30_000 });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Prologue Ready', exact: true })).toBeVisible();
+  await expect(tutorial).toBeVisible();
   await page.getByRole('button', { name: 'Return to save slots' }).click();
   await expect(slot.getByText(fullName, { exact: true })).toBeVisible();
   await expect(slot.locator('[data-seal-state]')).toHaveAttribute('data-seal-state', 'confirmed', { timeout: 180_000 });

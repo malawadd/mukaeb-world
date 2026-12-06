@@ -5,6 +5,7 @@ import { primeOriginAudio } from './origin/sound/originAudio';
 import { useProfile } from './profiles/useProfile';
 import { storyRoute } from './story/routes';
 import { liveSealPreview } from './story/runtime';
+import { tutorialPreviewEnabled, tutorialPreviewRoutes } from './tutorial/previewRoutes';
 
 const Creator = lazy(() => import('./creator/Creator').then(({ Creator }) => ({ default: Creator })));
 const Playground = lazy(() => import('./playground/Playground').then(({ Playground }) => ({ default: Playground })));
@@ -16,6 +17,7 @@ const Origin = lazy(() => import('./origin/Origin').then(({ Origin }) => ({ defa
 const Childhood = lazy(() => import('./origin/Childhood').then(({ Childhood }) => ({ default: Childhood })));
 const StoryMode = lazy(() => import('./story/StoryMode').then(({ StoryMode }) => ({ default: StoryMode })));
 const SealPreview = lazy(() => import('./story/SealPreview').then(({ SealPreview }) => ({ default: SealPreview })));
+const CourtyardTutorial = lazy(() => import('./tutorial/CourtyardTutorial').then(({ CourtyardTutorial }) => ({ default: CourtyardTutorial })));
 const labEnabled = import.meta.env.DEV && import.meta.env.VITE_INTEGRATION_LAB === '1';
 const IntegrationLab = labEnabled
   ? lazy(() => import('./integration-lab/IntegrationLab').then(({ IntegrationLab }) => ({ default: IntegrationLab }))) : null;
@@ -35,6 +37,8 @@ const titles = {
   childhood: 'Childhood · Mukaeb World',
   story: 'Story Mode · Mukaeb World',
   sealPreview: 'Seal Interaction Preview · Mukaeb World',
+  swordTutorial: 'Sword Tutorial · Mukaeb World',
+  magicTutorial: 'Magic Tutorial · Mukaeb World',
 };
 
 function subscribe(listener: () => void) {
@@ -58,6 +62,8 @@ function getScreen(hash: string) {
   if (hash === '#/childhood') return 'childhood';
   if (hash === '#/origin-preview') return 'originPreview';
   if (hash === '#/seal-preview') return 'sealPreview';
+  if (tutorialPreviewEnabled && hash === tutorialPreviewRoutes.sword) return 'swordTutorial';
+  if (tutorialPreviewEnabled && hash === tutorialPreviewRoutes.magic) return 'magicTutorial';
   if (labEnabled && hash === '#/integration-lab') return 'lab';
   return 'menu';
 }
@@ -69,7 +75,8 @@ export function App() {
   const screen = requestedScreen === 'origin' && profile.story === 'childhood' ? 'childhood' : requestedScreen;
   const [profileWasReady, setProfileWasReady] = useState(profile.ready);
   const waitingForProfile = !profileWasReady && !profile.ready;
-  const publicPreview = screen === 'animations' || screen === 'creatures' || screen === 'vfx' || screen === 'originPreview' || screen === 'sealPreview';
+  const tutorialPreview = screen === 'swordTutorial' || screen === 'magicTutorial';
+  const publicPreview = tutorialPreview || screen === 'animations' || screen === 'creatures' || screen === 'vfx' || screen === 'originPreview' || screen === 'sealPreview';
   const previewAppearance = profile.sealPreview?.characters[0]?.appearance;
   const devAppearance = profile.appearance ?? profile.storySlots[0]?.appearance ?? previewAppearance;
   const sandboxAppearance = devAppearance ?? defaultAppearance;
@@ -93,6 +100,8 @@ export function App() {
         <StoryMode route={storyRoute(hash)!} profile={profile} onMenu={menu} />
       ) : screen === 'sealPreview' ? (
         <SealPreview profile={profile} onBack={menu} />
+      ) : tutorialPreview ? (
+        <CourtyardTutorial key={screen} appearance={sandboxAppearance} lesson={screen === 'swordTutorial' ? 'sword' : 'magic'} onBack={menu} />
       ) : screen === 'create' ? (
         <Creator
           saved={profile.appearance}

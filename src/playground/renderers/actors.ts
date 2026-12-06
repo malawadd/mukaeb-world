@@ -1,4 +1,8 @@
 import { MathUtils } from 'three';
+import { getClip } from '../../character/animations/catalog';
+import { sampleConversation } from '../../character/animations/conversation';
+import { joint, sampleClip } from '../../character/animations/model';
+import { attachAnimationRig } from '../../character/animations/rig';
 import { defaultAppearance } from '../../character/appearance';
 import { createMukaeb } from '../../character/rig/character';
 import { CONTACT_TIME, LEVEL, type WorldState } from '../world';
@@ -12,6 +16,25 @@ export const playerScale = .89;
 export const guideScale = .82;
 export const guideAppearance = { ...defaultAppearance, outfitId: 'traveler', paletteId: 'sage' } as const;
 
+export type RigConversation = Parameters<typeof sampleConversation>[0] & { holding?: boolean };
+const rigs = new WeakMap<Rig, { animation: ReturnType<typeof attachAnimationRig>; speaking: boolean }>();
+const restPose = sampleClip(getClip('idle')!, 0);
+const cubeGrip = {
+  leftHand: joint(.75, .18, .84, 0, 0, -.25), rightHand: joint(-.75, .18, .84, 0, 0, .25),
+};
+
+export function prepareConversationRig(rig: Rig) {
+  rigs.set(rig, { animation: attachAnimationRig(rig, { equipment: false }), speaking: false });
+}
+
+export function positionConversationRig(rig: Rig, input: RigConversation) {
+  const actor = rigs.get(rig);
+  if (!actor) return;
+  const pose = sampleConversation(input);
+  actor.animation.apply(input.holding ? { ...pose, ...cubeGrip } : pose);
+  actor.speaking = true;
+}
+
 export function poseMode(state: WorldState): PoseMode {
   if (state.action) return 'reach';
   if (state.dialogue) return 'wave';
@@ -21,6 +44,11 @@ export function poseMode(state: WorldState): PoseMode {
 }
 
 export function positionRig(rig: Rig, mode: PoseMode, time: number, reduced: boolean, reach = 1) {
+  const actor = rigs.get(rig);
+  if (actor?.speaking) {
+    actor.animation.apply(restPose);
+    actor.speaking = false;
+  }
   const base = mode === 'cheer' ? 'celebrating' : mode === 'wave' ? 'greeting' : 'neutral';
   rig.update(base, time, 1, reduced);
   if (mode === 'idle' || mode === 'wave' || mode === 'cheer') return;

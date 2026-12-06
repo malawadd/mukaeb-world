@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
 import { useControls, type Direction, type GameControls } from '../playground/controls';
+import { childhoodDialogue } from './childhoodDialogue';
 import { childhoodLabel } from './childhoodWorld';
 import { useChildhoodScene } from './useChildhoodScene';
 import styles from './origin.module.css';
@@ -75,8 +76,8 @@ export function Childhood({ appearance, completed, onFinish, onBack, onRetryConn
           <strong>Mom</strong>
           <p>{snapshot.lantern === 'bench' ? 'Can you fetch the lantern from the bench?' : 'Take the lantern to Dad by the gate.'}</p>
         </aside>
-        {snapshot.dialogue && <section className={styles.storyCard} aria-label="Mom">
-          <h2>Mom</h2><p>That little lantern has been with us since you were born. Will you help Dad light it at the gate?</p>
+        {snapshot.dialogue && <section className={`${styles.storyCard} ${styles.yardDialogue}`} aria-label="Mom">
+          <h2>Mom</h2><p>{childhoodDialogue.mom}</p>
           <button type="button" onClick={controls.interact}>Close dialogue</button>
         </section>}
         <footer className={styles.yardControls}>
@@ -87,10 +88,10 @@ export function Childhood({ appearance, completed, onFinish, onBack, onRetryConn
           </button>}
         </footer>
       </>}
-      {atEnd && <section className={styles.storyCard} aria-label="Childhood complete">
+      {atEnd && <section className={`${styles.storyCard}${readScene ? '' : ` ${styles.yardDialogue}`}`} aria-label="Childhood complete">
         <h2>Dad</h2>
         {readScene && <p>You take the little lantern from the bench and carry it across the courtyard. Dad hangs it at the gate and the flame catches.</p>}
-        <p>There it is. Come home when you see that light.</p>
+        <p>{childhoodDialogue.dad}</p>
         {saving && <p role="status">Saving your story…</p>}
         {error && <p role="alert">{error}</p>}
         <div className={styles.actions}>

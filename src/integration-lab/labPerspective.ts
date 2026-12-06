@@ -1,7 +1,7 @@
 import '@pixi/3d/webgl';
 import { Camera3D, Container3D, CubeGeometry, DirectionalLight, FlatMaterial, Mesh3D, PhongMaterial, View3D } from '@pixi/3d';
 import type { MukaebAppearance } from '../character/appearance';
-import { guideAppearance, guideScale, playerScale, positionRig } from '../playground/renderers/actors';
+import { guideAppearance, guideScale, playerScale, positionConversationRig, positionRig, prepareConversationRig } from '../playground/renderers/actors';
 import type { Stone } from '../playground/renderers/landscape';
 import { createNativeRig } from '../playground/renderers/pixiRig';
 import { createSurface } from '../playground/renderers/surface';
@@ -70,12 +70,12 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
       view.root.addChild(path);
       for (const tile of traceTiles(route)) addBox(tile, path);
     }
-    const avatar = createNativeRig(appearance);
+    const avatar = createNativeRig(appearance, prepareConversationRig);
     rigs.push(avatar);
     avatar.root.scale.set(playerScale);
     view.root.addChild(avatar.root);
     const npcs = stations.map((station, index) => {
-      const npc = createNativeRig({ ...guideAppearance, paletteId: palettes[index], outfitId: index === 2 ? 'original' : 'traveler' });
+      const npc = createNativeRig({ ...guideAppearance, paletteId: palettes[index], outfitId: index === 2 ? 'original' : 'traveler' }, prepareConversationRig);
       rigs.push(npc);
       npc.root.scale.set(guideScale);
       npc.root.position.set(station.x, .22, station.z);
@@ -100,13 +100,19 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
           camera.lookAt({ x: followX - .1, y: 1.12, z: followZ - 3.65 });
           avatar.root.position.set(player.x, 0, player.z);
           avatar.root.rotation.y = player.yaw;
-          positionRig(avatar.rig, player.walking ? 'walk' : 'idle', frame.elapsed, frame.reducedMotion);
+          if (state.open) positionConversationRig(avatar.rig, { seconds: frame.elapsed, lineSeconds: frame.speech?.seconds,
+            text: frame.speech?.text, role: 'listen', seed: 2, reducedMotion: frame.reducedMotion });
+          else positionRig(avatar.rig, player.walking ? 'walk' : 'idle', frame.elapsed, frame.reducedMotion);
           avatar.sync();
           npcs.forEach((npc, i) => {
             const station = stations[i];
             const focused = stationFocused(state, station.id);
             npc.root.rotation.y = focused ? Math.atan2(player.x - station.x, player.z - station.z) : .18;
-            positionRig(npc.rig, focused ? 'wave' : 'idle', frame.elapsed + i * .3, frame.reducedMotion);
+            if (state.open === station.id) {
+              positionConversationRig(npc.rig, { seconds: frame.elapsed, lineSeconds: frame.speech?.seconds,
+                text: frame.speech?.text, role: frame.speech ? 'speak' : 'idle', style: 'warm', seed: i + .75,
+                reducedMotion: frame.reducedMotion });
+            } else positionRig(npc.rig, focused ? 'wave' : 'idle', frame.elapsed + i * .3, frame.reducedMotion);
             npc.sync();
             labels.place(i, view.worldToScreen({ x: station.x, y: 3.38, z: station.z - .4 }));
           });

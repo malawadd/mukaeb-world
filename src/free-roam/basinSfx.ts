@@ -25,8 +25,9 @@ export function createSoundCursor() {
 }
 
 type Voice = { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode };
+type SoundFrame = Pick<RoamSnapshot, 'zone' | 'tick' | 'sound' | 'magic'> & { player: Position };
 
-export function makeBasinSfx(context: AudioContext, output: GainNode) {
+export function makeBasinSfx(context: AudioContext, output: GainNode, fallback?: (cue: SoundCue) => AudioBuffer | undefined) {
   const mix = context.createDynamicsCompressor();
   mix.threshold.value = -12;
   mix.ratio.value = 4;
@@ -50,14 +51,12 @@ export function makeBasinSfx(context: AudioContext, output: GainNode) {
     let pending = buffers.get(cue);
     if (!pending) {
       const url = assets[`../../assets/windscar/fieldwork/sounds/${cue}.wav`];
-      if (!url) return Promise.resolve(undefined);
-      pending = fetch(url, { signal: downloads.signal })
-        .then((response) => {
+      pending = url
+        ? fetch(url, { signal: downloads.signal }).then((response) => {
           if (!response.ok) throw new Error(`Audio cue unavailable: ${cue}`);
           return response.arrayBuffer();
-        })
-        .then((bytes) => context.decodeAudioData(bytes))
-        .catch(() => undefined);
+        }).then((bytes) => context.decodeAudioData(bytes)).catch(() => fallback?.(cue))
+        : Promise.resolve(fallback?.(cue));
       buffers.set(cue, pending);
     }
     return pending;
@@ -140,7 +139,7 @@ export function makeBasinSfx(context: AudioContext, output: GainNode) {
     prime() {
       for (const cue of ['ember-bolt-release', 'ember-bolt-impact', 'field-discovery', 'field-pickup'] as const) void load(cue);
     },
-    update(world: RoamSnapshot, cameraYaw: number, muted: boolean, comparing: boolean) {
+    update(world: SoundFrame, cameraYaw: number, muted: boolean, comparing: boolean, chimeTrial = false) {
       if (comparing) {
         if (audible) silence();
         audible = false;
@@ -160,7 +159,7 @@ export function makeBasinSfx(context: AudioContext, output: GainNode) {
         void load(`${selected}-impact`);
         if (selected === 'ridge-lightning') void load('ridge-lightning-charge');
         if (selected === 'sunthread-beam') void load(beamCue);
-        if (world.field.activeTrial?.id === 'echo-chimes') {
+        if (chimeTrial) {
           for (const note of chimes) void load(note);
         }
       }

@@ -99,7 +99,8 @@ export function handleInteract(world: RoamSnapshot): RoamSnapshot {
     case 'talk': {
       const npc = world.life.npcs.find(({ id }) => id === action.id)!;
       const stationary: Player = { ...player, yaw: Math.atan2(npc.x - player.x, npc.z - player.z), speed: 0, gait: 'idle' };
-      return { ...world, player: stationary, dialogue: { speaker: npc.name, text: npc.lines, npcId: npc.id }, notice: null };
+      const dialogue = { speaker: npc.name, text: npc.lines, npcId: npc.id, startedTick: world.tick };
+      return { ...world, player: stationary, dialogue, notice: null };
     }
     case 'horse': return { ...world, player: attachRider(player, vehicles.horse, 'horse'), notice: null };
     case 'drive': return { ...world, player: attachRider(player, vehicles.cart, 'driver'), notice: null };

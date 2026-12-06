@@ -30,6 +30,7 @@ export function IntegrationLab({ appearance, onBack }: { appearance: MukaebAppea
   const mode = station ? modes[station.id] ?? 'fixture' : 'fixture';
   const history = operations.operations.filter((item) => item.station === station?.id && item.mode === mode);
   const actorResult = history.at(-1);
+  const advice = actorResult?.action === 'narrate' && actorResult.status === 'ready' ? actorResult : undefined;
   const provider = station && operations.configuration?.providers?.[station.id];
   const testnetReady = Boolean(provider?.testnet);
   const available = Boolean(operations.configuration?.enabled && (mode === 'fixture' || testnetReady));
@@ -41,6 +42,7 @@ export function IntegrationLab({ appearance, onBack }: { appearance: MukaebAppea
 
   useEffect(() => { scene.input.current = controls; }, [controls, scene.input]);
   useEffect(() => { scene.setRoute(route); }, [jobId, route, scene.setRoute]);
+  useEffect(() => { scene.setDialogue(station?.id, advice?.id, advice?.message); }, [advice?.id, advice?.message, scene.setDialogue, station?.id]);
 
   const scenario = { mode, history, start: operations.start, busy, available };
   const ready = scene.status === 'ready';

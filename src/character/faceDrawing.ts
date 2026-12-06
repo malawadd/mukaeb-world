@@ -1,7 +1,10 @@
 import { costumeColors, defaultAppearance, type MukaebAppearance } from './appearance';
 import { skinTone } from './characterFeatures';
 
-export type FaceReaction = { blink?: number; happy?: boolean; reading?: boolean; questioning?: boolean; expression?: 'focused' | 'hurt' | 'effort' };
+export type FaceReaction = {
+  blink?: number; happy?: boolean; reading?: boolean; questioning?: boolean; expression?: 'focused' | 'hurt' | 'effort';
+  mouth?: number; brow?: number;
+};
 export type FaceCommand = ['M' | 'L', number, number] | ['Q', number, number, number, number] | ['C', number, number, number, number, number, number] | ['Z'];
 type Ink = { fill?: string; stroke?: string; strokeWidth?: number; opacity?: number };
 export type FaceShape = Ink & ({ kind: 'ellipse'; x: number; y: number; rx: number; ry: number } | { kind: 'path'; commands: FaceCommand[] } | { kind: 'rect'; x: number; y: number; width: number; height: number });
@@ -12,6 +15,8 @@ export function faceDrawing(appearance: MukaebAppearance = defaultAppearance, re
   const cute = appearance.faceStyleId === 'cute', serious = appearance.faceStyleId === 'serious';
   const detail = tone.dark ? '#f1d4b6' : p.ink, blink = Math.max(0, Math.min(1, reaction.blink ?? 0)), squeeze = 1 - blink * .8;
   const expression = reaction.expression;
+  const brow = Math.max(-1, Math.min(1, reaction.brow ?? 0));
+  const mouth = Math.max(0, Math.min(1, reaction.mouth ?? 0));
   const shapes: FaceShape[] = [];
   const ellipse = (x: number, y: number, rx: number, ry: number, fill: string, extra: Ink = {}) => shapes.push({ kind: 'ellipse', x, y, rx, ry, fill, ...extra });
   const path = (commands: FaceCommand[], extra: Ink) => shapes.push({ kind: 'path', commands, ...extra });
@@ -42,13 +47,22 @@ export function faceDrawing(appearance: MukaebAppearance = defaultAppearance, re
     if (expression) {
       const slope = (x < 200 ? 1 : -1) * (expression === 'hurt' ? -1 : 1);
       path([['M', x - 34, 250 - slope * 12], ['L', x + 34, 250 + slope * 12]], { stroke: detail, strokeWidth: 9 });
-    } else if (!reaction.questioning && (cute || serious)) {
-      path([['M', x - 28, cute ? 243 : 250], ['Q', x, cute ? 231 : 248, x + 27, cute ? 243 : 251]], { stroke: detail, strokeWidth: cute ? 5 : 7, opacity: .85 });
+    } else if (!reaction.questioning && (cute || serious || brow !== 0)) {
+      const lift = Math.max(0, brow) * 13;
+      const inclination = (x < 200 ? 1 : -1) * Math.min(0, brow) * 9;
+      const base = (cute ? 243 : 250) - lift;
+      path([['M', x - 28, base - inclination], ['Q', x, (cute ? 231 : 248) - lift - Math.max(0, brow) * 5,
+        x + 27, base + inclination + (cute ? 0 : 1)]], { stroke: detail, strokeWidth: cute ? 5 : 7, opacity: .85 });
     }
   }
   const start = cute ? 224 : 235, end = cute ? 296 : 286;
   const curve = reaction.questioning ? serious ? 390 : 374 : reaction.happy ? serious ? 414 : cute ? 442 : 430 : serious ? 397 : cute ? 420 : 407;
-  if (expression === 'hurt' || expression === 'effort') {
+  if (mouth > .12) {
+    const width = 34 - 9 * mouth;
+    const height = 5 + 22 * mouth;
+    path([['M', 260 - width, 395], ['Q', 260, 392 - .36 * height, 260 + width, 395],
+      ['Q', 260, 397 + height * 1.7, 260 - width, 395], ['Z']], { fill: detail });
+  } else if (expression === 'hurt' || expression === 'effort') {
     ellipse(260, 397, expression === 'hurt' ? 22 : 27, expression === 'hurt' ? 18 : 10, detail);
   } else {
     path([['M', start, 395], ['Q', 260, curve, end, 395]], { stroke: detail, strokeWidth: cute ? 6 : 5 });

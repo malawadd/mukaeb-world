@@ -3,7 +3,7 @@ import type { MukaebAppearance } from '../character/appearance';
 import type { GameControls } from '../playground/controls';
 import { WORLD_STEP } from '../playground/world';
 import type { LabRenderer } from './labRender';
-import { createLabWorld, stepLab, type CourierRoute, type LabState } from './labWorld';
+import { createLabWorld, stepLab, type CourierRoute, type LabState, type LabStationId } from './labWorld';
 
 const views = {
   overhead: () => import('./labOverhead'),
@@ -19,6 +19,7 @@ function hud({ nearby, open, route, seals }: LabState) {
 export function useLabScene(appearance: MukaebAppearance) {
   const current = useRef<LabState>(createLabWorld());
   const timestamp = useRef(0);
+  const advice = useRef<{ station: LabStationId; key: string; text: string; startedAt: number } | null>(null);
   const map = useRef<HTMLDivElement>(null);
   const input = useRef<GameControls | null>(null);
   const [player] = useState(appearance);
@@ -35,6 +36,10 @@ export function useLabScene(appearance: MukaebAppearance) {
     }
   }, []);
   const setRoute = useCallback((route: CourierRoute) => { apply({ ...current.current, route, seals: [] }); }, [apply]);
+  const setDialogue = useCallback((station: LabStationId | undefined, key: string | undefined, text: string | undefined) => {
+    if (!station || !key || !text) advice.current = null;
+    else if (advice.current?.key !== key) advice.current = { station, key, text, startedAt: timestamp.current };
+  }, []);
 
   useEffect(() => {
     const host = map.current!;
@@ -79,7 +84,10 @@ export function useLabScene(appearance: MukaebAppearance) {
           lastZ = z;
         }
         try {
-          renderer.draw(current.current, { elapsed: timestamp.current, reducedMotion: preference.matches });
+          const line = advice.current;
+          const speech = line && line.station === current.current.open
+            ? { text: line.text, seconds: timestamp.current - line.startedAt } : undefined;
+          renderer.draw(current.current, { elapsed: timestamp.current, reducedMotion: preference.matches, speech });
         } catch {
           fail();
           return;
@@ -112,6 +120,6 @@ export function useLabScene(appearance: MukaebAppearance) {
     switchView(next: LabView) { input.current?.clear(); setView(next); },
     retry() { setRequest((attempt) => attempt + 1); },
     close() { input.current?.clear(); apply({ ...current.current, open: null }); },
-    setRoute,
+    setRoute, setDialogue,
   };
 }

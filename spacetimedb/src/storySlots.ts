@@ -1,5 +1,5 @@
 import { SenderError, t } from 'spacetimedb/server';
-import { advanceSlotCheckpoint, isStoryCheckpoint, isStorySlotId, storySlotIds } from '../../src/story/model';
+import { advanceSlotCheckpoint, checkpointRequiresCertificate, isStoryCheckpoint, isStorySlotId, storySlotIds } from '../../src/story/model';
 import { appearanceFromJson } from './savedAppearance';
 import { certificateReceipt, storyCertificateRecord } from './storyCertificateRecords';
 import spacetime, { type StoryReducerContext } from './storyDatabase';
@@ -47,7 +47,7 @@ export const advanceStorySlot = spacetime.reducer({ slot: t.u8(), targetStage: t
   let stage;
   try { stage = advanceSlotCheckpoint(current.stage, targetStage); }
   catch { throw new SenderError('This story checkpoint is unavailable.'); }
-  if (targetStage === 'complete' && stage !== current.stage && !current.operationId) {
+  if (stage !== current.stage && checkpointRequiresCertificate(stage) && !current.operationId) {
     throw new SenderError('Sign the birth certificate before completing this chapter.');
   }
   if (stage !== current.stage) ctx.db.storySlots.key.update({ ...current, stage });

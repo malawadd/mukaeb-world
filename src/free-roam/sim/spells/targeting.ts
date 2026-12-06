@@ -6,23 +6,10 @@ import type { FieldSpellTarget } from '../field/types';
 import { heightAt } from '../terrain';
 import type { Position, RoamSnapshot } from '../types';
 import { FROST_SLOW_TICKS, getSpell, PROJECTILE_TRAVEL } from './catalog';
+import { clearSpellSegment, sweepSpell } from './geometry';
 import type { SpellId } from './types';
 
 type Contact = { at: Position; solid?: true; hostile?: string; field?: FieldSpellTarget };
-
-const sweepStep = .16;
-
-export function ahead(origin: Position, yaw: number, distance: number): Position {
-  return { x: origin.x + Math.sin(yaw) * distance, y: origin.y, z: origin.z + Math.cos(yaw) * distance };
-}
-
-function between(from: Position, to: Position, part: number): Position {
-  return { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part, z: from.z + (to.z - from.z) * part };
-}
-
-function sampleCount(from: Position, to: Position) {
-  return Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / sweepStep));
-}
 
 function solidAt(world: RoamSnapshot, point: Position) {
   return point.y <= heightAt(world.zone, point.x, point.z) + .06
@@ -40,10 +27,7 @@ function receivers(world: RoamSnapshot, id: SpellId): readonly FieldSpellTarget[
 export function scanSpell(world: RoamSnapshot, id: SpellId, from: Position, to: Position): Contact {
   const enemies = hostiles(world);
   const field = receivers(world, id);
-  const count = sampleCount(from, to);
-  let clear = from;
-  for (let index = 1; index <= count; index++) {
-    const at = between(from, to, index / count);
+  return sweepSpell<Contact>(from, to, (at, clear) => {
     if (solidAt(world, at)) return { at: clear, solid: true };
     const receiver = field.find((target) => distance(at, target) <= target.radius
       && Math.abs(at.y - target.y) <= Math.max(.62, target.radius * .74));
@@ -51,9 +35,7 @@ export function scanSpell(world: RoamSnapshot, id: SpellId, from: Position, to: 
     const enemy = enemies.find((target) => distance(at, target) <= .58
       && at.y >= target.y - .05 && at.y <= target.y + 1.64);
     if (enemy) return { at, hostile: enemy.id };
-    clear = at;
-  }
-  return { at: to };
+  });
 }
 
 export function hasContact(contact: Contact) {
@@ -69,11 +51,7 @@ function damageHostile(world: RoamSnapshot, id: SpellId, target: string): RoamSn
 }
 
 function clearBetween(world: RoamSnapshot, from: Position, to: Position) {
-  const count = sampleCount(from, to);
-  for (let index = 1; index < count; index++) {
-    if (solidAt(world, between(from, to, index / count))) return false;
-  }
-  return true;
+  return clearSpellSegment(from, to, (point) => solidAt(world, point));
 }
 
 function aboveGround(world: RoamSnapshot, position: Position): Position {

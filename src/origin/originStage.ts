@@ -4,11 +4,12 @@ import type { MukaebAppearance } from '../character/appearance';
 import { createSurface } from '../playground/renderers/surface';
 import { originCamera } from './camera';
 import { makeChildAvatar, makeOriginCharacters, makeYardParents } from './character';
+import type { ChildhoodConversation } from './childhoodDialogue';
 import { originSkyAt, makeOriginSet } from './set/originSet';
 import { makeOriginAnimatic } from './originAnimatic';
 
 type Point = { x: number; y: number; z: number };
-type ChildhoodFrame = { x: number; z: number; yaw: number; moving: boolean; holding: boolean; elapsed: number };
+type ChildhoodFrame = { x: number; z: number; yaw: number; moving: boolean; holding: boolean; elapsed: number; conversation?: ChildhoodConversation };
 
 async function setup(host: HTMLElement, onUnavailable: () => void) {
   const surface = await createSurface(host, { onUnavailable }, { background: 0x17263b });
@@ -92,7 +93,7 @@ export async function mountChildhood(host: HTMLElement, appearance: MukaebAppear
           camera.lookAt({ x, y: .60, z: z + .36 });
           camera.fov = surface.size.width < surface.size.height ? 50 : 38;
           const grip = child?.draw({ ...frame, reducedMotion });
-          parents?.draw(elapsed, reducedMotion);
+          parents?.draw(elapsed, reducedMotion, frame);
           const lanternPosition = grip && frame.holding ? { x: grip[0], y: grip[1], z: grip[2] } : lantern;
           scene.draw({ seconds: elapsed, reducedMotion, daylight: 1, lanternLit, lanternPosition });
         });

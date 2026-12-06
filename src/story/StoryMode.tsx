@@ -6,11 +6,11 @@ import type { StorySlot, StorySlotId } from './model';
 import type { StoryRoute } from './routes';
 import { storySlotPath } from './routes';
 import { SealStatus } from './SealStatus';
+import { StoryPrologue } from './StoryPrologue';
 import { StorySlots } from './StorySlots';
 import styles from './story.module.css';
 
 const Creator = lazy(() => import('../creator/Creator').then(({ Creator }) => ({ default: Creator })));
-const Origin = lazy(() => import('../origin/Origin').then(({ Origin }) => ({ default: Origin })));
 const Childhood = lazy(() => import('../origin/Childhood').then(({ Childhood }) => ({ default: Childhood })));
 const openSlots = () => { window.location.hash = '/story'; };
 
@@ -32,14 +32,7 @@ function SavedStory({ profile, saved, certificateRoute }: { profile: Profile; sa
       }} />;
   }
 
-  if (stage === 'opening' || stage === 'birth-certificate' || stage === 'years-later') {
-    return <Origin appearance={appearance} preview={false} replay={false} onBack={openSlots}
-      onRetryConnection={profile.error ? profile.retry : undefined}
-      onFinish={() => profile.advanceSlot(slot, 'prologue-ready')}
-      story={{ checkpoint: stage, certificate: certificate ?? null, config: profile.certificatePolicy,
-        onReachCertificate: () => profile.advanceSlot(slot, 'birth-certificate'),
-        onSign: (input) => profile.signCertificate(slot, input) }} />;
-  }
+  if (stage !== 'childhood' && stage !== 'complete') return <StoryPrologue profile={profile} saved={saved} stage={stage} onBack={openSlots} />;
 
   if (stage === 'childhood') {
     return <Childhood appearance={appearance} completed={false} onBack={openSlots}
@@ -48,7 +41,7 @@ function SavedStory({ profile, saved, certificateRoute }: { profile: Profile; sa
 
   return <main className={`${styles.page} ${styles.documentPage}`} data-story-checkpoint={stage}>
     <section className={styles.endCard}>
-      <h1>{stage === 'complete' ? 'Prologue Complete' : 'Prologue Ready'}</h1>
+      <h1>Prologue Complete</h1>
       <p>{certificate ? `${certificate.displayName}’s story is saved here.` : 'Your story is saved here.'}</p>
       {certificate && <SealStatus certificate={certificate} />}
       <button type="button" className={styles.primary} onClick={openSlots}>Return to save slots</button>

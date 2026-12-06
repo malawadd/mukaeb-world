@@ -10,6 +10,7 @@ import { supportBelow } from '../sim/spineSurfaces';
 import type { RoamSnapshot } from '../sim/types';
 import { collectActors } from './actorsArt';
 import { avatarPose, avatarScale } from './avatarPose';
+import { avatarFacing } from './conversation';
 import { makeMeshBatches } from './meshBatches';
 import { makeMeshTerrain } from './meshTerrain';
 import { followOrbit } from './orbitCamera';
@@ -138,7 +139,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           dynamic.draw(boxes);
           apply?.(avatarPose(world, frame));
           avatar.root.position.set(player.x, player.y, player.z);
-          avatar.root.rotation.y = player.yaw;
+          avatar.root.rotation.y = avatarFacing(world);
           const eye = coverage.position;
           avatar.root.visible = Math.hypot(eye.x - player.x, eye.y - player.y - 1.15, eye.z - player.z) > .71;
           avatar.sync();

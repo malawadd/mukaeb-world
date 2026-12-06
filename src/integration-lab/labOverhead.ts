@@ -1,7 +1,8 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
+import { conversationSpeechDuration } from '../character/animations/conversation';
 import { guideScale, playerScale } from '../playground/renderers/actors';
 import { depth, diamond, groundOval, markerRect, paintStone, project } from '../playground/renderers/projection';
-import { avatarRow, bakeSprites, spriteFloorAnchor, spriteUnitsPerPixel } from '../playground/renderers/spriteAtlas';
+import { avatarConversationRow, avatarRow, bakeSprites, guideConversationRow, spriteFloorAnchor, spriteUnitsPerPixel } from '../playground/renderers/spriteAtlas';
 import { createSurface } from '../playground/renderers/surface';
 import { fixedPieces, labFloor, sealPillars, sky, traceTiles } from './labScenery';
 import { createStationLabels, stationFocused, type MountLabView } from './labRender';
@@ -52,7 +53,9 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
           world.position.set(width * .5 - follow.x * scale, height * .51 - follow.y * scale);
           player.position.copyFrom(project(motion.x, 0, motion.z));
           player.zIndex = depth(motion.x, motion.z);
-          player.texture = spriteSheets.avatar.texture(motion.yaw, avatarRow(motion.walking ? 'walk' : 'idle', frame.elapsed, frame.reducedMotion, 0));
+          const playerRow = snapshot.open ? avatarConversationRow(frame.elapsed, frame.reducedMotion)
+            : avatarRow(motion.walking ? 'walk' : 'idle', frame.elapsed, frame.reducedMotion, 0);
+          player.texture = spriteSheets.avatar.texture(motion.yaw, playerRow);
 
           effects.clear();
           if (route) for (const tile of trails[route]) paintStone(effects, tile);
@@ -61,7 +64,12 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
             const station = stations[i];
             const focused = stationFocused(snapshot, station.id);
             const yaw = focused ? Math.atan2(motion.x - station.x, motion.z - station.z) : .13;
-            sprite.texture = spriteSheets.guide.texture(yaw, focused ? 1 + Number(!frame.reducedMotion && frame.elapsed % 1 < .5) : 0);
+            const open = snapshot.open === station.id;
+            const speech = open ? frame.speech : undefined;
+            const speaking = !!speech && speech.seconds < conversationSpeechDuration(speech.text, 'warm');
+            const row = open ? guideConversationRow(speaking ? speech.seconds : frame.elapsed, frame.reducedMotion, speaking)
+              : focused ? 1 + Number(!frame.reducedMotion && frame.elapsed % 1 < .5) : 0;
+            sprite.texture = spriteSheets.guide.texture(yaw, row);
             groundOval(effects, station.x, station.z + .15, focused ? .82 : .65, station.color, focused ? .95 : .48, true);
             const sign = project(station.x, 3.45, station.z - .60);
             labels.place(i, { x: world.x + sign.x * scale, y: world.y + sign.y * scale });

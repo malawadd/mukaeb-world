@@ -71,7 +71,7 @@ function ray(effect: SpellEffect, reduced: boolean) {
   return pieces;
 }
 
-function shockwave(world: RoamSnapshot, effect: SpellEffect, age: number, reduced: boolean) {
+function shockwave(floorAt: (x: number, z: number) => number, effect: SpellEffect, age: number, reduced: boolean) {
   const [shade, core] = spellColors[effect.id];
   const count = reduced ? 10 : 18;
   const reach = getSpell('fault-ring').range;
@@ -80,7 +80,7 @@ function shockwave(world: RoamSnapshot, effect: SpellEffect, age: number, reduce
   for (let index = 0; index < count; index++) {
     const angle = index * Math.PI * 2 / count;
     const point = traceDirection(effect.at, angle, radius + (index % 2) * .18);
-    const floor = heightAt(world.zone, point.x, point.z);
+    const floor = floorAt(point.x, point.z);
     if (Math.abs(floor - effect.at.y) > 1.25) continue;
     pieces.push(finish(box(point.x, floor + .035, point.z, .55,
       reduced ? .29 : .17 + .44 * Math.max(0, Math.sin(Math.PI * age)), .31, shade, angle), 'stone', 'outcrop'),
@@ -107,6 +107,11 @@ function scatter(effect: SpellEffect, age: number, reduced: boolean) {
 type InView = (x: number, z: number, radius?: number, y?: number) => boolean;
 
 export function collectSpellArt(world: RoamSnapshot, frame: RoamFrame, within: InView): PropGroup[] {
+  return readSpellArt(world, frame, within, (x, z) => heightAt(world.zone, x, z));
+}
+
+export function readSpellArt(world: Pick<RoamSnapshot, 'tick' | 'magic'>, frame: Pick<RoamFrame, 'reducedMotion'>,
+  within: InView, floorAt: (x: number, z: number) => number): PropGroup[] {
   const groups: PropGroup[] = [];
   const append = (id: string, point: Position, boxes: CubeArt[]) => groups.push({ id: 'spell-' + id, ...point, boxes });
   const { tick, magic } = world;
@@ -133,7 +138,7 @@ export function collectSpellArt(world: RoamSnapshot, frame: RoamFrame, within: I
     const width = Math.hypot(effect.origin.x - effect.at.x, effect.origin.z - effect.at.z) * .5;
     if (!within(center.x, center.z, width + 3.4, center.y)) continue;
     const age = (tick - effect.startedTick) / (effect.endTick - effect.startedTick);
-    const boxes = effect.id === 'fault-ring' ? shockwave(world, effect, age, reduced)
+    const boxes = effect.id === 'fault-ring' ? shockwave(floorAt, effect, age, reduced)
       : effect.kind === 'beam' || effect.id === 'ridge-lightning' ? ray(effect, reduced)
       : scatter(effect, age, reduced);
     append(effect.key + '-' + effect.kind, effect.at, boxes);

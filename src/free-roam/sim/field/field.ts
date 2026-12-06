@@ -23,9 +23,10 @@ export function fieldFindAvailable(world: Pick<RoamSnapshot, 'field'>, find: Fie
   return !reveal || (world.field.stories[reveal.storyId] ?? 0) >= reveal.stage;
 }
 
-function inspect(world: RoamSnapshot, speaker: string, text: string): RoamSnapshot {
+function inspect(world: RoamSnapshot, speaker: string, text: string, at: Position): RoamSnapshot {
+  const { x, y, z } = at;
   return {
-    ...world, notice: null, dialogue: { speaker, text },
+    ...world, notice: null, dialogue: { speaker, text, startedTick: world.tick, inspectionPoint: { x, y, z } },
     player: { ...world.player, speed: 0, gait: 'idle' },
   };
 }
@@ -39,7 +40,7 @@ function collect(world: RoamSnapshot, find: FieldFind) {
 function progressStory(world: RoamSnapshot, story: FieldStory, stage: number) {
   const step = story.steps[stage];
   const updated = { ...world, field: { ...world.field, stories: { ...world.field.stories, [story.id]: stage + 1 } } };
-  const progressed = step.spell ? { ...updated, notice: step.text } : inspect(updated, story.name, step.text);
+  const progressed = step.spell ? { ...updated, notice: step.text } : inspect(updated, story.name, step.text, step);
   return stage + 1 === story.steps.length ? emitSound(progressed, 'field-activity', step) : progressed;
 }
 
@@ -70,7 +71,7 @@ function siteAction(world: RoamSnapshot, sites: readonly FieldSite[]) {
   for (const site of sites) {
     const camp = (site.style === 'camp' || site.style === 'lamp') && world.magic.focus < MAX_FOCUS;
     found = nearer(found, fieldAction(world, site, `site-${site.id}`, camp ? `Rest at ${site.name}` : `Inspect ${site.name}`,
-      (current) => camp ? { ...restoreFocus(current), notice: 'Focus restored.' } : inspect(current, site.name, site.summary)));
+      (current) => camp ? { ...restoreFocus(current), notice: 'Focus restored.' } : inspect(current, site.name, site.summary, site)));
   }
   return found;
 }

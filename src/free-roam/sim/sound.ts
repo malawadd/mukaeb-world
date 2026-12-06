@@ -5,7 +5,8 @@ export type SoundCue = `${SpellId}-${'release' | 'impact'}`
   | 'ridge-lightning-charge' | 'sunthread-beam-loop' | 'cast-fizzle'
   | 'salt-skitter' | 'glass-lizard' | 'dune-hare' | 'lantern-moth' | 'ridge-kite'
   | 'silt-hound-tell' | 'shardback-tell' | 'field-discovery' | 'field-pickup' | 'field-activity'
-  | 'field-chime-low' | 'field-chime-middle' | 'field-chime-high';
+  | 'field-chime-low' | 'field-chime-middle' | 'field-chime-high'
+  | 'sword-swing' | 'sword-hit' | 'shield-block' | 'player-hit' | 'father-tell' | 'practice-success' | 'restore-focus';
 
 export type SoundEvent = { id: number; tick: number; cue: SoundCue; at: Position };
 export type SoundState = { nextId: number; events: SoundEvent[] };

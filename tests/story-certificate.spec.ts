@@ -6,6 +6,7 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 const slot = (page: Page) => page.getByRole('article', { name: 'Slot 1' });
 const opening = (page: Page) => page.locator('[data-origin-status]');
 const certificate = (page: Page) => page.getByRole('dialog', { name: 'Birth certificate' });
+const tutorials = (page: Page) => page.locator('[data-story-checkpoint="prologue-ready"]');
 
 async function startStory(page: Page) {
   await page.goto('/#/story');
@@ -64,10 +65,11 @@ test('letters the baby name and stamps the certificate without leaving the embra
   await expect(form).toBeHidden();
   await expect(page.getByRole('status', { name: 'Signed birth certificate' })).toContainText('Local test seal');
   await expect(scene).toHaveAttribute('data-origin-shot', 'childhood');
+  await expect(scene.getByText('A few years later', { exact: true })).toBeVisible();
   expect(await scene.locator('canvas').evaluate((current, previous) => current === previous, canvas)).toBe(true);
-  await expect(page.getByRole('heading', { name: 'Prologue Ready' })).toBeVisible({ timeout: 12_000 });
+  await expect(tutorials(page).getByRole('heading', { name: 'Sword Training', exact: true })).toBeVisible({ timeout: 20_000 });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Prologue Ready' })).toBeVisible();
+  await expect(tutorials(page).getByRole('heading', { name: 'Sword Training', exact: true })).toBeVisible();
 });
 
 test('reaches the same signing checkpoint through the graphics fallback', async ({ page }) => {
@@ -91,5 +93,5 @@ test('reaches the same signing checkpoint through the graphics fallback', async 
   await form.getByRole('checkbox').check();
   await form.getByRole('button', { name: 'Sign birth certificate' }).click();
   await page.getByRole('button', { name: 'Continue to prologue' }).click();
-  await expect(page.getByRole('heading', { name: 'Prologue Ready' })).toBeVisible();
+  await expect(tutorials(page).getByRole('heading', { name: 'Sword Training', exact: true })).toBeVisible();
 });

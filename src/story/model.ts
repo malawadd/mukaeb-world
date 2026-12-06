@@ -11,7 +11,9 @@ export const storyManifest = {
     { id: 'opening', chapter: 'origin', kind: 'cinematic', next: 'birth-certificate' },
     { id: 'birth-certificate', chapter: 'origin', kind: 'certificate', next: 'years-later' },
     { id: 'years-later', chapter: 'origin', kind: 'cinematic', next: 'prologue-ready' },
-    { id: 'prologue-ready', chapter: 'prologue', kind: 'handoff', next: null },
+    { id: 'prologue-ready', chapter: 'prologue', kind: 'tutorial', next: 'sword-trained' },
+    { id: 'sword-trained', chapter: 'prologue', kind: 'tutorial', next: 'tutorial-complete' },
+    { id: 'tutorial-complete', chapter: 'prologue', kind: 'handoff', next: null },
   ],
 } as const;
 const legacyCheckpoints = ['childhood', 'complete'] as const;
@@ -76,9 +78,14 @@ export function isStoryCheckpoint(value: unknown): value is StoryCheckpoint {
 
 export function advanceSlotCheckpoint(current: StoryCheckpoint, target: StoryCheckpoint): StoryCheckpoint {
   if (current === target) return current;
+  if (current === 'tutorial-complete' && target === 'sword-trained') return current;
   const step = storyManifest.steps.find(({ id }) => id === current);
   if ((step && step.kind !== 'certificate' && step.next === target) || (current === 'childhood' && target === 'complete')) return target;
   throw new Error('This story checkpoint is unavailable.');
+}
+
+export function checkpointRequiresCertificate(stage: StoryCheckpoint) {
+  return stage === 'prologue-ready' || stage === 'sword-trained' || stage === 'tutorial-complete' || stage === 'complete';
 }
 
 export function checkpointAfterCertificate(current: StoryCheckpoint): StoryCheckpoint {

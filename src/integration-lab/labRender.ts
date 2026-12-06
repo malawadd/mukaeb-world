@@ -3,7 +3,8 @@ import type { RendererCallbacks, RenderFrame } from '../playground/renderers/typ
 import type { MukaebAppearance } from '../character/appearance';
 import { stations, type LabState, type Target } from './labWorld';
 
-export type LabRenderer = { draw: (state: LabState, frame: RenderFrame) => void; destroy: () => void };
+export type LabFrame = RenderFrame & { speech?: { text: string; seconds: number } };
+export type LabRenderer = { draw: (state: LabState, frame: LabFrame) => void; destroy: () => void };
 export type MountLabView = (host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks) => Promise<LabRenderer>;
 
 export function createStationLabels() {

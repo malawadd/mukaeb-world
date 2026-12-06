@@ -1,6 +1,6 @@
 import type { WorldState } from '../world';
 
-export type RenderFrame = { elapsed: number; reducedMotion: boolean };
+export type RenderFrame = { elapsed: number; reducedMotion: boolean; conversation?: number | null };
 export type RendererCallbacks = { onUnavailable: () => void };
 
 export interface SceneRenderer {

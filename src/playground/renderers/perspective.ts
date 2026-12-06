@@ -1,9 +1,11 @@
 import '@pixi/3d/webgl';
 import { Camera3D, DirectionalLight, View3D } from '@pixi/3d';
 import type { MukaebAppearance } from '../../character/appearance';
+import { keeperDialogue } from '../dialogue';
 import { LEVEL } from '../world';
 import {
-  actionReach, cubeTransform, guideAppearance, guideScale, guideYaw, objective, playerScale, poseMode, positionRig,
+  actionReach, cubeTransform, guideAppearance, guideScale, guideYaw, objective, playerScale, poseMode, positionConversationRig,
+  positionRig, prepareConversationRig,
 } from './actors';
 import { createScenery, markerHeights } from './perspectiveScenery';
 import { createNativeRig } from './pixiRig';
@@ -39,8 +41,8 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     sun.lookAt({ x: 0, y: 0, z: 0 });
     view.root.addChild(sun);
     const set = scenery = createScenery(view.root);
-    const avatar = avatarRig = createNativeRig(appearance);
-    const guide = guideRig = createNativeRig(guideAppearance);
+    const avatar = avatarRig = createNativeRig(appearance, prepareConversationRig);
+    const guide = guideRig = createNativeRig(guideAppearance, prepareConversationRig);
     avatar.root.scale.set(playerScale);
     guide.root.scale.set(guideScale);
     view.root.addChild(avatar.root, guide.root);
@@ -68,12 +70,19 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           camera.position.set(followX + .83, 7.4 - rise * 1.9, followZ + 11.6 - rise * 8.7);
           camera.lookAt({ x: followX - .03, y: 1.19, z: followZ - (narrow ? 2.9 : 4.1) + rise * (narrow ? 2.2 : 3.4) });
 
-          positionRig(avatar.rig, poseMode(state), time, frame.reducedMotion, actionReach(state));
+          const seconds = frame.conversation ?? 0;
+          if (state.dialogue) {
+            positionConversationRig(avatar.rig, { role: 'listen', seconds, reducedMotion: frame.reducedMotion, holding: state.cube === 'held' });
+            positionConversationRig(guide.rig, { role: 'speak', seconds, lineSeconds: seconds, reducedMotion: frame.reducedMotion,
+              text: keeperDialogue, style: 'steady', intent: 'explain' });
+          } else {
+            positionRig(avatar.rig, poseMode(state), time, frame.reducedMotion, actionReach(state));
+            positionRig(guide.rig, state.prompt === 'guide' ? 'wave' : 'idle', time, frame.reducedMotion);
+          }
           avatar.root.position.set(player.x, 0, player.z);
           avatar.root.rotation.y = state.complete ? .18 : player.yaw;
           avatar.sync();
           playerShadow.position.set(player.x + .12, .029, player.z + .14);
-          positionRig(guide.rig, state.dialogue || state.prompt === 'guide' ? 'wave' : 'idle', time, frame.reducedMotion);
           guide.root.position.set(LEVEL.guide.x, .104, LEVEL.guide.z);
           guide.root.rotation.y = guideYaw(state);
           guide.sync();

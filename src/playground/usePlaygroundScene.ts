@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
+import { createConversationClock } from './conversationClock';
 import type { GameControls } from './controls';
+import type { SceneRenderer } from './renderers/types';
 import { createWorld, stepWorld, WORLD_STEP, type WorldState } from './world';
 
 export type View = 'overhead' | 'perspective';
 export type GraphicsStatus = 'loading' | 'ready' | 'unavailable';
 type Hud = Pick<WorldState, 'clueSeen' | 'dialogue' | 'cube' | 'gateOpen' | 'complete' | 'prompt' | 'notice'>;
-type Renderer = {
-  draw(world: WorldState, frame: { elapsed: number; reducedMotion: boolean }): void;
-  destroy(): void;
-};
 
 function getHud(world: WorldState): Hud {
   const { clueSeen, dialogue, cube, gateOpen, complete, prompt, notice } = world;
@@ -33,6 +31,7 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
   const lastHud = useRef(getHud(world.current));
   const controls = useRef<GameControls | null>(null);
   const elapsed = useRef(0);
+  const conversationClock = useRef(createConversationClock<'keeper'>());
   const [playerAppearance] = useState(appearance);
   const [hud, setHud] = useState(lastHud.current);
   const [view, setView] = useState<View>('overhead');
@@ -48,7 +47,7 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let active = true;
     let unavailable = false;
-    let renderer: Renderer | undefined;
+    let renderer: SceneRenderer | undefined;
     let frame = 0;
     let previousTime: number | undefined;
     let accumulator = 0;
@@ -67,8 +66,9 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
 
     function draw(now: number) {
       if (!active || unavailable || !renderer) return;
+      const delta = previousTime === undefined ? 0 : (now - previousTime) / 1000;
       if (!document.hidden && previousTime !== undefined) {
-        accumulator += Math.min((now - previousTime) / 1000, .1);
+        accumulator += Math.min(delta, .1);
         while (accumulator >= WORLD_STEP) {
           const input = controls.current?.read() ?? { x: 0, z: 0, interact: false };
           world.current = stepWorld(world.current, input);
@@ -83,7 +83,12 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
       }
       previousTime = document.hidden ? undefined : now;
       try {
-        if (!document.hidden) renderer.draw(world.current, { elapsed: elapsed.current, reducedMotion: motion.matches });
+        if (!document.hidden) {
+          const conversation = conversationClock.current.update(world.current.dialogue ? 'keeper' : null, Math.min(.25, delta));
+          if (conversation === null) delete canvasHost.dataset.conversationMs;
+          else canvasHost.dataset.conversationMs = String(Math.round(conversation * 1000));
+          renderer.draw(world.current, { elapsed: elapsed.current, reducedMotion: motion.matches, conversation });
+        }
       } catch {
         showUnavailable();
         return;
@@ -121,6 +126,7 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
     restart() {
       world.current = createWorld();
       elapsed.current = 0;
+      conversationClock.current.reset();
       lastHud.current = getHud(world.current);
       controls.current?.clear();
       setHud(lastHud.current);

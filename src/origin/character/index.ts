@@ -1,17 +1,29 @@
+import { sampleConversation } from '../../character/animations/conversation';
 import type { MukaebAppearance } from '../../character/appearance';
 import { babyReveal, childMark, childScale, childhoodCut, fatherBlocking, fatherReveal, localToWorld, motherMark, swaddleBlocking, type Placement } from './blocking';
 import { childPose, fatherPose, lanternAnchor, motherPose, parentIdle } from './performances';
 import { makeNewborn, makePerformer } from './rigs';
+import { childhoodDialogue, type ChildhoodConversation } from '../childhoodDialogue';
 
-type ChildFrame = { x: number; z: number; yaw: number; moving: boolean; holding: boolean; elapsed: number; reducedMotion?: boolean };
+type YardListener = { x: number; z: number; conversation?: ChildhoodConversation };
+type ChildFrame = YardListener & { yaw: number; moving: boolean; holding: boolean; elapsed: number; reducedMotion?: boolean };
+
+const yardParents = {
+  mom: { point: [3.7, 0, 2.7], yaw: -2.28, scale: .71 },
+  dad: { point: [3.4, 0, 7.25], yaw: 3.36, scale: .76 },
+} satisfies Record<ChildhoodConversation['speaker'], Placement>;
 
 export function makeChildAvatar(appearance: MukaebAppearance) {
   const child = makePerformer('child', appearance);
   return {
     root: child.root,
-    draw({ x, z, yaw, moving, holding, elapsed, reducedMotion }: ChildFrame) {
-      const placement: Placement = { point: [x, 0, z], yaw, scale: childScale };
-      child.draw(placement, childPose(placement, moving, holding, reducedMotion ? 0 : elapsed));
+    draw({ x, z, yaw, moving, holding, elapsed, reducedMotion, conversation }: ChildFrame) {
+      const target = conversation ? yardParents[conversation.speaker].point : null;
+      const placement: Placement = { point: [x, 0, z], yaw: target ? Math.atan2(target[0] - x, target[2] - z) : yaw, scale: childScale };
+      const base = childPose(placement, moving, holding, reducedMotion ? 0 : elapsed);
+      const listener = conversation ? sampleConversation({ role: 'listen', seconds: conversation.seconds, reducedMotion,
+        text: childhoodDialogue[conversation.speaker], style: 'warm' }) : base;
+      child.draw(placement, holding ? { ...listener, leftHand: base.leftHand, rightHand: base.rightHand } : listener);
       return localToWorld(placement, lanternAnchor);
     },
     destroy: child.destroy,
@@ -67,9 +79,6 @@ export function makeOriginCharacters(appearance: MukaebAppearance) {
   }
 }
 
-const yardMother: Placement = { point: [3.7, 0, 2.7], yaw: -2.28, scale: .71 };
-const yardFather: Placement = { point: [3.4, 0, 7.25], yaw: 3.36, scale: .76 };
-
 export function makeYardParents(appearance: MukaebAppearance) {
   const resources = castResources();
   try {
@@ -77,9 +86,17 @@ export function makeYardParents(appearance: MukaebAppearance) {
     const father = resources.add(makePerformer('father', appearance));
     return {
       objects: [mother.root, father.root],
-      draw(seconds: number, reducedMotion = false) {
-        mother.draw(yardMother, parentIdle(seconds, true, reducedMotion));
-        father.draw(yardFather, parentIdle(seconds, false, reducedMotion));
+      draw(seconds: number, reducedMotion = false, listener?: YardListener) {
+        const conversation = listener?.conversation;
+        for (const role of ['mom', 'dad'] as const) {
+          const { point, yaw, scale } = yardParents[role];
+          const speaks = listener && conversation?.speaker === role;
+          const targetYaw = speaks ? Math.atan2(listener.x - point[0], listener.z - point[2]) : yaw;
+          const pose = speaks ? sampleConversation({ role: 'speak', seconds: conversation.seconds, text: childhoodDialogue[role],
+            style: role === 'mom' ? 'warm' : 'steady', intent: role === 'mom' ? 'explain' : 'praise', reducedMotion })
+            : parentIdle(seconds, role === 'mom', reducedMotion);
+          (role === 'mom' ? mother : father).draw({ point, yaw: targetYaw, scale }, pose);
+        }
       },
       destroy: resources.destroy,
     };

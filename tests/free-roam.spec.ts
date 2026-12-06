@@ -47,6 +47,29 @@ async function action(page: Page, name: string | RegExp) {
   await page.keyboard.press('KeyE');
 }
 
+test('keeps Nima’s conversation open while switching both views', async ({ page }) => {
+  await openBasin(page);
+  const stablehand = NPCS.find(({ id }) => id === 'stablehand')!;
+  await moveAxis(page, 'x', stablehand.x - .9);
+  await moveAxis(page, 'z', stablehand.z + .8);
+  await action(page, /talk.*nima/i);
+
+  const dialogue = page.getByText(stablehand.lines, { exact: true });
+  await expect(dialogue).toBeVisible();
+  const position = await world(page).evaluate((surface) => (
+    ['data-player-x', 'data-player-y', 'data-player-z'].map((axis) => surface.getAttribute(axis))
+  ));
+  for (const view of ['2.5D', '3D Beta'] as const) {
+    await switchView(page, view);
+    await expect(dialogue).toBeVisible();
+    for (const [index, axis] of ['x', 'y', 'z'].entries()) {
+      await expect(world(page)).toHaveAttribute(`data-player-${axis}`, position[index]!);
+    }
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialogue).toBeHidden();
+});
+
 test('shares dialogue, horse, cart and flight across the two views', async ({ page }) => {
   await openBasin(page);
   const stablehand = NPCS.find(({ id }) => id === 'stablehand')!;

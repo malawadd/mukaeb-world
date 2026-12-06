@@ -9,6 +9,7 @@ import { getSpell } from '../sim/spells/catalog';
 import type { RoamSnapshot } from '../sim/types';
 import { avatarCell, avatarDirections, avatarDirectionStep, avatarTargetY, avatarWorldSpan, framesFor, makeAvatarBaker } from './avatarBake';
 import { avatarPlayback, avatarScale } from './avatarPose';
+import { avatarFacing } from './conversation';
 
 const maxBakedFrames = 180;
 const maxBoundFrames = 64;
@@ -115,8 +116,8 @@ export function makeAvatarSprite(appearance: MukaebAppearance) {
     get residentTextures() { return boundFrames.size; },
     apply(world: RoamSnapshot, frame: RoamFrame) {
       const { clip, at } = avatarPlayback(world, frame);
-      const { x, y, z, yaw } = world.player;
-      const direction = facing(yaw);
+      const { x, y, z } = world.player;
+      const direction = facing(avatarFacing(world));
       const frames = framesFor(clip);
       const next = afterFrame(frames, at);
       sprite.texture = getTexture({ clip, at: frames[Math.max(0, next - 1)], direction });
