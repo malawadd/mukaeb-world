@@ -1,134 +1,127 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
-import { LabWorldControls } from '../integration-lab/LabWorldControls';
 import { usePlazaScene } from '../integration-lab/useLabScene';
 import { useControls } from '../playground/controls';
-import play from '../playground/playground.module.css';
-import { Facts, Settlement, trimAddress } from './marketControls';
-import { marketArt } from './marketArt';
-import { createMarketWorld, marketPlace, stepMarket } from './marketWorld';
+import { MarketHud, MarketMovement } from './MarketHud';
+import { MarketMapPanel } from './MarketMapPanel';
+import { FreightRack, MarketSatchel, MarketSettings, SheetClose } from './MarketSatchel';
 import { MerchantCounter } from './MerchantCounter';
 import { TownBank } from './TownBank';
-import { useMarketSession, type MarketSession } from './useMarketSession';
+import { CaravanMint } from './CaravanMint';
+import { marketArt } from './marketArt';
+import { MarketIcon, marketStationIcon } from './marketHudIcons';
+import { createMarketWorld, marketPlace, stepMarket, type MarketWaypoint } from './marketWorld';
+import { GuildCounter, GuildFreightJob } from './guild/GuildCounter';
+import { GuildCry } from './guild/GuildCry';
+import { guildWorkBays } from './guild/guildLayout';
+import { useMarketSession } from './useMarketSession';
+import { useMarketRoute } from './useMarketRoute';
 import styles from './market.module.css';
 
 const marketModel = { create: createMarketWorld, step: stepMarket, art: marketArt, attributes: 'market' } as const;
-
-function objective(state: MarketSession['state']) {
-  if (state?.delivered) return { title: 'Caravan cleared', text: 'The east road is open. Your stall is ready for a new trade.' };
-  if (state?.bag['storm-filter']) return { title: 'Delivery ready', text: 'Take the storm filter to the freight keeper.' };
-  if (state?.stock['storm-filter']) return { title: 'Fresh stock in Glasswind', text: 'Ask the outfitter for a filter. The shop takes Glasswind Seals.' };
-  return { title: 'Freight held at the court', text: 'The caravan needs a storm filter. Talk to the Glasswind outfitter.' };
-}
-
-function WalletStatus({ session, onJournal }: { session: MarketSession; onJournal: () => void }) {
-  const { mode, state, busy } = session;
-  const wallet = state?.wallet;
-  return <div className={styles.wallet}>
-    <div className={styles.coins} aria-label="Purse">
-      <span><i className={styles.wind} aria-hidden="true" /><b>{state?.balances.WIND ?? '—'}</b> WIND</span>
-      <span><i className={styles.glass} aria-hidden="true" /><b>{state?.balances.GLASS ?? '—'}</b> GLASS</span>
-    </div>
-    <div className={styles.buttons}>
-      <div className={styles.mode} role="group" aria-label="Market mode">
-        <button type="button" aria-pressed={mode === 'fixture'} disabled={busy} onClick={() => session.changeMode('fixture')}>Fixture</button>
-        <button type="button" aria-pressed={mode === 'testnet'} disabled={busy} onClick={() => session.changeMode('testnet')}>Testnet</button>
-      </div>
-      {mode === 'testnet' && <button type="button" disabled={busy}
-        onClick={() => void (wallet ? session.disconnect() : session.connect())}>{wallet ? `Disconnect ${trimAddress(wallet)}` : 'Connect wallet'}</button>}
-      <button type="button" onClick={onJournal}>Ledger</button>
-    </div>
-  </div>;
-}
-
-function FreightRack({ session, speak }: { session: MarketSession; speak: (line: string) => void }) {
-  const [reply, setReply] = useState('');
-  const { state, busy } = session;
-  const stock = state?.stock['storm-filter'] ?? 0;
-  const held = state?.bag['storm-filter'] ?? 0;
-  return <>
-    <p className={styles.narrative}>“One storm filter and I can clear the caravan. The replacement comes through Glasswind.”</p>
-    <Facts items={[['Departure', state?.delivered ? 'Cleared' : 'Held'], ['Glasswind stock', stock], ['Filters in your bag', held]]} />
-    <button className={styles.primary} type="button" disabled={!held || busy || !!state?.delivered} onClick={() => {
-      void session.action({ type: 'deliver' }).then((result) => {
-        if (result?.message) { setReply(result.message); speak(result.message); }
-      });
-    }}>Hand over storm filter</button>
-    {reply && <p className={styles.notice} role="status">{reply}</p>}
-  </>;
-}
-
-function Ledger({ session, close }: { session: MarketSession; close: () => void }) {
-  const { state, mode } = session;
-  return <section className={`${styles.panel} ${styles.ledger}`} aria-label="Market ledger">
-    <header><div><p className={styles.eyebrow}>Records</p><h2>Market ledger</h2></div>
-      <button type="button" onClick={close}>Close ledger</button></header>
-    <p className={styles.hint}>{mode === 'fixture' ? 'Fixture balances and receipts for practice.'
-      : 'Town currency uses Ethereum Sepolia. The procurement worker uses Hedera testnet.'}</p>
-    {mode === 'testnet' && state?.live.reason && <p className={styles.hint}>{state.live.reason}</p>}
-    <Facts items={[['Storm filters', state?.bag['storm-filter'] ?? 0], ['Salt crates', state?.bag['salt-crate'] ?? 0]]} />
-    {state?.operations.map((operation) => <Settlement key={operation.id} operation={operation} session={session} />)}
-  </section>;
-}
+const conversationPreference = 'mukaeb-world:market-first-person';
+type Sheet = 'satchel' | 'settings' | 'map' | null;
 
 export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppearance; onBack: () => void }) {
-  const scene = usePlazaScene(appearance, marketModel);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [waypoint, setWaypoint] = useState<MarketWaypoint | null>(null);
+  const [firstPerson, setFirstPerson] = useState(() => localStorage.getItem(conversationPreference) !== 'off');
+  const scene = usePlazaScene(appearance, marketModel, { firstPersonConversation: firstPerson && !sheet });
+  const { update, samplePlayer } = scene;
+  const showGuide = useCallback((guide: MarketWaypoint | null) => update((world) => ({ ...world, waypoint: guide })), [update]);
+  const route = useMarketRoute(waypoint, samplePlayer, showGuide);
   const session = useMarketSession();
-  const [showLedger, setShowLedger] = useState(false);
   const [line, setLine] = useState<{ key: string; station: typeof scene.open; text: string }>();
   const ready = scene.status === 'ready';
   const station = marketPlace(scene.open);
   const nearby = marketPlace(scene.nearby);
-  const controls = useControls(ready && !showLedger, Boolean(station));
-  const work = objective(session.state);
-  const stocked = !!session.state?.stock['storm-filter'];
+  const controls = useControls(ready && !sheet, false);
+  const stocked = Boolean(session.state?.stock['storm-filter']);
 
   useEffect(() => { scene.input.current = controls; }, [controls, scene.input]);
   useEffect(() => scene.setCargo(stocked), [scene.setCargo, stocked]);
+  useEffect(() => { localStorage.setItem(conversationPreference, firstPerson ? 'on' : 'off'); }, [firstPerson]);
   useEffect(() => {
-    if (line?.station === scene.open && scene.open) scene.setDialogue(scene.open, line.key, line.text);
+    if (line?.station === scene.open && scene.open && !sheet) scene.setDialogue(scene.open, line.key, line.text);
     else scene.setDialogue(undefined, undefined, undefined);
-  }, [line, scene.open, scene.setDialogue]);
+    if (!scene.open && line) setLine(undefined);
+  }, [line, scene.open, scene.setDialogue, sheet]);
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.code === 'Escape' && (sheet || station)) {
+        event.preventDefault();
+        if (sheet) setSheet(null);
+        else scene.close();
+      }
+      if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.code === 'KeyB' && sheet !== 'map') {
+        event.preventDefault();
+        setSheet((current) => current === 'satchel' ? null : 'satchel');
+      }
+      if (event.code === 'KeyM' && !station && (!sheet || sheet === 'map')) {
+        event.preventDefault();
+        setSheet((current) => current === 'map' ? null : 'map');
+      }
+    }
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [scene.close, sheet, station]);
 
-  const speak = (text: string) => setLine({ key: crypto.randomUUID(), station: scene.open, text });
-  return <main className={`${play.playground} ${styles.market}`}>
-    <header className={play.bar}>
-      <button type="button" className={play.ghost} onClick={onBack}>Title menu</button>
-      <h1>Caravan Exchange</h1>
-      <div className={play.switcher} role="group" aria-label="Market view">
-        <button type="button" aria-pressed={scene.view === 'overhead'} onClick={() => scene.switchView('overhead')}>2.5D</button>
-        <button type="button" aria-pressed={scene.view === 'perspective'} onClick={() => scene.switchView('perspective')}>3D</button>
-      </div>
-    </header>
-    <section className={`${play.world} ${styles.square}`} aria-label="Caravan Exchange square"
-      data-graphics={scene.status} data-dialogue={Boolean(station)} data-stocked={stocked}>
-      <div className={play.canvas} ref={scene.map} aria-hidden="true" />
-      <div className={styles.hud}>
-        <div className={styles.work} aria-live="polite">
-          <p className={styles.eyebrow}><span className={styles.beacon} aria-hidden="true" />Caravan order</p>
-          <strong>{work.title}</strong><span>{work.text}</span>
-        </div>
-        <WalletStatus session={session} onJournal={() => setShowLedger((shown) => !shown)} />
-      </div>
-      {scene.status === 'loading' && !station && <div className={play.loading} role="status">Opening the market…</div>}
-      {scene.status === 'unavailable' && <div className={play.loading}>
-        <p role="status">This view could not start.</p>
-        <button className={play.ghost} type="button" onClick={scene.retry}>Retry view</button>
+  const speak = useCallback((text: string) => {
+    setLine({ key: crypto.randomUUID(), station: scene.open, text });
+  }, [scene.open]);
+  const closeSheet = () => setSheet(null);
+  const followMap = (next: MarketWaypoint | null) => { setWaypoint(next); closeSheet(); };
+  const error = session.error && <div className={styles.error} role="alert">
+    <span>{session.error}</span>
+    {!session.state && <button type="button" onClick={() => void session.action({ type: 'snapshot' })}>Retry market</button>}
+  </div>;
+
+  return <main className={styles.market}>
+    <section className={styles.square} aria-label="Caravan Exchange square" data-graphics={scene.status}
+      data-dialogue={Boolean(station || sheet)} data-stocked={stocked} data-market-view={scene.renderView}
+      data-conversation-camera={scene.conversationView ? 'first-person' : 'roam'}>
+      <div className={styles.canvas} ref={scene.map} aria-hidden="true" />
+      <MarketHud session={session} onBack={onBack} view={scene.view} onView={scene.switchView}
+        samplePlayer={samplePlayer} open={Boolean(station || sheet)} conversationView={scene.conversationView}
+        waypoint={waypoint} route={route} onWaypoint={setWaypoint} onMap={() => setSheet('map')}
+        onJournal={() => setSheet((current) => current === 'satchel' ? null : 'satchel')}
+        onSettings={() => setSheet((current) => current === 'settings' ? null : 'settings')} />
+      {scene.status === 'loading' && <div className={styles.loading} role="status">
+        {station ? 'Looking toward the counter…' : 'Opening the market…'}
       </div>}
-      {!station && !showLedger && ready && <LabWorldControls controls={controls} station={nearby} ready={ready} />}
-      {session.error && <div className={styles.error} role="alert">{session.error}
-        {!session.state && <button type="button" onClick={() => void session.action({ type: 'snapshot' })}>Retry market</button>}
+      {scene.status === 'unavailable' && <div className={styles.loading}>
+        <span role="status">This view could not start.</span>
+        <button type="button" onClick={scene.retry}>Retry view</button>
       </div>}
-      {showLedger && <Ledger session={session} close={() => setShowLedger(false)} />}
-      {station && <section className={styles.panel} aria-labelledby="market-counter" hidden={showLedger}>
-        <header><div><p className={styles.eyebrow}>{station.district} · {session.mode === 'fixture' ? 'Fixture' : 'Testnet'}</p>
-          <h2 id="market-counter">{station.service}</h2></div><button type="button" onClick={scene.close}>Close</button></header>
+      <MarketMovement controls={controls} nearby={nearby} ready={ready && !station && !sheet} />
+      {ready && !station && !sheet && scene.guildCall !== null &&
+        <GuildCry call={scene.guildCall} guild={session.state?.guild} />}
+      {sheet === 'satchel' && <MarketSatchel session={session} close={closeSheet} />}
+      {sheet === 'settings' && <MarketSettings session={session} close={closeSheet} firstPerson={firstPerson}
+        toggleFirstPerson={() => setFirstPerson((enabled) => !enabled)} />}
+      {sheet === 'map' && <MarketMapPanel samplePlayer={samplePlayer} waypoint={waypoint} close={closeSheet} follow={followMap} />}
+      {station && <section className={styles.panel} aria-labelledby="market-counter"
+        data-station={station.id} hidden={Boolean(sheet)}>
+        <header>
+          <div className={styles.counterTitle}>
+            <span className={styles.counterMark}><MarketIcon name={marketStationIcon(station.id)} /></span>
+            <div><p className={styles.kicker}>{station.district}</p><h2 id="market-counter">{station.service}</h2></div>
+          </div>
+          <SheetClose close={scene.close} />
+        </header>
         <div key={session.mode} className={styles.panelBody}>
-          {station.id === 'bank' ? <TownBank session={session} speak={speak} />
-            : station.id === 'rack' ? <FreightRack session={session} speak={speak} />
-              : <MerchantCounter key={station.id} station={station.id} session={session} speak={speak} />}
+          {station.kind === 'guild' ? <GuildCounter station={station.id} session={session} onWaypoint={setWaypoint} speak={speak} />
+            : station.id === 'bank' ? <TownBank session={session} speak={speak} />
+          : station.id === 'rack' ? <><FreightRack session={session} speak={speak} /><GuildFreightJob session={session} /></>
+              : station.id === 'faucet' ? <CaravanMint session={session} speak={speak} />
+                : <MerchantCounter key={station.id} station={station.id} session={session} speak={speak}
+                  markGuild={() => setWaypoint({ ...guildWorkBays['guild-registrar'].publicPoint, label: 'Guild Registrar' })} />}
         </div>
+        {!sheet && error}
       </section>}
+      {!station || sheet ? error && <div className={styles.toast}>{error}</div> : null}
     </section>
   </main>;
 }

@@ -10,13 +10,16 @@ function walletProvider() {
   return wallet;
 }
 
-export async function marketAction(mode: MarketMode, command: MarketCommand): Promise<MarketResponse> {
+export async function marketAction(mode: MarketMode, command: MarketCommand, signal?: AbortSignal): Promise<MarketResponse> {
   const reply = await fetch('/api/market', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, command }),
-  });
-  if (!reply.headers.get('content-type')?.includes('application/json')) throw Error('Start the market with npm run dev:lab.');
-  const body = await reply.json();
-  if (!reply.ok) throw Error(typeof body.error === 'string' ? body.error : 'The market did not accept the action.');
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, command }), signal,
+  }).catch(() => null);
+  if (!reply || reply.status === 404 || reply.status >= 500 || !reply.headers.get('content-type')?.includes('application/json')) {
+    throw Error('The market server is unavailable. Open the preview started by npm run dev:lab.');
+  }
+  const body: (Partial<MarketResponse> & { error?: unknown }) | null = await reply.json().catch(() => null);
+  if (!reply.ok) throw Error(typeof body?.error === 'string' ? body.error : 'The market did not accept the action.');
+  if (body?.state?.mode !== mode) throw Error('The market server returned an unexpected response.');
   return body as MarketResponse;
 }
 

@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { privateKeyToAccount } from 'viem/accounts';
+import { createLabServer } from '../integrations/http';
+import { LabRuntime } from '../integrations/runtime';
 import { OperationStore } from '../integrations/store';
-import { fixtureExchange, fixtureQuote, newBook, player, unit } from './book';
+import { claimStall, fixtureExchange, fixtureQuote, newBook, player, unit } from './book';
 import { parseMarket } from './requests';
 import { MarketRuntime } from './runtime';
 import { MarketStore } from './store';
@@ -21,6 +23,37 @@ describe('Caravan Exchange', () => {
     market = new MarketRuntime(store, journal, { testnet: false, origin });
   });
   afterEach(() => { store.close(); journal.close(); });
+
+  it('reports market readiness only through the private Lab proxy', async () => {
+    const runtime = new LabRuntime(journal, { testnet: false });
+    const server = createLabServer(runtime, { market, key: 'proxy-key', setupKey: 'setup-key', origin });
+    try {
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      const address = server.address();
+      if (!address || typeof address === 'string') throw Error('Market test could not bind.');
+      const url = `http://127.0.0.1:${address.port}/api/market`;
+      const headers = { 'x-mukaeb-lab': 'proxy-key' };
+      expect((await fetch(`${url}/status`)).status).toBe(403);
+      expect((await fetch(`${url}/status`, { headers: { ...headers, Origin: 'https://untrusted.example' } })).status).toBe(403);
+      expect(await (await fetch(`${url}/status`, { headers })).json()).toEqual({ testnet: false });
+      const response = await fetch(url, {
+        method: 'POST', headers: { ...headers, Origin: origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'fixture', command: { type: 'snapshot' } }),
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ state: { mode: 'fixture', live: { enabled: false } } });
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('serves fixture actions with no chain setup on a testnet-enabled Lab', async () => {
+    market = new MarketRuntime(store, journal, { testnet: true, origin });
+    const session = store.session(undefined, false).session;
+    const result = await market.handle(session, 'fixture', { type: 'restock', id: randomUUID() });
+    expect(result.state.live).toEqual({ enabled: true, bank: false, checkout: false, worker: false, pools: [] });
+    expect(result.settlement).toMatchObject({ status: 'confirmed', decision: { source: 'policy' } });
+  });
 
   it('exchanges town money, stocks the empty shelf once, delivers a filter, and pays a player stall', async () => {
     const owner = store.session(undefined, false).session;
@@ -46,7 +79,8 @@ describe('Caravan Exchange', () => {
     const delivered = await market.handle(owner, 'fixture', { type: 'deliver' });
     expect(delivered.state.delivered).toBe(true);
     expect(delivered.state.bag['salt-crate']).toBe(1);
-    await market.handle(owner, 'fixture', { type: 'claim-stall' });
+    await expect(market.handle(owner, 'fixture', { type: 'claim-stall' })).rejects.toThrow(/Guild Registrar/);
+    store.change('fixture', (book) => claimStall(book, `fixture:${owner.key}`));
     await market.handle(owner, 'fixture', { type: 'list-item', item: 'salt-crate', price: 3 });
     await market.handle(owner, 'fixture', { type: 'assign-clerk' });
     await exchange(buyer);

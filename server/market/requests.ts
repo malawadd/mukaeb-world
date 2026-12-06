@@ -1,4 +1,5 @@
-import { marketDefinition, type MarketCommand, type MarketMode } from '../../src/market/protocol';
+import { marketDefinition, marketDialogueLimits, type MarketCommand, type MarketMode } from '../../src/market/protocol';
+import { validGuildCommand } from './guild-requests';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const sellers = ['glasswind', 'windscar', 'stall'];
@@ -15,15 +16,25 @@ function keys(value: Record<string, unknown>, ...fields: string[]) {
   return Object.keys(value).length === fields.length && fields.every((name) => Object.hasOwn(value, name));
 }
 
+function dialogueHistory(value: unknown) {
+  return Array.isArray(value) && value.length <= marketDialogueLimits.history && value.every((turn: unknown) =>
+    record(turn) && keys(turn, 'speaker', 'text') && (turn.speaker === 'player' || turn.speaker === 'merchant')
+    && text(turn.text, marketDialogueLimits.text));
+}
+
 function valid(command: Record<string, unknown>) {
   const { type } = command;
   if (typeof type !== 'string') return false;
   if (simples.includes(type)) return keys(command, 'type');
   switch (type) {
+    case 'guild': return keys(command, 'type', 'action') && validGuildCommand(command.action);
     case 'talk':
-      return keys(command, 'type', 'station', 'message') && typeof command.station === 'string'
-        && Object.hasOwn(marketDefinition.positions, command.station) && text(command.message, 180);
-    case 'restock': return keys(command, 'type', 'id') && matches(command.id, uuid);
+      return (keys(command, 'type', 'station', 'message')
+        || keys(command, 'type', 'station', 'message', 'history') && dialogueHistory(command.history))
+        && typeof command.station === 'string' && Object.hasOwn(marketDefinition.positions, command.station)
+        && text(command.message, marketDialogueLimits.text);
+    case 'restock':
+    case 'claim-credit': return keys(command, 'type', 'id') && matches(command.id, uuid);
     case 'quote':
       return keys(command, 'type', 'pool', 'from', 'amount') && (command.pool === 'standard' || command.pool === 'guarded')
         && (command.from === 'WIND' || command.from === 'GLASS') && quantity(command.amount, 25);

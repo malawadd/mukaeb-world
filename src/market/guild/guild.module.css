@@ -1,0 +1,97 @@
+.guild, .stack { display: grid; gap: .68rem; align-items: start; min-width: 0; }
+.guild h3, .freightJob h3 { margin: 0; font: 630 1rem/1.25 var(--display); }
+.guild :is(button, input, select, textarea) { font-family: var(--body); }
+.session {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-bottom: .46rem;
+  border-bottom: 1px solid #d9b37b43; color: #cbb28d; font: 700 .62rem/1.2 var(--body);
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.emblem {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .6rem .74rem .64rem; border: 1px solid #aa8e5a80; border-radius: .38rem;
+  background: radial-gradient(ellipse at 0 0, #a9784562, transparent 72%), #2e2c23;
+  box-shadow: inset 0 0 0 2px #e5bb7f0b; min-width: 0;
+}
+.emblem[data-state='active'] { background: radial-gradient(ellipse at 0 0, #587e694d, transparent 72%), #293c33; }
+.emblem > div > span { display: block; color: #d5bd93; font: 650 .66rem/1.1 var(--body); letter-spacing: .045em; }
+.emblem > div > strong { display: block; margin-top: .13rem; font: 610 1.44rem/1.02 var(--display); overflow-wrap: anywhere; }
+.emblem > b { flex: 0 0 auto; font-size: .76rem; color: #e1c38a; }
+.row { display: flex; align-items: center; gap: .43rem; flex-wrap: wrap; }
+.small, .primary, .tab, .pitch, .guild input:not([type='checkbox']), .guild select, .guild textarea {
+  min-height: 2.2rem; border: 1px solid #ceb18151; border-radius: .3rem;
+  color: #f5e7cb; background: #35423a; padding: .34rem .54rem; font: 620 .76rem/1.15 var(--body);
+}
+.small, .primary { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; width: fit-content; }
+.small svg { width: 14px; height: 14px; color: #edc584; }
+.small:not(:disabled):hover, .tab:not([aria-pressed='true']):hover { background: #4a5141; border-color: #d3b077ab; }
+.primary { color: #2c2317; background: #edc589; border-color: #ffe0ac9e; padding-inline: .75rem; }
+.primary:not(:disabled):hover { background: #ffe0a6; }
+.guild button:disabled, .freightJob button:disabled { opacity: .50; cursor: default; }
+.pitches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .34rem; padding: 0; margin: 0; border: 0; }
+.pitches legend { color: #ecdcba; font: 650 .78rem/1.22 var(--body); padding: 0 0 .24rem; }
+.pitch { display: flex; align-items: center; gap: .34rem; min-width: 0; }
+.pitch b { color: #e5bf83; }
+.pitch span { font-size: .64rem; color: #e0cfb0; }
+.pitch[aria-pressed='true'] { color: #ffe4a4; background: #4b5036; border-color: #edc589; }
+.field { display: grid; align-items: start; gap: .27rem; font: 630 .76rem/1.18 var(--body); }
+.guild input:not([type='checkbox']), .guild select, .guild textarea {
+  background: #192622; width: 100%; min-width: 0; padding-inline: .54rem;
+}
+.guild input::placeholder, .guild textarea::placeholder { color: #beb6a3; font-weight: 450; }
+.guild textarea { resize: vertical; min-height: 4.25rem; line-height: 1.37; }
+.note, .notice, .empty {
+  color: #d1c4a8; font: 510 .73rem/1.37 var(--body); margin: 0;
+}
+.notice, .empty { padding: .54rem .61rem; border-radius: .33rem; background: #141e1b; border: 1px solid #d5ae6b3a; }
+.notice { color: #f0d89b; }
+.tabs { display: flex; gap: .22rem; padding: .18rem; border: 1px solid #d2ab7157; border-radius: .38rem; background: #17231f; }
+.tab { flex: 1; background: transparent; border-color: transparent; min-height: 1.9rem; }
+.tab[aria-pressed='true'] { background: #d0b480; color: #312a1d; }
+.order {
+  display: grid; gap: .41rem; min-width: 0; padding: .59rem .64rem; border: 1px solid #cbc0973b; border-radius: .35rem;
+  background: linear-gradient(155deg, #3a4a3d, #26352e 80%); font: 560 .78rem/1.22 var(--body);
+}
+.orderTitle { display: flex; align-items: center; justify-content: space-between; gap: .44rem; }
+.item, .coin { display: inline-flex; align-items: center; gap: .25rem; }
+.item { font-weight: 660; }
+.item > span {
+  display: inline-grid; place-items: center; flex: 0 0 auto; width: 1.25rem; height: 1.25rem; border-radius: .23rem;
+  background: #614d38; border: 1px solid #d19a6b62; color: #e8a06f; font-size: .81rem;
+}
+.item[data-item='rough-hide'] > span { color: #e6bc97; }
+.item[data-item='glass-sand'] > span { color: #a5ead6; background: #344e45; }
+.item[data-item='salt-crate'] > span { color: #f0d6a9; background: #576049; }
+.item[data-item='storm-filter'] > span { color: #a7e2d1; background: #375959; }
+.coin { color: #eed09a; white-space: nowrap; font: 650 .78rem/1.15 var(--body); }
+.coin[data-coin='GLASS'] { color: #a3e1d0; }
+.coin svg { width: 15px; height: 15px; }
+.coin small { color: #dbcaa9; font-size: .57rem; letter-spacing: .035em; }
+.quantity, .tag { color: #efdbab; font: 650 .72rem/1.25 var(--body); }
+.quantity small { color: #c1b999; font-size: .67rem; }
+.tag { text-align: right; }
+.fill, .freightQuote, .freightJob { display: grid; gap: .47rem; padding: .43rem 0 0; border-top: 1px solid #b69a6460; }
+.fillControls { display: grid; grid-template-columns: minmax(3rem, .8fr) minmax(4rem, .9fr) auto; gap: .48rem; align-items: end; }
+.fillControls > div { min-height: 2.2rem; display: grid; align-content: center; gap: .08rem; }
+.fillControls > div > small, .vault small { display: block; color: #c9bb9d; font-size: .65rem; }
+.checkbox { display: flex; align-items: center; gap: .35rem; font: 550 .73rem/1.2 var(--body); }
+.checkbox input { accent-color: #e6c186; }
+.details { padding: .35rem 0; font: 560 .74rem/1.3 var(--body); }
+.details summary { cursor: pointer; color: #f1d6a1; }
+.details dl { margin: .35rem 0; }
+.details dl > div { display: grid; grid-template-columns: 5.3rem 1fr; gap: .3rem; padding: .14rem 0; }
+.details dt { color: #daccad; }
+.details dd { margin: 0; overflow-wrap: anywhere; color: #a9ded0; }
+.detailLine { margin: 0; color: #e0d3b7; font-size: .73rem; }
+.detailLine b { color: #f1ddb3; margin-right: .22rem; }
+.receipt { color: #bbecda; font: 640 .72rem/1.2 var(--body); text-underline-offset: .16rem; }
+.volume { border-collapse: collapse; text-align: left; font: 540 .72rem/1.19 var(--body); }
+.volume caption { text-align: left; margin-bottom: .35rem; color: #ead6ad; font-weight: 660; }
+.volume th, .volume td { border-bottom: 1px solid #d2b48256; padding: .43rem .19rem; }
+.volume td small { display: block; color: #c2b69b; margin-top: .14rem; font-size: .65rem; }
+.ruleList { display: grid; gap: .35rem; padding: 0; margin: .35rem 0; list-style: none; }
+.ruleList li { display: flex; align-items: center; justify-content: space-between; gap: .4rem; font-size: .72rem; }
+.vault { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.freightJob { margin-top: .8rem; }
+@media (pointer: coarse) {
+  .guild button, .guild input, .guild select, .freightJob button { min-height: 2.6rem; }
+}

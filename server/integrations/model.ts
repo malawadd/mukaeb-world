@@ -16,7 +16,7 @@ export interface DialogueModel {
   respond(station: StationId, facts: { beat: string; budget?: number; cost?: number }): Promise<Recommendation>;
 }
 
-function callCodex(directory: string, prompt: string) {
+function callCodex(directory: string, prompt: string, timeoutMs: number) {
   return new Promise<string>((resolve, reject) => {
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => environmentKeys.has(key.toUpperCase())));
     const child = spawn(process.env.MUKAEB_CODEX_BIN || 'codex', [
@@ -26,7 +26,7 @@ function callCodex(directory: string, prompt: string) {
       '--output-schema', join(directory, 'response.json'), '--color', 'never', '-',
     ], { cwd: directory, env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     let output = '';
-    const limit = setTimeout(() => { child.kill(); reject(new Error('Codex dialogue timed out')); }, 35_000);
+    const limit = setTimeout(() => { child.kill(); reject(new Error('Codex dialogue timed out')); }, timeoutMs);
     child.stdin.on('error', () => undefined);
     child.stdout.setEncoding('utf8').on('data', (text: string) => {
       output += text;
@@ -42,12 +42,12 @@ function callCodex(directory: string, prompt: string) {
   });
 }
 
-export async function askIsolatedCodex(prompt: string, outputSchema: object): Promise<unknown> {
+export async function askIsolatedCodex(prompt: string, outputSchema: object, timeoutMs = 35_000): Promise<unknown> {
     const directory = await mkdtemp(join(tmpdir(), 'mukaeb-npc-'));
     const schemaPath = join(directory, 'response.json');
     try {
       await writeFile(schemaPath, JSON.stringify(outputSchema), { flag: 'wx' });
-      return JSON.parse(await callCodex(directory, prompt)) as unknown;
+    return JSON.parse(await callCodex(directory, prompt, timeoutMs)) as unknown;
     } finally {
       await unlink(schemaPath).catch(() => undefined);
       await rmdir(directory).catch(() => undefined);

@@ -1,12 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { marketDefinition, type MarketCoin, type MarketHex, type MarketItem, type MarketMode, type MarketOffer,
   type MarketPool, type MarketQuote, type MarketSeller, type MarketSettlement, type MarketSnapshot } from '../../src/market/protocol';
+import type { CreditTransaction } from './credit-chain';
+import type { GuildJournal } from './guild-book';
 
 type Player = { bag: Record<MarketItem, number>; coins: Record<MarketCoin, number>; delivered: boolean };
 type Stall = { owner: string; clerk: boolean; item: MarketItem | null; price: number | null };
-export type Sale = MarketOffer & { buyer: string; station: MarketSeller; phase: 'offered' | 'issued' | 'paid' | 'expired' };
+export type Sale = MarketOffer & { buyer: string; station: MarketSeller; phase: 'offered' | 'issued' | 'paid' | 'expired'; fulfilledAt?: number };
 export type Exchange = MarketQuote & { buyer: string; spent: boolean };
-export type Entry = { owner: string; settlement: MarketSettlement; usedHash?: MarketHex };
+export type Entry = {
+  owner: string;
+  settlement: MarketSettlement;
+  usedHash?: MarketHex;
+  credit?: { requestedAt: number; prepared?: CreditTransaction };
+};
 export type MarketBook = {
   players: Record<string, Player>;
   stock: Record<MarketItem, number>;
@@ -15,6 +22,8 @@ export type MarketBook = {
   quotes: Record<string, Exchange>;
   operations: Record<string, Entry>;
   usedHashes: Record<string, string>;
+  balanceBlocks?: Record<string, string>;
+  guild?: GuildJournal;
   restock: { id: string; until: number } | null;
   workerAttempts: number[];
   pool: Record<MarketPool, { WIND: number; GLASS: number; netOutflow: number }>;
@@ -46,6 +55,12 @@ export function coins(amount: number) {
   return (amount / unit).toFixed(6).replace(/\.?0+$/, '');
 }
 
+export function recordBalanceBlock(book: MarketBook, account: string, block: bigint) {
+  const floors = book.balanceBlocks ??= {};
+  const wallet = account.toLowerCase();
+  if (block > BigInt(floors[wallet] ?? '0')) floors[wallet] = block.toString();
+}
+
 export function reserved(book: MarketBook, station: MarketSeller, now = Date.now()) {
   return Object.values(book.sales).filter((sale) => sale.station === station &&
     (sale.phase === 'issued' || sale.phase === 'offered' && sale.expiresAt > now)).length;
@@ -53,6 +68,10 @@ export function reserved(book: MarketBook, station: MarketSeller, now = Date.now
 
 export function snapshot(book: MarketBook, identity: string, mode: MarketMode, wallet: MarketHex | null): MarketSnapshot {
   const owner = player(book, identity, mode);
+  const operations = Object.values(book.operations)
+    .filter((entry) => entry.owner === identity || entry.settlement.kind === 'restock').reverse();
+  const unfinished = operations.filter(({ settlement }) => settlement.status === 'ready' || settlement.status === 'pending').slice(0, 16);
+  const finished = operations.filter(({ settlement }) => settlement.status !== 'ready' && settlement.status !== 'pending').slice(0, 16);
   return {
     mode, wallet, bag: owner.bag, delivered: owner.delivered,
     stock: { 'storm-filter': Math.max(0, book.stock['storm-filter'] - reserved(book, 'glasswind')),
@@ -60,9 +79,7 @@ export function snapshot(book: MarketBook, identity: string, mode: MarketMode, w
     balances: { WIND: coins(owner.coins.WIND), GLASS: coins(owner.coins.GLASS) },
     stall: book.stall && { ...book.stall, mine: book.stall.owner === identity },
     live: { bank: false, checkout: false, worker: false, pools: [] },
-    operations: Object.values(book.operations)
-      .filter((entry) => entry.owner === identity || entry.settlement.kind === 'restock')
-      .slice(-16).reverse().map((entry) => entry.settlement),
+    operations: [...unfinished, ...finished].map((entry) => entry.settlement),
   };
 }
 
@@ -142,6 +159,7 @@ export function fulfill(book: MarketBook, mode: MarketMode, sale: Sale) {
   if (sale.station === 'stall' && book.stall) Object.assign(book.stall, { item: null, price: null });
   else book.stock[sale.item]--;
   owner.bag[sale.item]++;
+  sale.fulfilledAt = Date.now();
   sale.phase = 'paid';
 }
 

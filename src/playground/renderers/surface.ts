@@ -1,7 +1,7 @@
 import { Application } from 'pixi.js';
 import type { RendererCallbacks } from './types';
 
-type SurfaceOptions = { background?: number; backgroundAlpha?: number };
+type SurfaceOptions = { background?: number; backgroundAlpha?: number; antialias?: boolean };
 
 export async function createSurface(host: HTMLElement, callbacks: RendererCallbacks, options: SurfaceOptions = {}) {
   const app = new Application();
@@ -11,7 +11,7 @@ export async function createSurface(host: HTMLElement, callbacks: RendererCallba
   });
   const resolution = () => Math.min(1.5, window.devicePixelRatio || 1);
   await app.init({
-    ...dimensions(), resolution: resolution(), autoDensity: true, antialias: true,
+    ...dimensions(), resolution: resolution(), autoDensity: true, antialias: options.antialias ?? true,
     background: options.background ?? 0xdfae78, backgroundAlpha: options.backgroundAlpha ?? 1,
     preference: 'webgl', preferWebGLVersion: 2,
     autoStart: false, sharedTicker: false, powerPreference: 'low-power',

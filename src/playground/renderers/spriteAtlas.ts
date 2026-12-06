@@ -1,11 +1,13 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import { AmbientLight, DirectionalLight, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { conversationSpeechDuration } from '../../character/animations/conversation';
+import { guildWorkSpriteFrames, guildWorkSpriteRow } from '../../character/animations/guildWork';
 import { appearanceKey, type MukaebAppearance } from '../../character/appearance';
 import { createMukaeb } from '../../character/rig/character';
 import { disposeTree } from '../../character/rig/geometry';
+import { dressGuildCharacter, type GuildCostume } from '../../character/rig/guildCostume';
 import { keeperDialogue } from '../dialogue';
-import { cameraYaw, guideAppearance, overheadElevation, positionConversationRig, positionRig, prepareConversationRig,
+import { cameraYaw, guideAppearance, overheadElevation, positionConversationRig, positionGuildWorkFrame, positionRig, prepareConversationRig,
   type PoseMode, type Rig, type RigConversation } from './actors';
 
 const width = 152;
@@ -30,7 +32,7 @@ const poses = [
   { mode: 'wave', time: .25 }, { mode: 'wave', time: 1.05 },
   { mode: 'cheer', time: 0 }, { mode: 'cheer', time: .36 },
 ] satisfies { mode: PoseMode; time: number; reach?: number }[];
-type AtlasFrame = { mode: PoseMode; time: number; reach?: number } | RigConversation;
+type AtlasFrame = { mode: PoseMode; time: number; reach?: number } | { work: GuildCostume; frame: number } | RigConversation;
 
 function conversationRows(count: number, role: 'speak' | 'listen' | 'idle', holding = false): RigConversation[] {
   return Array.from({ length: count }, (_, index) => {
@@ -44,6 +46,12 @@ function conversationRows(count: number, role: 'speak' | 'listen' | 'idle', hold
 
 const avatarPoses = [...poses, ...conversationRows(listenSamples, 'listen'), ...conversationRows(carrySamples, 'listen', true)];
 const guidePoses = [poses[0], poses[14], poses[15], ...conversationRows(speakSamples, 'speak'), ...conversationRows(quietSamples, 'idle')];
+const guildSpeakSamples = 6;
+const guildQuietSamples = 2;
+const guildPoseCount = 3 + guildSpeakSamples + guildQuietSamples;
+const guildAtlas = new Map<GuildCostume, HTMLCanvasElement>();
+const guildWorkAtlas = new Map<GuildCostume, HTMLCanvasElement>();
+const guildStyles = { registrar: 'steady', directory: 'warm', crier: 'bright', comptroller: 'steady' } as const;
 let lastBake: { key: string; avatar: HTMLCanvasElement; guide: HTMLCanvasElement } | undefined;
 
 export const spriteUnitsPerPixel = worldHeight / height;
@@ -68,6 +76,7 @@ function renderSheet(
   try {
     for (const [row, frame] of frames.entries()) {
       if ('mode' in frame) positionRig(rig, frame.mode, frame.time, false, frame.reach);
+      else if ('work' in frame) positionGuildWorkFrame(rig, frame.work, frame.frame);
       else positionConversationRig(rig, frame);
       for (let direction = 0; direction < directions; direction++) {
         rig.root.rotation.y = direction * Math.PI / 4;
@@ -103,7 +112,7 @@ function createSheet(canvas: HTMLCanvasElement, rows: number) {
   };
 }
 
-function renderAtlases(appearance: MukaebAppearance) {
+function useAtlasStage<T>(draw: (renderer: WebGLRenderer, scene: Scene, camera: OrthographicCamera) => T) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   const scene = new Scene();
@@ -117,14 +126,57 @@ function renderAtlases(appearance: MukaebAppearance) {
   camera.position.set(0, targetY + Math.sin(overheadElevation) * 7, Math.cos(overheadElevation) * 7);
   camera.lookAt(0, targetY, 0);
   try {
-    return {
-      avatar: renderSheet(renderer, scene, camera, createMukaeb(appearance), avatarPoses),
-      guide: renderSheet(renderer, scene, camera, createMukaeb(guideAppearance), guidePoses),
-    };
+    return draw(renderer, scene, camera);
   } finally {
     renderer.dispose();
     renderer.forceContextLoss();
   }
+}
+
+function renderAtlases(appearance: MukaebAppearance) {
+  return useAtlasStage((renderer, scene, camera) => ({
+    avatar: renderSheet(renderer, scene, camera, createMukaeb(appearance), avatarPoses),
+    guide: renderSheet(renderer, scene, camera, createMukaeb(guideAppearance), guidePoses),
+  }));
+}
+
+function guildPoses(role: GuildCostume) {
+  const expression = [...conversationRows(guildSpeakSamples, 'speak'), ...conversationRows(guildQuietSamples, 'idle')]
+    .map((frame) => ({ ...frame, style: guildStyles[role] }));
+  return [poses[0], poses[14], poses[15], ...expression];
+}
+
+function guildTextureRow(row: number) {
+  if (row < 3) return row;
+  if (row < 3 + speakSamples) return 3 + Math.floor((row - 3) / speakSamples * guildSpeakSamples);
+  return 3 + guildSpeakSamples + Math.floor((row - 3 - speakSamples) / quietSamples * guildQuietSamples);
+}
+
+export function bakeGuildGuides(roles: readonly GuildCostume[]) {
+  const unique = [...new Set(roles)];
+  const missing = unique.filter((role) => !guildAtlas.has(role));
+  if (missing.length) useAtlasStage((renderer, scene, camera) => {
+    for (const role of missing) {
+      function rig() {
+        const actor = createMukaeb(guideAppearance);
+        try { dressGuildCharacter(actor, role); }
+        catch (error) { disposeTree(actor.root); throw error; }
+        return actor;
+      }
+      const work = guildWorkSpriteFrames(role).map((frame) => ({ work: role, frame }));
+      guildWorkAtlas.set(role, renderSheet(renderer, scene, camera, rig(), work));
+      guildAtlas.set(role, renderSheet(renderer, scene, camera, rig(), guildPoses(role)));
+    }
+  });
+  const sheets = new Map(unique.map((role) => [role, createSheet(guildAtlas.get(role)!, guildPoseCount)]));
+  const workSheets = new Map(unique.map((role) => [role, createSheet(guildWorkAtlas.get(role)!, guildWorkSpriteFrames(role).length)]));
+  return {
+    texture(role: GuildCostume, yaw: number, row: number) { return sheets.get(role)!.texture(yaw, guildTextureRow(row)); },
+    workTexture(role: GuildCostume, yaw: number, elapsed: number, reduced: boolean) {
+      return workSheets.get(role)!.texture(yaw, guildWorkSpriteRow(role, elapsed, reduced));
+    },
+    destroy() { for (const sheet of [...sheets.values(), ...workSheets.values()]) sheet.destroy(); },
+  };
 }
 
 export function bakeSprites(appearance: MukaebAppearance) {

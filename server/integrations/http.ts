@@ -4,6 +4,7 @@ import type { LabRuntime } from './runtime';
 import { isOperationId, parseRequest } from './requests';
 import { marketHttp } from '../market/http';
 import type { MarketRuntime } from '../market/runtime';
+import { guildFreightHttp } from '../market/guild-freight-http';
 
 function sameKey(key: string | string[] | undefined, expected: string) {
   return typeof key === 'string' && Buffer.byteLength(key) === Buffer.byteLength(expected)
@@ -35,6 +36,10 @@ export function createLabServer(runtime: LabRuntime, config: { key: string; setu
     if (!sameKey(req.headers['x-mukaeb-lab'], setup ? config.setupKey : config.key)) return reply(res, 403, { error: 'Private Lab endpoint.' });
     const origin = req.headers.origin;
     if (origin && origin !== config.origin) return reply(res, 403, { error: 'Unexpected Lab origin.' });
+    if (config.market && await guildFreightHttp(config.market, req, res, path)) return;
+    if (req.method === 'GET' && path === '/api/market/status' && config.market) {
+      return reply(res, 200, { testnet: config.market.options.testnet });
+    }
     if (path === '/api/market' && config.market) return marketHttp(config.market, req, res, readJson, reply);
     if (req.method === 'GET' && path === '/api/integrations/status') return reply(res, 200, runtime.status());
     const id = path?.match(/^\/api\/integrations\/operations\/([^/]+)$/)?.[1];

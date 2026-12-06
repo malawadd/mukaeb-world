@@ -1,69 +1,124 @@
-import { useState } from 'react';
-import { Facts, coinName, itemName, Settlement, trimAddress, useExpiry } from './marketControls';
-import { marketDefinition, type MarketItem, type MarketOffer, type MarketSeller, type MarketSettlement } from './protocol';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { coinName, itemName, MarketCoinMark, MarketItemArt, Settlement, trimAddress, useActiveSettlement, useExpiry } from './marketControls';
+import {
+  marketDefinition, marketDialogueLimits, type MarketCoin, type MarketDialogueTurn, type MarketItem, type MarketOffer,
+  type MarketResponse, type MarketSeller, type MarketSettlement,
+} from './protocol';
 import type { MarketSession } from './useMarketSession';
-import styles from './market.module.css';
+import styles from './counter.module.css';
 
-type CounterProps = { station: MarketSeller; session: MarketSession; speak: (line: string) => void };
+type CounterProps = { station: MarketSeller; session: MarketSession; speak: (line: string) => void; markGuild?: () => void };
+type ConversationLine = MarketDialogueTurn & Pick<MarketResponse, 'dialogueSource'>;
+const { history: historyLimit, text: questionLimit } = marketDialogueLimits;
 
-const greetings: Record<MarketSeller, string> = {
-  glasswind: '“The last dust storm clogged every filter on the east road. The next crate hasn’t come in.”',
-  windscar: '“Salt from our ridge. Put a crate on your cart and the Ash Road will know where you came from.”',
-  stall: '“There’s space under this awning. A merchant could do well here.”',
-};
+const stories = {
+  glasswind: 'The storm emptied my shelf. Ask the quartermaster to bring in a crate.',
+  windscar: 'Fresh salt from the ridge. It’ll keep the caravan’s supplies through the dust.',
+  stall: 'The Guild issues shop licenses. The registrar has six pitches beside the hall.',
+} as const;
 
-function StallOwner({ session }: { session: MarketSession }) {
+function Shelf({ item, quantity, price, coin, note }: {
+  item: MarketItem; quantity: number; price?: number; coin?: MarketCoin; note?: ReactNode;
+}) {
+  return <div className={styles.shelf} data-sold-out={!quantity}>
+    <div className={styles.plinth}><MarketItemArt item={item} /></div>
+    <div className={styles.shelfLabel}>
+      <strong>{itemName(item)}</strong>
+      {price !== undefined && coin && <span className={styles.price}><MarketCoinMark coin={coin} />{price} {coinName(coin)}</span>}
+      {note ?? <span className={styles.quantity}>{quantity ? `${quantity} on the shelf` : 'Sold out'}</span>}
+    </div>
+  </div>;
+}
+
+function StallOwner({ session, reply }: { session: MarketSession; reply: (line?: string) => void }) {
   const { state, busy } = session;
   const [item, setItem] = useState<MarketItem>(state?.stall?.item ?? 'salt-crate');
   const [price, setPrice] = useState(String(state?.stall?.price ?? 6));
   if (!state?.stall?.mine) return null;
   const repricing = state.stall.item === item;
-  return <div className={styles.owner}>
-    <Facts items={[
-      ['Clerk', state.stall.clerk ? 'Assigned' : 'Unassigned'],
-      ['On the shelf', state.stall.item ? `${itemName(state.stall.item)} · ${state.stall.price} GLASS` : 'Empty'],
-    ]} />
-    {!state.stall.clerk && <button type="button" disabled={busy} onClick={() => void session.action({ type: 'assign-clerk' })}>Assign agent clerk</button>}
-    <form className={styles.ownerForm} onSubmit={(event) => {
-      event.preventDefault();
-      void session.action({ type: 'list-item', item, price: Number(price) });
-    }}>
-      <label>Item to list <select value={item} onChange={(event) => setItem(event.target.value as MarketItem)} disabled={busy}>
-        {(['salt-crate', 'storm-filter'] as const).map((key) => <option key={key} value={key}>{itemName(key)} ({state.bag[key]})</option>)}
-      </select></label>
-      <label>Price in GLASS <input type="number" value={price} min={1} max={100} step={1} required disabled={busy}
-        onChange={(event) => setPrice(event.target.value)} /></label>
-      <button type="submit" className={styles.primary} disabled={busy || !repricing && !state.bag[item]}>
-        {repricing ? 'Update asking price' : 'Put on the shelf'}
-      </button>
-    </form>
-  </div>;
+  const readyToList = repricing || state.bag[item] > 0;
+
+  return <section className={styles.stallOwner} aria-label="Your stall">
+    <div className={styles.stallLine}>
+      <span>{state.stall.clerk ? 'Clerk on duty' : 'Clerk needed'}</span>
+      {state.stall.item && <b>{itemName(state.stall.item)} · {state.stall.price} GLASS</b>}
+    </div>
+    {!state.stall.clerk
+      ? <button className={styles.primary} type="button" disabled={busy}
+        onClick={() => void session.action({ type: 'assign-clerk' }).then((result) => reply(result?.message))}>Assign agent clerk</button>
+      : <form className={styles.stallForm} onSubmit={(event) => {
+        event.preventDefault();
+        void session.action({ type: 'list-item', item, price: Number(price) }).then((result) => reply(result?.message));
+      }}>
+        <fieldset className={styles.stockPicker}>
+          <legend>Choose what to sell</legend>
+          {(['salt-crate', 'storm-filter'] as const).map((key) => <button key={key} type="button"
+            aria-pressed={item === key} disabled={busy || (!state.bag[key] && state.stall?.item !== key)}
+            onClick={() => setItem(key)}>
+            <MarketItemArt item={key} /><span>{itemName(key)} <small>×{state.bag[key]}</small></span>
+          </button>)}
+        </fieldset>
+        <label className={styles.stallPrice}><MarketCoinMark coin="GLASS" /><span>Price in GLASS</span>
+          <input type="number" value={price} min={1} max={100} step={1} required disabled={busy}
+            onChange={(event) => setPrice(event.target.value)} />
+        </label>
+        <button type="submit" className={styles.primary} disabled={busy || !readyToList}>
+          {repricing ? 'Update asking price' : 'Put on the shelf'}
+        </button>
+        {!readyToList && <small className={styles.caption}>Bring something in your bag to sell.</small>}
+      </form>}
+  </section>;
 }
 
-export function MerchantCounter({ station, session, speak }: CounterProps) {
+export function MerchantCounter({ station, session, speak, markGuild }: CounterProps) {
   const [message, setMessage] = useState('');
-  const [response, setResponse] = useState('');
+  const [notice, setNotice] = useState('');
+  const [chat, setChat] = useState(false);
+  const [conversation, setConversation] = useState<ConversationLine[]>([]);
+  const transcript = useRef<HTMLOListElement>(null);
   const [offer, setOffer] = useState<MarketOffer>();
   const [trade, setTrade] = useState<MarketSettlement>();
   const [restock, setRestock] = useState<MarketSettlement>();
   const { mode, state, busy } = session;
   const seconds = useExpiry(offer?.expiresAt);
-  const seller = station === 'stall' ? state?.stall?.item : station === 'glasswind' ? 'storm-filter' : 'salt-crate';
-  const goods = seller ? marketDefinition.goods[seller] : undefined;
-  const stock = seller && state ? (station === 'stall' ? 1 : state.stock[seller]) : 0;
+  const stall = station === 'stall' ? state?.stall : null;
+  const item = station === 'stall' ? stall?.item : station === 'glasswind' ? 'storm-filter' : 'salt-crate';
+  const goods = item ? marketDefinition.goods[item] : undefined;
+  const stock = item && state ? (stall ? 1 : state.stock[item]) : 0;
   const worker = state?.operations.find(({ id }) => id === restock?.id) ?? restock
     ?? (station === 'glasswind' ? state?.operations.find(({ kind }) => kind === 'restock') : undefined);
   const operation = state?.operations.find(({ id }) => id === trade?.id) ?? trade;
-  const signed = mode === 'fixture' || !!state?.wallet;
-  const checkoutAvailable = signed && (mode === 'fixture' || !!state?.live.checkout);
+  const signed = mode === 'fixture' || Boolean(state?.wallet);
+  const ready = Boolean(state && !busy);
+  const checkoutAvailable = signed && (mode === 'fixture' || Boolean(state?.live.checkout));
+  const moved = station === 'stall' && state?.guild?.shops.find((shop) => shop.id === 'legacy-stall')?.pitch;
+  const canOrder = stock > 0 && !moved && !stall?.mine && (!stall || stall.clerk);
+  const canRestock = station === 'glasswind' && stock === 0 && worker?.status !== 'pending';
+  const showDirections = station === 'stall' && (!stall || Boolean(moved));
+  const restartBlocked = mode === 'testnet' && !state?.live.worker;
+  const settlementPending = useActiveSettlement(operation);
 
-  const say = (line?: string) => { if (line) { setResponse(line); speak(line); } };
+  function say(line?: string) {
+    if (!line) return;
+    setNotice(line);
+    speak(line);
+  }
 
   async function talk() {
-    if (!message.trim()) return;
-    const result = await session.action({ type: 'talk', station, message: message.trim() });
-    say(result?.message);
-    if (result) setMessage('');
+    const question = message.trim();
+    if (!question) return;
+    const history = conversation.map(({ speaker, text }) => ({ speaker, text: text.slice(0, questionLimit).trim() }));
+    const result = await session.action({ type: 'talk', station, message: question, ...(history.length ? { history } : {}) });
+    if (!result?.message) return;
+    const answer = result.message;
+    const exchange: ConversationLine[] = [
+      { speaker: 'player', text: question },
+      { speaker: 'merchant', text: answer, dialogueSource: result.dialogueSource },
+    ];
+    setConversation((previous) => [...previous, ...exchange].slice(-historyLimit));
+    setNotice('');
+    setMessage((draft) => draft.trim() === question ? '' : draft);
+    speak(answer);
   }
 
   async function procure() {
@@ -86,36 +141,61 @@ export function MerchantCounter({ station, session, speak }: CounterProps) {
     if (result) setOffer(undefined);
   }
 
-  return <>
-    <p className={styles.narrative}>{station === 'glasswind' && stock > 0
-      ? '“The freight crew brought fresh filters. These will stand up to the dust on the east road.”'
-      : greetings[station]}</p>
-    {goods && seller && <Facts items={[
-      ['Ware', itemName(seller)], ['On hand', stock], ['Currency', coinName(station === 'stall' ? 'GLASS' : goods.coin)],
-    ]} />}
-    <form className={styles.inputLine} onSubmit={(event) => { event.preventDefault(); void talk(); }}>
-      <label>Talk to the merchant <input type="text" maxLength={180} value={message} onChange={(event) => setMessage(event.target.value)}
-        placeholder={station === 'glasswind' ? 'Do you have a storm filter?' : 'What are you selling?'} /></label>
-      <button type="submit" disabled={busy || !message.trim()}>Ask</button>
-    </form>
-    {station === 'stall' && !state?.stall && <button type="button" className={styles.primary} disabled={!signed || busy}
-      onClick={() => void session.action({ type: 'claim-stall' }).then((result) => say(result?.message))}>Claim this stall</button>}
-    {station === 'stall' && <StallOwner session={session} />}
-    <div className={styles.buttons}>
-      {station === 'glasswind' && <button type="button" disabled={busy || (mode === 'testnet' && (!signed || !state?.live.worker))
-        || worker?.status === 'pending'} onClick={() => void procure()}>Ask worker to restock</button>}
-      {goods && !(station === 'stall' && state?.stall?.mine) && <button type="button" disabled={busy || !checkoutAvailable}
-        onClick={() => void requestOffer()}>Ask for an offer</button>}
-    </div>
-    {response && <p className={styles.notice} role="status">{response}</p>}
-    {worker && <Settlement operation={worker} session={session} />}
-    {offer && <section className={styles.quote} aria-label="Merchant offer">
-      <Facts items={[
-        ['Offered', itemName(offer.item)], ['Price', `${offer.price} ${offer.coin}`],
-        ['Seller', trimAddress(offer.seller)], ['Offer expires', seconds ? `${seconds}s` : 'Expired'],
-      ]} />
-      <button type="button" className={styles.primary} disabled={busy || !seconds || !checkoutAvailable} onClick={() => void buy()}>Accept offer</button>
+  const greeting = moved ? 'This shop is registered with the Guild. Find it at its pitch in the court.'
+    : stall?.mine ? 'Set out a good and give your clerk an asking price.'
+    : stall?.clerk && !item ? 'Come back when I’ve something on the shelf.'
+    : stall && !stall.clerk ? 'The keeper hasn’t sent a clerk yet.'
+    : stall?.clerk ? 'The keeper set this aside for passing caravans.'
+    : station === 'glasswind' && stock > 0 ? 'Fresh filters from the freight rack. Take one before the wind picks up.'
+    : stories[station];
+  useEffect(() => { if (!notice && !conversation.length) speak(greeting); }, [greeting, notice, conversation.length, speak]);
+  useEffect(() => {
+    const log = transcript.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [conversation]);
+
+  return <div className={styles.counter} data-counter={station}>
+    {(notice || !conversation.length) && <p className={styles.voice} role={notice ? 'status' : undefined}>{notice || greeting}</p>}
+    {item && goods && !moved && !stall?.mine && <Shelf item={item} quantity={stock} price={stall?.price ?? goods.price}
+      coin={stall ? 'GLASS' : goods.coin}
+      note={stall && !stall.clerk ? <span className={styles.quantity}>Clerk away</span> : undefined} />}
+    {stall?.mine && !moved && <StallOwner session={session} reply={say} />}
+    {offer && <section className={styles.offer} aria-label="Merchant offer">
+      <div>
+        <b><MarketCoinMark coin={offer.coin} />{offer.price} {offer.coin}</b>
+        <small>{seconds ? `Held for you · ${seconds}s` : 'Offer expired'}</small>
+      </div>
+      <button type="button" className={styles.primary} disabled={!ready || !checkoutAvailable}
+        onClick={() => void (offer.expiresAt > Date.now() ? buy() : requestOffer())}>{seconds ? 'Accept offer' : 'Get a fresh offer'}</button>
+      {mode === 'testnet' && <details className={styles.details}><summary>Seller</summary><p title={offer.seller}>{trimAddress(offer.seller)}</p></details>}
     </section>}
-    {operation && <Settlement operation={operation} session={session} />}
-  </>;
+    {showDirections && <button type="button" className={styles.primary} onClick={markGuild}>Mark the Guild Registrar</button>}
+    {(signed && !offer && !settlementPending && (canOrder || canRestock)) && <div>
+      {canRestock && <button type="button" className={styles.primary} disabled={!ready || !signed || restartBlocked}
+        onClick={() => void procure()}>Ask worker to restock</button>}
+      {canOrder && <button type="button" className={styles.primary} disabled={!ready || !checkoutAvailable}
+        onClick={() => void requestOffer()}>Ask for an offer</button>}
+    </div>}
+    {mode === 'testnet' && state && !signed && (canOrder || canRestock) && <button type="button" className={styles.primary} disabled={busy}
+      onClick={() => void session.connect()}>Connect a Sepolia wallet</button>}
+    {mode === 'testnet' && state && signed && (
+      canRestock && restartBlocked || canOrder && !checkoutAvailable
+    ) && <p className={styles.caption}>{canRestock ? 'The testnet worker is off duty.' : 'Testnet checkout is closed.'}</p>}
+    {worker && <Settlement operation={worker} session={session} compact />}
+    {operation && <Settlement operation={operation} session={session} compact />}
+    {!chat && <button type="button" className={styles.secondary} onClick={() => setChat(true)}>Ask the merchant</button>}
+    {chat && <form className={styles.chat} onSubmit={(event) => { event.preventDefault(); if (ready) void talk(); }}>
+      {!!conversation.length && <ol ref={transcript} className={styles.transcript} aria-label="Merchant conversation" tabIndex={0}>
+        {conversation.map(({ speaker, text, dialogueSource }, index) => <li key={index} data-speaker={speaker}>
+          <p role={!notice && index === conversation.length - 1 ? 'status' : undefined}
+            title={dialogueSource ? (dialogueSource === 'ai' ? 'AI reply' : 'Authored reply') : undefined}>
+            <strong>{speaker === 'player' ? 'You' : 'Merchant'}</strong>{' '}{text}
+          </p>
+        </li>)}
+      </ol>}
+      <label>Talk to the merchant <input type="text" maxLength={questionLimit} value={message} onChange={(event) => setMessage(event.target.value)}
+        placeholder={station === 'glasswind' ? 'Do you have a storm filter?' : 'What are you selling?'} autoFocus /></label>
+      <button type="submit" disabled={!ready || !message.trim()}>Ask</button>
+    </form>}
+  </div>;
 }

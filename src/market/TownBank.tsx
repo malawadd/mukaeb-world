@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { coinName, Facts, Settlement, useExpiry } from './marketControls';
+import { coinName, MarketCoinMark, Settlement, useActiveSettlement, useExpiry } from './marketControls';
 import type { MarketCoin, MarketPool, MarketQuote, MarketSettlement } from './protocol';
 import type { MarketSession } from './useMarketSession';
-import styles from './market.module.css';
+import styles from './counter.module.css';
 
 const pools = [
   { id: 'standard', title: 'Open exchange' },
@@ -19,21 +19,31 @@ export function TownBank({ session, speak }: { session: MarketSession; speak: (l
   const { mode, state, busy } = session;
   const seconds = useExpiry(quote?.expiresAt);
   const amount = Number(input);
-  const supported = mode === 'fixture' || !!state?.live.pools.includes(pool);
+  const supported = mode === 'fixture' || Boolean(state?.live.pools.includes(pool));
   const available = supported && !!state && (mode === 'fixture' || !!state.wallet);
   const to = from === 'WIND' ? 'GLASS' : 'WIND';
-  const operation = state?.operations.find(({ id }) => id === settlement?.id) ?? settlement;
+  const operation = state?.operations.find(({ id }) => id === settlement?.id) ?? settlement
+    ?? state?.operations.find(({ kind, status }) => kind === 'exchange' && (status === 'ready' || status === 'pending'));
+  const inProgress = useActiveSettlement(operation);
+  const offerExpired = Boolean(quote && !seconds);
+  const ready = available && !busy && !inProgress && Number.isSafeInteger(amount) && amount >= 1 && amount <= 25;
 
-  function clearOffer() {
+  function clearQuote() {
     setQuote(undefined);
     setNotice('');
+  }
+
+  function announce(line?: string) {
+    if (!line) return;
+    setNotice(line);
+    speak(line);
   }
 
   async function fetchQuote() {
     const result = await session.action({ type: 'quote', pool, from, amount });
     if (!result) return;
     setQuote(result.quote);
-    if (result.message) { setNotice(result.message); speak(result.message); }
+    announce(result.message);
   }
 
   async function exchange() {
@@ -42,46 +52,56 @@ export function TownBank({ session, speak }: { session: MarketSession; speak: (l
     if (!result) return;
     setSettlement(result.settlement);
     setQuote(undefined);
-    if (result.message) { setNotice(result.message); speak(result.message); }
+    announce(result.message);
   }
 
   const rate = quote ? (Number(quote.expected) / quote.amount).toLocaleString(undefined, { maximumFractionDigits: 6 }) : '';
 
-  return <>
-    <p className={styles.narrative}>“Marks for Windscar. Seals for Glasswind.”</p>
-    <fieldset className={styles.fieldset}>
-      <legend>Exchange counter</legend>
-      <div className={styles.buttons}>
-        {pools.map(({ id, title }) => <button key={id} type="button" aria-pressed={pool === id} disabled={busy}
-          onClick={() => { setPool(id); clearOffer(); }}>{title}</button>)}
+  return <div className={styles.counter} data-counter="bank">
+    <div className={styles.switchboard} role="group" aria-label="Exchange counter">
+      {pools.map(({ id, title }) => <button key={id} type="button" aria-pressed={pool === id} disabled={busy || inProgress}
+        onClick={() => { setPool(id); clearQuote(); }}>{title}</button>)}
+    </div>
+    {pool === 'guarded' && <p className={styles.caption}>The treasury keeps a reserve of Seals. The counter closes when it reaches its limit.</p>}
+    <form className={styles.bankForm} onSubmit={(event) => {
+      event.preventDefault();
+      if (ready) void (quote && quote.expiresAt > Date.now() ? exchange() : fetchQuote());
+    }}>
+      <div className={styles.coinTrays}>
+        <div className={styles.coinTray} data-coin={from}>
+          <label>
+            <span>Pay <MarketCoinMark coin={from} /></span>
+            <input aria-label="Amount" type="number" min={1} max={25} step={1} required value={input} disabled={busy || inProgress}
+              onChange={(event) => { setInput(event.target.value); clearQuote(); }} />
+          </label>
+          <span>{coinName(from)}</span>
+        </div>
+        <button className={styles.flip} type="button" aria-label={`Swap direction, pay with ${coinName(to)}`} title="Reverse exchange"
+          disabled={busy || inProgress} onClick={() => { setFrom(to); clearQuote(); }}>
+          <span aria-hidden="true">⇄</span>
+        </button>
+        <div className={styles.coinTray} data-coin={to}>
+          <span>Receive <MarketCoinMark coin={to} /></span>
+          <output aria-label="Expected coins">{quote?.expected ?? '—'}</output>
+          <span>{coinName(to)}</span>
+        </div>
       </div>
-    </fieldset>
-    <p className={styles.hint}>{pool === 'guarded'
-      ? 'The treasury counter limits how many seals can leave its reserve.'
-      : 'The open counter quotes from its own pool of local coins.'}</p>
-    <fieldset className={styles.fieldset}>
-      <legend>Pay with</legend>
-      <div className={styles.buttons}>
-        {(['WIND', 'GLASS'] as const).map((coin) => <button key={coin} type="button" aria-pressed={from === coin} disabled={busy}
-          onClick={() => { setFrom(coin); clearOffer(); }}>{coinName(coin)}</button>)}
-      </div>
-    </fieldset>
-    <form className={styles.inputLine} onSubmit={(event) => { event.preventDefault(); void fetchQuote(); }}>
-      <label>Amount <input type="number" min={1} max={25} step={1} required value={input} disabled={busy}
-        onChange={(event) => { setInput(event.target.value); clearOffer(); }} /></label>
-      <button type="submit" disabled={!available || busy || !Number.isSafeInteger(amount) || amount < 1 || amount > 25}>Get bank quote</button>
+      {quote && <section className={styles.bankQuote} aria-label="Bank quote">
+        <dl>
+          <div><dt>Minimum received</dt><dd>{quote.minimum} {to}</dd></div>
+          <div><dt>Rate</dt><dd>{rate} {to}/{from}</dd></div>
+          <div><dt>Fee</dt><dd>{quote.feeBps / 100}%</dd></div>
+        </dl>
+        <span className={styles.quoteTimer} data-expired={offerExpired}>{offerExpired ? 'Quote expired' : `Rate held for ${seconds}s`}</span>
+      </section>}
+      {!inProgress && (mode === 'testnet' && state && !state.wallet ? <button type="button" className={styles.primary}
+        disabled={busy || !supported} onClick={() => void session.connect()}>Connect a Sepolia wallet</button>
+        : <button type="submit" className={styles.primary} disabled={!ready}>
+          {quote ? (offerExpired ? 'Refresh quote' : 'Exchange coins') : 'Get bank quote'}
+        </button>)}
     </form>
-    {!supported && <p className={styles.hint}>This testnet counter awaits its pool deployment.</p>}
-    {supported && mode === 'testnet' && !state?.wallet && <p className={styles.hint}>Connect a Sepolia wallet to exchange.</p>}
-    {notice && <p className={styles.notice} role="status">{notice}</p>}
-    {quote && <section className={styles.quote} aria-label="Bank quote">
-      <Facts items={[
-        ['You pay', `${quote.amount} ${quote.from}`], ['You receive', `${quote.expected} ${quote.to}`],
-        ['Minimum received', `${quote.minimum} ${quote.to}`], ['Rate', `${rate} ${to}/${from}`],
-        ['Pool fee', `${quote.feeBps / 100}%`], ['Quote expires', seconds ? `${seconds}s` : 'Expired'],
-      ]} />
-      <button className={styles.primary} type="button" disabled={!seconds || busy} onClick={() => void exchange()}>Exchange coins</button>
-    </section>}
-    {operation && <Settlement operation={operation} session={session} />}
-  </>;
+    {!supported && state && <p className={styles.caption}>This testnet counter is closed until its pool is ready.</p>}
+    {notice && <p className={styles.voice} role="status">{notice}</p>}
+    {operation && <Settlement operation={operation} session={session} compact />}
+  </div>;
 }

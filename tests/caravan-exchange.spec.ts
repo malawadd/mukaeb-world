@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { defaultAppearance } from '../src/character/appearance';
-import { marketDefinition, type MarketCommand, type MarketSettlement, type MarketSnapshot, type MarketStation } from '../src/market/protocol';
+import type { MarketCommand, MarketSettlement, MarketSnapshot } from '../src/market/protocol';
+import { actor, interact, walk } from './helpers/market';
 
 test.skip(process.env.MUKAEB_TEST_MARKET !== '1', 'Start the fixture market with a fresh MARKET_DATA_DIRECTORY to run these tests.');
 const recording = process.env.MUKAEB_RECORD_MARKET === '1';
@@ -9,13 +10,14 @@ test.use(recording ? { viewport: { width: 1280, height: 720 }, video: { mode: 'o
 
 const square = (page: Page) => page.getByRole('region', { name: 'Caravan Exchange square' });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const actor = (page: Page) => page.locator('[data-market-x]');
 const ready = (page: Page) => expect(square(page)).toHaveAttribute('data-graphics', 'ready', { timeout: 25_000 });
 const holdShot = (page: Page, milliseconds: number) => recording ? page.waitForTimeout(milliseconds) : Promise.resolve();
 
-async function enter(page: Page) {
-  await page.addInitScript((saved) => localStorage.setItem('mukaeb-world:appearance:v1', JSON.stringify(saved)),
-    { ...defaultAppearance, outfitId: 'traveler', paletteId: 'indigo' });
+async function enter(page: Page, firstPerson = false) {
+  await page.addInitScript(({ saved, firstPerson }) => {
+    localStorage.setItem('mukaeb-world:appearance:v1', JSON.stringify(saved));
+    if (!firstPerson) localStorage.setItem('mukaeb-world:market-first-person', 'off');
+  }, { saved: { ...defaultAppearance, outfitId: 'traveler', paletteId: 'indigo' }, firstPerson });
   await page.goto('/');
   await holdShot(page, 4000);
   await page.getByRole('link', { name: 'Caravan Exchange' }).click();
@@ -23,49 +25,27 @@ async function enter(page: Page) {
   await expect(page.getByLabel('Purse')).toContainText('40 WIND');
 }
 
-async function walk(page: Page, axis: 'x' | 'z', limit: number) {
-  const coordinate = axis === 'x' ? 'marketX' : 'marketZ';
-  const start = await actor(page).evaluate((element, key) => Number((element as HTMLElement).dataset[key]), coordinate);
-  if (Math.abs(start - limit) < .16) return;
-  const increasing = start < limit;
-  const key = axis === 'x' ? (increasing ? 'KeyD' : 'KeyA') : (increasing ? 'KeyS' : 'KeyW');
-  await page.keyboard.down(key);
-  try {
-    await page.waitForFunction(({ coordinate, limit, increasing }) => {
-      const mover = document.querySelector<HTMLElement>('[data-market-x]');
-      const point = Number(mover?.dataset[coordinate]);
-      return increasing ? point >= limit : point <= limit;
-    }, { coordinate, limit, increasing }, { timeout: 15_000 });
-  } finally { await page.keyboard.up(key); }
-}
-
-async function interact(page: Page, station: MarketStation, title: string) {
-  const { x, z } = marketDefinition.positions[station];
-  await walk(page, 'z', z + (station === 'rack' ? -.85 : .95));
-  await walk(page, 'x', x);
-  await page.keyboard.press('KeyE');
-  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-}
-
-async function buyCoins(page: Page) {
-  await button(page, 'Get bank quote').click();
-  await expect(page.getByRole('region', { name: 'Bank quote' })).toContainText('Minimum received');
-  await button(page, 'Exchange coins').click();
-  await expect(page.getByRole('region', { name: 'Bank exchange' })).toContainText('Fixture confirmed');
-}
-
-test('runs a market shift, keeps the bank quote when changing view, and sells from a claimed stall', async ({ page }, evidence) => {
-  if (recording) test.setTimeout(240_000);
+test('runs a market shift, keeps the bank quote when changing view, and finds the stall registrar', async ({ page }, evidence) => {
+  test.setTimeout(240_000);
   await enter(page);
+  await expect(page.getByRole('img', { name: 'Market compass' })).toBeVisible();
+  await expect(button(page, 'Testnet')).toHaveCount(0);
+  await expect(button(page, 'Ledger')).toHaveCount(0);
+  await expect(button(page, 'Talk to Glasswind outfitter')).toHaveCount(0);
+  await page.screenshot({ path: evidence.outputPath('market-arrival.png') });
   await holdShot(page, 7000);
   await interact(page, 'glasswind', 'Glasswind Outfitter');
+  await expect(page.getByText('Sold out', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Talk to the merchant')).toHaveCount(0);
+  await page.screenshot({ path: evidence.outputPath('market-shop.png') });
   await holdShot(page, 5000);
+  await button(page, 'Ask the merchant').click();
   await page.getByLabel('Talk to the merchant').fill('Can you supply a storm filter?');
   await button(page, 'Ask').click();
   await expect(page.locator('[aria-labelledby="market-counter"]').getByRole('status')).toBeVisible();
   await holdShot(page, 6500);
   await button(page, 'Ask worker to restock').click();
-  await expect(page.getByRole('region', { name: 'Procurement' })).toContainText('Fixture confirmed');
+  await expect(page.getByRole('region', { name: 'Procurement' })).toContainText('Crate unloaded');
   await expect(square(page)).toHaveAttribute('data-stocked', 'true');
   await holdShot(page, 9000);
   await page.screenshot({ path: evidence.outputPath('restock-2d.png') });
@@ -86,16 +66,19 @@ test('runs a market shift, keeps the bank quote when changing view, and sells fr
   await holdShot(page, 12000);
   await page.screenshot({ path: evidence.outputPath('bank-3d.png') });
   await button(page, 'Exchange coins').click();
-  await expect(page.getByRole('region', { name: 'Bank exchange' })).toContainText('Fixture confirmed');
+  await expect(page.getByRole('region', { name: 'Bank exchange' })).toContainText('Coins exchanged');
   await holdShot(page, 8000);
   await button(page, 'Close').click();
+  await walk(page, 'z', -5.8);
+  await button(page, '2.5D').click();
+  await ready(page);
 
   await interact(page, 'glasswind', 'Glasswind Outfitter');
   await button(page, 'Ask for an offer').click();
   await expect(page.getByRole('region', { name: 'Merchant offer' })).toContainText('5 GLASS');
   await holdShot(page, 7000);
   await button(page, 'Accept offer').click();
-  await expect(page.getByRole('region', { name: 'Shop purchase' })).toContainText('Fixture confirmed');
+  await expect(page.getByRole('region', { name: 'Shop purchase' })).toContainText('Item purchased');
   await holdShot(page, 4500);
   await button(page, 'Close').click();
 
@@ -105,36 +88,22 @@ test('runs a market shift, keeps the bank quote when changing view, and sells fr
   await holdShot(page, 9000);
   await button(page, 'Close').click();
   await interact(page, 'stall', 'Caravan Stall');
-  await button(page, 'Claim this stall').click();
-  await button(page, 'Assign agent clerk').click();
-  await button(page, 'Put on the shelf').click();
-  await expect(page.getByText('Salt crate · 6 GLASS', { exact: true })).toBeVisible();
-  await page.getByLabel('Price in GLASS').fill('7');
-  await button(page, 'Update asking price').click();
-  await expect(page.getByText('Salt crate · 7 GLASS', { exact: true })).toBeVisible();
+  await button(page, 'Mark the Guild Registrar').click();
+  await button(page, 'Close').click();
+  await expect(button(page, 'Clear waypoint')).toBeVisible();
   await holdShot(page, 9500);
 
   await page.reload();
   await ready(page);
   await expect(page.getByText('Caravan cleared', { exact: true })).toBeVisible();
+  await page.keyboard.press('KeyB');
+  await expect(page.getByRole('heading', { name: 'Satchel' })).toBeVisible();
   await button(page, 'Ledger').click();
   await expect(page.getByRole('region', { name: 'Market ledger' }).getByText('Fixture confirmed')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Satchel' })).toHaveCount(0);
   await holdShot(page, 8000);
 
-  await page.context().clearCookies();
-  await page.reload();
-  await ready(page);
-  await expect(page.getByLabel('Purse')).toContainText('40 WIND');
-  await interact(page, 'bank', 'Town Bank');
-  await buyCoins(page);
-  await button(page, 'Close').click();
-  await interact(page, 'stall', 'Caravan Stall');
-  await button(page, 'Ask for an offer').click();
-  await expect(page.getByRole('region', { name: 'Merchant offer' })).toContainText('7 GLASS');
-  await button(page, 'Accept offer').click();
-  await expect(page.getByRole('region', { name: 'Shop purchase' })).toContainText('Fixture confirmed');
-  await expect(button(page, 'Ask for an offer')).toHaveCount(0);
-  await holdShot(page, 7000);
 });
 
 test('does not send a prepared swap on the wrong chain or from another wallet', async ({ page }) => {
@@ -148,9 +117,14 @@ test('does not send a prepared swap on the wrong chain or from another wallet', 
       throw new Error('Unexpected wallet call');
     } } });
   }, { otherWallet });
-  await page.route('**/api/market', (route) => {
+  await page.route('**/api/market', async (route) => {
     const { mode, command } = route.request().postDataJSON() as { mode: string; command: MarketCommand };
-    if (mode === 'fixture') return route.continue();
+    if (mode === 'fixture') {
+      const response = await route.fetch();
+      const snapshot = await response.json();
+      snapshot.state.live.enabled = true;
+      return route.fulfill({ response, json: snapshot });
+    }
     const state: MarketSnapshot = { mode: 'testnet', wallet: expectedWallet, bag: { 'storm-filter': 0, 'salt-crate': 0 },
       stock: { 'storm-filter': 0, 'salt-crate': 3 }, balances: { WIND: '40', GLASS: '0' },
       delivered: false, stall: null, operations: [], live: { bank: true, checkout: false, worker: false, pools: ['standard'] } };
@@ -169,7 +143,10 @@ test('does not send a prepared swap on the wrong chain or from another wallet', 
     return route.fulfill({ json: { state } });
   });
   await enter(page);
+  await button(page, 'Market settings').click();
   await button(page, 'Testnet').click();
+  await expect(button(page, 'Testnet')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Close settings').click();
   await interact(page, 'bank', 'Town Bank');
   await button(page, 'Get bank quote').click();
   await button(page, 'Exchange coins').click();
@@ -181,11 +158,22 @@ test('does not send a prepared swap on the wrong chain or from another wallet', 
   expect(await page.evaluate(() => localStorage.getItem('test:market-sent'))).toBeNull();
 });
 
+test('recovers a practice session when the running Lab does not have a market route', async ({ page }) => {
+  await page.route('**/api/market', (route) => route.fulfill({ status: 404, json: { error: 'Lab endpoint was not found.' } }), { times: 1 });
+  await page.addInitScript((saved) => localStorage.setItem('mukaeb-world:appearance:v1', JSON.stringify(saved)), defaultAppearance);
+  await page.goto('/#/market');
+  await expect(page.getByRole('alert')).toContainText(/dev:lab/);
+  await button(page, 'Retry market').click();
+  await expect(page.getByLabel('Purse')).toContainText('40 WIND');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test.describe('touch market controls', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('walks to the bank by touch and keeps its controls in both views', async ({ page }) => {
+  test('walks to the bank by touch and keeps its controls in both views', async ({ page }, evidence) => {
     await enter(page);
+    await page.screenshot({ path: evidence.outputPath('market-touch.png') });
     const touch = await page.context().newCDPSession(page);
     async function hold(direction: string, axis: 'x' | 'z', target: number) {
       const point = await button(page, `Move ${direction}`).boundingBox();
@@ -200,8 +188,8 @@ test.describe('touch market controls', () => {
       } finally { await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
     }
     try {
-      await hold('right', 'x', 2);
-      await hold('up', 'z', -1.15);
+      await hold('right', 'x', 1);
+      await hold('up', 'z', -6.75);
     } finally { await touch.detach(); }
     await button(page, 'Talk to the bank teller').tap();
     await expect(page.getByRole('heading', { name: 'Town Bank' })).toBeVisible();
@@ -210,5 +198,38 @@ test.describe('touch market controls', () => {
     await expect(page.getByRole('heading', { name: 'Town Bank' })).toBeVisible();
     await expect(button(page, 'Get bank quote')).toBeEnabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.screenshot({ path: evidence.outputPath('market-touch-bank.png') });
   });
+});
+
+test('visits the Mint in first person, claims twice, and keeps the camera preference', async ({ page }, evidence) => {
+  await enter(page, true);
+  await interact(page, 'faucet', 'Caravan Mint');
+  await expect(square(page)).toHaveAttribute('data-conversation-camera', 'first-person');
+  await expect(square(page)).toHaveAttribute('data-market-view', 'perspective');
+  await ready(page);
+  await page.screenshot({ path: evidence.outputPath('caravan-mint-first-person.png') });
+  await button(page, 'Claim 100 WIND').click();
+  await expect(page.getByLabel('Purse')).toContainText('140 WIND');
+  await expect(page.getByRole('region', { name: 'Travel credit' })).toContainText('Marks delivered');
+  await page.keyboard.press('Escape');
+  await expect(square(page)).toHaveAttribute('data-market-view', 'overhead');
+  await ready(page);
+  await page.keyboard.press('KeyE');
+  await expect(page.getByRole('heading', { name: 'Caravan Mint' })).toBeVisible();
+  await button(page, 'Claim 100 WIND').click();
+  await expect(page.getByLabel('Purse')).toContainText('240 WIND');
+
+  await button(page, 'Market settings').click();
+  const cameraSetting = page.getByRole('switch', { name: 'First-person conversations' });
+  await expect(cameraSetting).toHaveAttribute('aria-checked', 'true');
+  await cameraSetting.click();
+  await button(page, 'Close settings').click();
+  await expect(page.getByRole('heading', { name: 'Caravan Mint' })).toBeVisible();
+  await expect(square(page)).toHaveAttribute('data-conversation-camera', 'roam');
+  await page.reload();
+  await ready(page);
+  await expect(page.getByLabel('Purse')).toContainText('240 WIND');
+  await button(page, 'Market settings').click();
+  await expect(cameraSetting).toHaveAttribute('aria-checked', 'false');
 });

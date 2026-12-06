@@ -4,7 +4,8 @@ import type { MarketHex, MarketMode, MarketPool, MarketSettlement, MarketCoin } 
 import { OperationPending, ProviderFailure } from '../integrations/provider';
 import { bankTransactions, checkoutOffer, checkoutStatus, quoteBank, verifyBank, verifyCheckout } from './bank';
 import type { BankQuote, CheckoutInput, WalletTransaction } from './bank-types';
-import { fixtureExchange, fixtureQuote, fulfill, MarketError, ownedSale, unit, type Exchange, type MarketBook, type Sale } from './book';
+import { fixtureExchange, fixtureQuote, fulfill, MarketError, ownedSale, recordBalanceBlock,
+  unit, type Exchange, type MarketBook, type Sale } from './book';
 import type { MarketStore } from './store';
 
 const coinKey = { WIND: 'wind', GLASS: 'glass' } as const;
@@ -91,6 +92,7 @@ export class MarketSettlements {
     const state = this.store.change('testnet', (book) => {
       const entry = ownedOperation(book, owner, id);
       if (entry.settlement.kind === 'restock') throw new MarketError('The worker reconciles its own transaction.');
+      if (entry.settlement.kind === 'credit') throw new MarketError('Return to the credit stall to check this transaction.');
       if (entry.settlement.status === 'confirmed') return { settlement: entry.settlement };
       const other = book.usedHashes[hash];
       if (other && other !== id) throw new MarketError('That receipt already settled a different order.');
@@ -112,8 +114,12 @@ export class MarketSettlements {
         if (entry.settlement.status === 'confirmed') return entry.settlement;
         if (book.usedHashes[hash] && book.usedHashes[hash] !== id) throw new MarketError('That receipt has already been used.');
         book.usedHashes[hash] = id;
-        if (state.kind === 'checkout') fulfill(book, 'testnet', ownedSale(book, owner, id));
-        else book.quotes[id].spent = true;
+        recordBalanceBlock(book, owner, evidence.blockNumber);
+        if (state.kind === 'checkout') {
+          const sale = ownedSale(book, owner, id);
+          recordBalanceBlock(book, sale.seller, evidence.blockNumber);
+          fulfill(book, 'testnet', sale);
+        } else book.quotes[id].spent = true;
         entry.usedHash = hash;
         const output = 'output' in evidence && typeof evidence.output === 'string' ? format(evidence.output) : null;
         entry.settlement = { id, kind: entry.settlement.kind, hash, status: 'confirmed',

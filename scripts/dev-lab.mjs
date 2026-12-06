@@ -43,16 +43,19 @@ const backend = launch(['--experimental-sqlite', '--import', 'tsx', 'server/inte
 try {
   const ready = await Promise.race([backend.done.then(() => false), (async () => {
     for (let attempt = 0; attempt < 80; attempt++) {
-      const res = await fetch(`${endpoint}/api/integrations/status`, {
-        headers: { 'x-mukaeb-lab': proxyKey }, signal: AbortSignal.timeout(1200),
-      }).catch(() => null);
-      if (res?.ok) return true;
+      const headers = { 'x-mukaeb-lab': proxyKey };
+      const signal = AbortSignal.timeout(1200);
+      const [lab, market] = await Promise.all(['/api/integrations/status', '/api/market/status'].map(async (path) => {
+        const response = await fetch(`${endpoint}${path}`, { headers, signal }).catch(() => null);
+        return response?.ok ? response.json().catch(() => null) : null;
+      }));
+      if (lab?.enabled && typeof market?.testnet === 'boolean') return true;
       await delay(200);
       if (!children.size) return false;
     }
     return false;
   })()]);
-  if (!ready) throw Error('The Lab backend did not start.');
+  if (!ready) throw Error(`The Lab and Caravan Exchange routes did not start on port ${backendPort}. Check the backend error or choose an unused --api-port.`);
   await mkdir(new URL('../.integration-lab/', import.meta.url), { recursive: true });
   await writeFile(labAccessFile, JSON.stringify({ endpoint, proxyKey, setupKey }), { mode: 0o600 });
   const frontend = launch(['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', port, '--strictPort',

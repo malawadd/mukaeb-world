@@ -65,16 +65,18 @@ export async function bankReadiness() {
   } catch { return { live: false, reason: 'Deploy and verify the Caravan Exchange contracts on Ethereum Sepolia.' }; }
 }
 
-export async function bankBalances(account: Address) {
+export async function bankBalances(account: Address, minimumBlock = 0n) {
   const market = loadMarketDeployment();
   const { publicClient } = await sepoliaReadContext();
   const wallet = walletAddress(account);
+  const head = await publicClient.getBlockNumber({ cacheTime: 0 });
+  const blockNumber = head > minimumBlock ? head : minimumBlock;
   const [wind, glass, gas] = await Promise.all([
-    publicClient.readContract({ address: market.tokens.wind, abi: erc20Abi, functionName: 'balanceOf', args: [wallet] }),
-    publicClient.readContract({ address: market.tokens.glass, abi: erc20Abi, functionName: 'balanceOf', args: [wallet] }),
-    publicClient.getBalance({ address: wallet }),
+    publicClient.readContract({ address: market.tokens.wind, abi: erc20Abi, functionName: 'balanceOf', args: [wallet], blockNumber }),
+    publicClient.readContract({ address: market.tokens.glass, abi: erc20Abi, functionName: 'balanceOf', args: [wallet], blockNumber }),
+    publicClient.getBalance({ address: wallet, blockNumber }),
   ]);
-  return { wind: wind.toString(), glass: glass.toString(), gas: gas.toString() };
+  return { wind: wind.toString(), glass: glass.toString(), gas: gas.toString(), block: Number(blockNumber) };
 }
 
 export async function quoteBank(kind: TownPool, from: TownCurrency, amount: string, account: Address): Promise<BankQuote> {
@@ -145,5 +147,5 @@ export async function verifyBank(quote: BankQuote, hash: Hex) {
     .some(({ address, args }) => address.toLowerCase() === pool.key.hooks.toLowerCase() && args.poolId === pool.id)) {
     throw new ProviderFailure('The guarded swap receipt has no reserve accounting.', 'denied');
   }
-  return { hash, output: output.toString(), url };
+  return { hash, output: output.toString(), url, blockNumber: receipt.blockNumber };
 }

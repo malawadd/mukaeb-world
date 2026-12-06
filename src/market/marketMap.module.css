@@ -1,0 +1,82 @@
+.panel {
+  --map-ink: #f5ead0;
+  --map-line: #a58d605e;
+  width: min(60rem, calc(100% - 1.6rem)); max-height: calc(100% - 1.6rem); margin: auto;
+  border-radius: .75rem; border: 1px solid var(--map-line); border-top: 2px solid #e5be81;
+  color: var(--map-ink); background: radial-gradient(ellipse at 70% 0, #303e34 0, #1b2d29 50%);
+  padding: clamp(.72rem, 2.4vw, 1.25rem); box-shadow: 0 1.2rem 3rem #14201dbb;
+  overflow: auto; overscroll-behavior: contain; scrollbar-color: #8a795c #1d2d28;
+}
+.panel::backdrop { background: #111a17a3; }
+.header, .title, .footer, .legend, .actions { display: flex; align-items: center; }
+.header, .footer { justify-content: space-between; gap: .7rem; }
+.header { margin-bottom: .85rem; }
+.title { gap: .62rem; }
+.title > span {
+  display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: .37rem;
+  color: #efcf91; border: 1px solid var(--map-line); background: #d2ab6620;
+}
+.title p { margin: 0 0 .18rem; color: #ead09c; font: 680 .62rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.title h2 { margin: 0; font: 580 clamp(1.45rem, 4vw, 2.1rem)/1 var(--display); letter-spacing: -.035em; }
+.close, .destination, .follow, .secondary {
+  color: var(--map-ink); border: 1px solid var(--map-line); border-radius: .34rem; background: #ead29a0e;
+  font: 650 .83rem/1.2 var(--body);
+}
+.close { display: grid; place-items: center; width: 2.55rem; height: 2.55rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem); gap: .85rem; }
+.chartSection { min-width: 0; }
+.chart {
+  position: relative; display: grid; overflow: hidden; border-radius: .42rem;
+  border: 1px solid #c6b9847d; isolation: isolate; background: #152523;
+}
+.chart canvas { display: block; width: 100%; height: auto; }
+.north {
+  position: absolute; top: .55rem; left: .65rem; display: grid; justify-items: center;
+  color: #f0d69d; font: 720 .74rem/1 var(--body); text-shadow: 0 1px 3px #0d1d1b;
+}
+.north svg { width: 1.1rem; height: 1rem; }
+.pin {
+  position: absolute; transform: translate(-50%, -50%); width: 1.6rem; height: 1.6rem;
+  display: grid; place-items: center; color: #f4d398; background: #202e2bee;
+  border: 1px solid #d7b678a8; border-radius: 50%; box-shadow: 0 1px 4px #111b18;
+}
+.pin svg { width: .94rem; height: .94rem; }
+.pin[aria-pressed='true'] { color: #272820; background: #ebc987; border-color: #fff0c4; }
+.legend { gap: .8rem; flex-wrap: wrap; margin: .58rem .08rem 0; color: #d5cab0; font: 550 .72rem/1 var(--body); }
+.legend span { display: inline-flex; align-items: center; gap: .32rem; }
+.legend i { display: inline-block; width: .66rem; height: .66rem; background: #f8f0db; }
+.legend [data-key='player'] { clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); }
+.legend [data-key='route'] { height: .17rem; border-radius: .2rem; background: #f6cf87; }
+.legend [data-key='road'] { border-radius: .13rem; background: #8b7954; }
+.destinations { display: grid; align-content: start; gap: .34rem; max-height: clamp(15rem, 52vh, 28rem); overflow: auto; padding: .1rem .35rem .1rem .1rem; }
+.destination { display: flex; align-items: center; gap: .53rem; min-height: 2.52rem; padding: .34rem .53rem; text-align: left; }
+.destination svg { flex: 0 0 auto; width: 1.13rem; height: 1.13rem; color: #ead09c; }
+.destination[aria-pressed='true'] { border-color: #e8c486; background: #f6dba529; color: #fff1ce; }
+.guildList { border-top: 1px solid var(--map-line); margin-top: .28rem; }
+.guildList summary { color: #ddcba8; padding: .55rem .05rem; cursor: pointer; font-size: .82rem; }
+.guildList button { margin: 0 0 .28rem; width: 100%; }
+.footer { margin-top: .82rem; padding-top: .72rem; border-top: 1px solid var(--map-line); }
+.selection strong, .selection small { display: block; }
+.selection strong { font: 650 .94rem/1.13 var(--body); }
+.selection small { margin-top: .22rem; color: #d4c4a0; font: 520 .75rem/1.22 var(--body); }
+.actions { justify-content: end; gap: .4rem; }
+.follow, .secondary { min-height: 2.45rem; padding: .42rem .72rem; }
+.follow { background: #e9c383; color: #25261f; border-color: #ffdda1; }
+.follow:disabled { opacity: .46; cursor: default; }
+.panel button:focus-visible, .panel summary:focus-visible { outline: 2px solid #fff0bd; outline-offset: 2px; }
+.panel button:not(:disabled):active { filter: brightness(.91); }
+@media (hover: hover) and (pointer: fine) {
+  .close:hover, .destination:hover, .pin:hover, .secondary:hover { background: #71674c; }
+  .follow:not(:disabled):hover { background: #ffdf9e; }
+}
+@media (max-width: 640px) {
+  .panel { width: calc(100% - 1rem); max-height: calc(100% - 1rem); }
+  .layout { grid-template-columns: 1fr; gap: .5rem; }
+  .destinations { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 13.2rem; }
+  .destination { font-size: .74rem; min-height: 2.56rem; }
+  .guildList { grid-column: 1 / -1; }
+  .footer { flex-wrap: wrap; }
+  .actions { margin-inline-start: auto; }
+  .pin { width: 1.35rem; height: 1.35rem; }
+  .pin svg { width: .81rem; height: .81rem; }
+}

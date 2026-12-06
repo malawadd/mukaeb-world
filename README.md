@@ -78,4 +78,4 @@ Run `npm run dev:lab`, create or load a Mukaeb, and open **Integration Lab**. Wa
 
 ## Caravan Exchange
 
-Open **Caravan Exchange** from the Lab title menu with a saved Mukaeb. Ask the Glasswind outfitter for a storm filter, visit the bank to exchange town money, then deliver the filter to the freight keeper. Claim the empty stall and give its clerk something to sell. Fixture mode is playable without a wallet. Testnet mode uses wallet-signed Uniswap v4 exchange and shop settlement on Sepolia, with a separate Hedera worker procuring stock through SaucerSwap. [Setup, contracts, and walkthrough](docs/caravan-exchange.md)
+Open **Caravan Exchange** from the Lab title menu with a saved Mukaeb. Visit the **Traders Guild** beside the Town Bank to license a stall, give its clerk a mandate, and check stock, funded demand, or recent trades. Practice is playable without a wallet. Testnet uses wallet-signed settlements on Sepolia, a Hedera procurement worker on SaucerSwap, and a separate Base Sepolia budget for paid freight quotes. [Caravan Exchange setup](docs/caravan-exchange.md) · [Traders Guild walkthrough and operator setup](docs/traders-guild.md)

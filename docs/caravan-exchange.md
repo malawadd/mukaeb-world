@@ -4,23 +4,39 @@ The Caravan Exchange is a separate desert market for a saved Mukaeb. The Glasswi
 
 ## Play
 
-With Node 24.22.1 or later in that major, run `npm install` and `npm run dev:lab`. Open the URL printed by the launcher. Create or select a saved character, then open **Caravan Exchange**. Move with WASD, arrow keys, or the touch controls. Use **E** or **Interact** to open a counter. Switch between 2.5D and 3D while talking or placing an order.
+With Node 24.22.1 or later in that major, run `npm install` and `npm run dev:lab`. Open the URL printed by the launcher. Create or select a saved character, then open **Caravan Exchange**. Follow the objective and highlighted compass marker. Move with WASD, arrow keys, or the touch controls. Press **E** or tap the action that appears by a counter. Open the **Satchel** with its icon or **B**. [Market and HUD design](caravan-exchange-design.md)
+
+Opening a counter brings the merchant into an eye-level view with the menu alongside them, or below them on a phone. Closing the conversation restores your exploration view. Change **First-person conversations** in **Market settings** to keep the exploration camera open during conversations.
 
 1. Ask the Glasswind outfitter about a storm filter. Request a restock if the shelf is empty.
 2. At the bank, choose the pool and input currency. Read the minimum received and expiry before exchanging.
 3. Ask the Glasswind merchant for an offer. Buy the filter and take it to the freight rack. The driver pays out a salt crate as a game item.
-4. Claim the stall, list the salt crate at an asking price in Glasswind Seals, and assign the clerk. Open the same market with a second player to buy it. In testnet mode the two players sign in with distinct Sepolia wallets.
+4. Visit the Traders Guild beside Town Bank to license a stall. Deposit the salt crate into its stock and tell the clerk the quantity, currency, and minimum asking price. Open the same market with a second player to buy it. In Testnet, the wallets sign in on Sepolia. [Traders Guild walkthrough](traders-guild.md)
 
-Fixture mode keeps its own inventory and currency balances. It starts each visitor with 40 Windscar Marks. Testnet mode reads each wallet’s ERC-20 balances and projects verified receipts into its own inventory.
+Practice mode keeps its own inventory and currency balances in the fixture book. It starts each visitor with 40 Windscar Marks. Testnet mode reads each wallet’s ERC-20 balances and projects verified receipts into its own inventory. The **Caravan Mint**, just east of the gate, offers repeatable **100 WIND** purses in both modes.
+
+The connected Testnet purse refreshes while the tab is visible and when you return to it. The market rechecks submitted bank and shop receipts even after you close the counter. Once it verifies a receipt, it reads both currencies at the same Sepolia block, at or after that receipt.
+
+Choose **Ask the merchant** at the Glasswind outfitter, the Windscar provisioner, or the original staffed stall. In Practice and Testnet, these sellers can answer open-ended questions with their own voice using the local Codex runner and the recent turns in that conversation. Prices, stock, payments, and bargaining replies use the market rules. At a licensed pitch, the clerk follows the owner's reviewed mandate. The market uses authored replies when Codex is unavailable or the preview starts with `--no-codex`.
+
+If a market tab reports a lost server connection, reopen the URL printed by `npm run dev:lab`. Both **Integration Lab** and **Caravan Exchange** must pass the launch check. An earlier Lab process can still load the latest frontend without serving the market API. Stop that process before reusing its ports, or launch another pair with `npm run dev:lab -- --port 5240 --api-port 5241`. Use the exact loopback origin printed by the launcher, since wallet sessions are tied to that origin.
 
 ## Set up testnet
 
 1. Copy `.env.integrations.example` to `.env.integrations.local` and configure dedicated testnet accounts. The Sepolia deployer/offer signer can use `WALLET_SECRET` in the ignored `.env.local`. Supply a separate funded player's public address as `MARKET_STARTER_WALLET` to receive 50 WIND during deployment. Fund the player's wallet with Sepolia ETH for gas. Set `MARKET_GLASSWIND_SELLER` or `MARKET_WINDSCAR_SELLER` for separate storefront recipients. Otherwise town sales pay the configured deployment treasury.
 2. Run `npm run market:deploy -- --plan` to review the supplies, liquidity, spender addresses, guarded reserve cap, and optional starter. Apply with `npm run market:deploy -- --apply --confirm-sepolia`. To seed only the standard pool first, add `--standard-only`. Reapply the original configuration to resume the same transaction journal. The manifest defaults to `.integration-lab/caravan-exchange.json`; set `MARKET_DEPLOYMENT_FILE` to select a different deployment.
 3. Fund a dedicated Hedera testnet worker, associate test SAUCE, and confirm a test HBAR reserve for contract gas. The preparation command is `npm run market:hedera -- --apply --worker <account-id>`. Run it first without `--apply` to review the account and caps. Sign in to the local Codex CLI for live decisions. Signing and network fees use dedicated test accounts. [Hedera setup and fee limits](../server/market/HEDERA.md)
-4. Start `npm run dev:lab -- --testnet` and select **Testnet** in the market. Connect an injected Ethereum wallet on Sepolia. The market challenges the wallet to prove its address, and each approval and purchase still goes through the wallet. The Hedera worker selects from independently validated offers and spends only its dedicated Hedera test balance.
+4. Start `npm run dev:lab -- --testnet`, open **Market settings**, and select **Testnet**. Connect an injected Ethereum wallet on Sepolia. The market challenges the wallet to prove its address, and each approval and purchase still goes through the wallet. The Hedera worker selects from independently validated offers and spends only its dedicated Hedera test balance.
 
 The launcher listens on loopback and loads server secrets outside Vite. Use a separate browser profile with test funds for live demos. The deployed contracts and explorer proof can be shared publicly. The local market API and its signer stay on loopback.
+
+### Caravan Mint
+
+Practice purses arrive immediately. In Testnet, connect a Sepolia wallet and choose **Claim 100 WIND**. The mint pays the wallet in the deployed Windscar Marks ERC-20, and the confirmed transfer appears in **Satchel → Ledger**. The recipient needs Sepolia ETH to pay for subsequent swaps and shop purchases.
+
+The testnet launcher uses the manifest treasury when the configured market deployer matches it. Set `MARKET_FAUCET_KEY` to use a dedicated faucet signer funded with WIND and Sepolia ETH. A wallet can claim every 60 seconds, and one market can fund 20 claims per rolling 24 hours. Processes that share a signer and market must share the same market journal. If a request is interrupted, return to the mint and choose **Check settlement** to reconcile the signed payout.
+
+The Mint estimates gas and EIP-1559 fees for each recipient. A wallet receiving its first WIND may need a higher gas limit. Each signed claim is capped at 250,000 gas and 0.0025 Sepolia ETH in total fees. Claims that fail before signing leave the wallet cooldown and town allowance available.
 
 To run another copy, choose a different `MARKET_INSTANCE_ID`, `MARKET_DATA_DIRECTORY`, and Lab port pair. Give the copy a separate deployment manifest and worker account if it should have its own reserves. The market definition sets item names, starting stock, accepted currencies, station positions, and worker jobs.
 
@@ -36,7 +52,7 @@ For a scripted live verification with dedicated test wallets, run `npm run marke
 | Shop checkout | Offers bind the buyer, seller, token, amount, deadline, and order ID. The ERC-20 payment goes directly to the seller. [Checkout integration](../server/market/bank-checkout.ts) |
 | Hedera worker | Reads actual SaucerSwap quotes, compares demand and reserve, and asks the isolated model to choose from the eligible offers or hold. The model cannot set amounts, recipients, or signing data. The server matches the confirmed contract call and SAUCE credit before unlocking inventory. [Worker decisions](../server/market/hedera.ts) · [Receipt projection](../server/market/worker.ts) |
 
-Choose **Ledger** to inspect settlement, the model’s decision, and explorer receipts. If a wallet submission was interrupted, reconcile the saved hash for that order. Request a new quote when it expires. Inference failure or an invalid model response leaves the Hedera worker on hold.
+Open **Satchel → Ledger** to inspect settlement, the model’s decision, and explorer receipts. A counter also has **Trade details** for its current order. If a wallet submission was interrupted, reconcile the saved hash for that order. Request a new quote when it expires. Inference failure or an invalid model response leaves the Hedera worker on hold.
 
 ```sh
 npm run check:lines
@@ -66,5 +82,6 @@ The [public Sepolia manifest](caravan-sepolia.json) lists both pool keys and IDs
 | Guarded counter swap | Exchanged 12 WIND for 11.684415 GLASS in the second test wallet. The hook counted 11.684415 GLASS of net outflow against a 100 GLASS cap. [Swap and reserve event](https://sepolia.etherscan.io/tx/0x64f0a7dde9abdf22d086c110e0425904600ba51728f392e51f649e87e8534e18) |
 | Outfitter checkout | Paid 5 GLASS for a storm filter. The saved market state consumed the filter at the freight rack and awarded one salt crate. [Payment receipt](https://sepolia.etherscan.io/tx/0xb58c05b6d234be44dbe1e920f8502e57a47235da6cb93a291fb8f7919e5ac817) |
 | Player stall checkout | The second wallet paid 3 GLASS directly to the first wallet for the salt crate. [Payment receipt](https://sepolia.etherscan.io/tx/0x9f6e73d50b7aa063e19e9412c98046e8fc46e6ff5e641854859fa34a999ab6b4) |
+| Caravan Mint | A dedicated test wallet received 100 WIND, taking it from 38 to 138 WIND. Replaying the same claim returned its original receipt and the balance stayed at 138 WIND. [Mint transfer](https://sepolia.etherscan.io/tx/0x845bfb131c7dc10db96760031974dbae6ba56d14d4646f4fd4a8c6e0909c3946) |
 
 The live walkthrough used two dedicated test wallets through the same market API as the browser client. Browser coverage exercised the market flow in fixture mode and rejected a wrong-chain or wrong-account signing request. The fork rehearsal checked both directions on both pools, pause and reserve refusals, and treasury recovery. [Fork runbook](../contracts/market/README.md)

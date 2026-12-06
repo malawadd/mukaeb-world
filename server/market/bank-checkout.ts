@@ -63,7 +63,7 @@ export async function verifyCheckout(input: CheckoutInput, hash: Hex) {
     .find(({ address, args }) => address.toLowerCase() === message.token.toLowerCase()
       && args.from === message.buyer && args.to === message.seller && args.value === message.amount);
   if (!sale || !payment) throw new ProviderFailure('The receipt does not settle this exact shop offer.', 'denied');
-  return { hash, url };
+  return { hash, url, blockNumber: receipt.blockNumber };
 }
 
 export async function checkoutStatus(input: CheckoutInput) {

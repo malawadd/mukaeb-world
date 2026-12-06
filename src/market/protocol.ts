@@ -1,3 +1,5 @@
+import type { GuildCommand, GuildMandate, GuildSnapshot } from './guildProtocol';
+
 export const marketDefinition = {
   id: 'caravan-exchange',
   districts: [
@@ -12,12 +14,14 @@ export const marketDefinition = {
     'storm-filter': { name: 'Storm filter', seller: 'glasswind', coin: 'GLASS', price: 5, startingStock: 0 },
     'salt-crate': { name: 'Salt crate', seller: 'windscar', coin: 'WIND', price: 4, startingStock: 3 },
   },
+  credit: { name: 'Caravan Mint', coin: 'WIND', amount: 100 },
   positions: {
-    glasswind: { x: -6, z: -2.2 },
-    windscar: { x: -2, z: -2.2 },
-    bank: { x: 2, z: -2.2 },
-    stall: { x: 6, z: -2.2 },
-    rack: { x: 5, z: 4.8 },
+    glasswind: { x: -7.6, z: -2.4 },
+    windscar: { x: 6.6, z: -.6 },
+    bank: { x: 0, z: -7.8 },
+    stall: { x: -8.9, z: 6.4 },
+    rack: { x: 9.7, z: 7.1 },
+    faucet: { x: 4.2, z: 10.3 },
   },
   jobs: { quartermaster: 'glasswind-procurement', clerk: 'stall-sales-clerk' },
 } as const;
@@ -25,6 +29,8 @@ export const marketDefinition = {
 export type MarketMode = 'fixture' | 'testnet';
 export type MarketStation = keyof typeof marketDefinition.positions;
 export type MarketSeller = 'glasswind' | 'windscar' | 'stall';
+export const marketDialogueLimits = { text: 180, history: 4 } as const;
+export type MarketDialogueTurn = { speaker: 'player' | 'merchant'; text: string };
 export type MarketItem = keyof typeof marketDefinition.goods;
 export type MarketCoin = keyof typeof marketDefinition.coins;
 export type MarketPool = 'standard' | 'guarded';
@@ -33,7 +39,7 @@ export type MarketTransaction = { to: MarketHex; data: MarketHex; value: '0x0'; 
 export type MarketReceipt = { url: string; reference: string };
 export type MarketSettlement = {
   id: string;
-  kind: 'exchange' | 'checkout' | 'restock';
+  kind: 'exchange' | 'checkout' | 'restock' | 'credit' | 'guild';
   status: 'ready' | 'pending' | 'confirmed' | 'held' | 'failed';
   message: string;
   expiresAt?: number;
@@ -54,17 +60,22 @@ export type MarketSnapshot = {
   mode: MarketMode;
   wallet: string | null;
   balances: Record<MarketCoin, string>;
+  balanceBlock?: number;
   bag: Record<MarketItem, number>;
   stock: Record<MarketItem, number>;
   stall: { owner: string; clerk: boolean; item: MarketItem | null; price: number | null; mine: boolean } | null;
   delivered: boolean;
-  live: { bank: boolean; checkout: boolean; worker: boolean; pools: MarketPool[]; reason?: string };
+  live: { enabled?: boolean; bank: boolean; checkout: boolean; worker: boolean; pools: MarketPool[]; reason?: string };
+  credit?: { available: boolean; nextClaimAt?: number; pendingId?: string; reason?: string };
   operations: MarketSettlement[];
+  guild?: GuildSnapshot;
 };
 export type MarketCommand =
+  | { type: 'guild'; action: GuildCommand }
   | { type: 'snapshot' | 'claim-stall' | 'assign-clerk' | 'deliver' | 'disconnect' }
-  | { type: 'talk'; station: MarketStation; message: string }
+  | { type: 'talk'; station: MarketStation; message: string; history?: MarketDialogueTurn[] }
   | { type: 'restock'; id: string }
+  | { type: 'claim-credit'; id: string }
   | { type: 'quote'; pool: MarketPool; from: MarketCoin; amount: number }
   | { type: 'exchange'; quoteId: string }
   | { type: 'offer'; station: MarketSeller }
@@ -76,8 +87,10 @@ export type MarketCommand =
 export type MarketResponse = {
   state: MarketSnapshot;
   message?: string;
+  dialogueSource?: 'ai' | 'authored';
   quote?: MarketQuote;
   offer?: MarketOffer;
   settlement?: MarketSettlement;
   challenge?: { id: string; message: string };
+  guildDraft?: GuildMandate;
 };

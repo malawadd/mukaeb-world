@@ -1,10 +1,12 @@
-import { MathUtils } from 'three';
+import { MathUtils, type Object3D } from 'three';
 import { getClip } from '../../character/animations/catalog';
 import { sampleConversation } from '../../character/animations/conversation';
+import { guildWorkBeat, guildWorkHoldsTool, sampleGuildWork } from '../../character/animations/guildWork';
 import { joint, sampleClip } from '../../character/animations/model';
 import { attachAnimationRig } from '../../character/animations/rig';
 import { defaultAppearance } from '../../character/appearance';
 import { createMukaeb } from '../../character/rig/character';
+import type { GuildCostume } from '../../character/rig/guildCostume';
 import { CONTACT_TIME, LEVEL, type WorldState } from '../world';
 import type { RenderFrame } from './types';
 
@@ -17,14 +19,35 @@ export const guideScale = .82;
 export const guideAppearance = { ...defaultAppearance, outfitId: 'traveler', paletteId: 'sage' } as const;
 
 export type RigConversation = Parameters<typeof sampleConversation>[0] & { holding?: boolean };
-const rigs = new WeakMap<Rig, { animation: ReturnType<typeof attachAnimationRig>; speaking: boolean }>();
+type ActorControl = { animation: ReturnType<typeof attachAnimationRig>; posing: boolean;
+  workTools?: { held?: Object3D; stowed?: Object3D } };
+const rigs = new WeakMap<Rig, ActorControl>();
 const restPose = sampleClip(getClip('idle')!, 0);
 const cubeGrip = {
   leftHand: joint(.75, .18, .84, 0, 0, -.25), rightHand: joint(-.75, .18, .84, 0, 0, .25),
 };
 
 export function prepareConversationRig(rig: Rig) {
-  rigs.set(rig, { animation: attachAnimationRig(rig, { equipment: false }), speaking: false });
+  rigs.set(rig, { animation: attachAnimationRig(rig, { equipment: false }), posing: false });
+}
+
+function showWorkTool(actor: ActorControl, visible: boolean) {
+  const { held, stowed } = actor.workTools ?? {};
+  if (held) held.visible = visible;
+  if (stowed) stowed.visible = !visible;
+}
+
+export function positionGuildWorkFrame(rig: Rig, role: GuildCostume, frame: number) {
+  const actor = rigs.get(rig);
+  if (!actor) return;
+  actor.workTools ??= { held: rig.root.getObjectByName('guild-held-tool'), stowed: rig.root.getObjectByName('guild-stowed-tool') };
+  actor.animation.apply(sampleGuildWork(role, frame));
+  actor.posing = true;
+  showWorkTool(actor, guildWorkHoldsTool(role, frame));
+}
+
+export function positionGuildWorkRig(rig: Rig, role: GuildCostume, elapsed: number, reduced: boolean) {
+  positionGuildWorkFrame(rig, role, guildWorkBeat(role, elapsed, reduced).frame);
 }
 
 export function positionConversationRig(rig: Rig, input: RigConversation) {
@@ -32,7 +55,8 @@ export function positionConversationRig(rig: Rig, input: RigConversation) {
   if (!actor) return;
   const pose = sampleConversation(input);
   actor.animation.apply(input.holding ? { ...pose, ...cubeGrip } : pose);
-  actor.speaking = true;
+  actor.posing = true;
+  showWorkTool(actor, false);
 }
 
 export function poseMode(state: WorldState): PoseMode {
@@ -45,9 +69,10 @@ export function poseMode(state: WorldState): PoseMode {
 
 export function positionRig(rig: Rig, mode: PoseMode, time: number, reduced: boolean, reach = 1) {
   const actor = rigs.get(rig);
-  if (actor?.speaking) {
+  if (actor?.posing) {
     actor.animation.apply(restPose);
-    actor.speaking = false;
+    actor.posing = false;
+    showWorkTool(actor, false);
   }
   const base = mode === 'cheer' ? 'celebrating' : mode === 'wave' ? 'greeting' : 'neutral';
   rig.update(base, time, 1, reduced);
