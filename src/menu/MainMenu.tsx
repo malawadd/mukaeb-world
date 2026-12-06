@@ -54,6 +54,8 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
             <a className={styles.secondary} href="#/animations">Animation Preview</a>
             <a className={styles.secondary} href="#/seal-preview">Seal Interaction Preview</a>
             {labEnabled && sandboxOpen && <a className={styles.secondary} href="#/integration-lab">Integration Lab</a>}
+            {labEnabled && (profile.appearance || profile.storySlots[0]?.appearance || profile.sealPreview?.characters[0]?.appearance)
+              && <a className={styles.secondary} href="#/market">Caravan Exchange</a>}
           </div>
           {tutorialPreviewEnabled && <nav className={`${styles.actions} ${styles.development}`} aria-label="Tutorial previews">
             <a className={styles.secondary} href={tutorialPreviewRoutes.sword}>Sword Tutorial</a>

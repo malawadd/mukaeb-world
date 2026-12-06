@@ -1,0 +1,49 @@
+import { marketDefinition, type MarketCommand, type MarketMode } from '../../src/market/protocol';
+
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const sellers = ['glasswind', 'windscar', 'stall'];
+const simples = ['snapshot', 'claim-stall', 'assign-clerk', 'deliver', 'disconnect'];
+const text = (value: unknown, max: number) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+const matches = (value: unknown, expression: RegExp) => typeof value === 'string' && expression.test(value);
+const quantity = (value: unknown, max: number) => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
+
+function record(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function keys(value: Record<string, unknown>, ...fields: string[]) {
+  return Object.keys(value).length === fields.length && fields.every((name) => Object.hasOwn(value, name));
+}
+
+function valid(command: Record<string, unknown>) {
+  const { type } = command;
+  if (typeof type !== 'string') return false;
+  if (simples.includes(type)) return keys(command, 'type');
+  switch (type) {
+    case 'talk':
+      return keys(command, 'type', 'station', 'message') && typeof command.station === 'string'
+        && Object.hasOwn(marketDefinition.positions, command.station) && text(command.message, 180);
+    case 'restock': return keys(command, 'type', 'id') && matches(command.id, uuid);
+    case 'quote':
+      return keys(command, 'type', 'pool', 'from', 'amount') && (command.pool === 'standard' || command.pool === 'guarded')
+        && (command.from === 'WIND' || command.from === 'GLASS') && quantity(command.amount, 25);
+    case 'exchange': return keys(command, 'type', 'quoteId') && matches(command.quoteId, uuid);
+    case 'offer': return keys(command, 'type', 'station') && typeof command.station === 'string' && sellers.includes(command.station);
+    case 'buy': return keys(command, 'type', 'offerId') && matches(command.offerId, uuid);
+    case 'list-item':
+      return keys(command, 'type', 'item', 'price') && typeof command.item === 'string'
+        && Object.hasOwn(marketDefinition.goods, command.item) && quantity(command.price, 100);
+    case 'receipt': return keys(command, 'type', 'id', 'hash') && matches(command.id, uuid) && matches(command.hash, /^0x[a-f0-9]{64}$/i);
+    case 'challenge': return keys(command, 'type', 'address') && matches(command.address, /^0x[a-f0-9]{40}$/i);
+    case 'authenticate':
+      return keys(command, 'type', 'challengeId', 'signature') && matches(command.challengeId, uuid)
+        && matches(command.signature, /^0x[a-f0-9]{130}$/i);
+    default: return false;
+  }
+}
+
+export function parseMarket(value: unknown): { mode: MarketMode; command: MarketCommand } | null {
+  if (!record(value) || !keys(value, 'mode', 'command') || (value.mode !== 'fixture' && value.mode !== 'testnet')
+    || !record(value.command) || !valid(value.command)) return null;
+  return value as { mode: MarketMode; command: MarketCommand };
+}

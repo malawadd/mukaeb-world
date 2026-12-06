@@ -1,15 +1,47 @@
 import { Container, Text } from 'pixi.js';
 import type { RendererCallbacks, RenderFrame } from '../playground/renderers/types';
 import type { MukaebAppearance } from '../character/appearance';
-import { stations, type LabState, type Target } from './labWorld';
+import type { Stone } from '../playground/renderers/landscape';
+import { fixedPieces, labFloor, sealPillars, sky } from './labScenery';
+import { stations, type LabState } from './labWorld';
 
-export type LabFrame = RenderFrame & { speech?: { text: string; seconds: number } };
-export type LabRenderer = { draw: (state: LabState, frame: LabFrame) => void; destroy: () => void };
-export type MountLabView = (host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks) => Promise<LabRenderer>;
+export type PlazaStation = {
+  id: string;
+  name: string;
+  service: string;
+  x: number;
+  z: number;
+  color: number;
+  tint?: number;
+  palette?: MukaebAppearance['paletteId'];
+};
+export type PlazaWorld = Pick<LabState, 'player'> & {
+  nearby: string | null;
+  open: string | null;
+  route?: LabState['route'];
+  seals?: LabState['seals'];
+};
+export type PlazaArt = {
+  stations: readonly PlazaStation[];
+  backdrop: number;
+  floor: Stone;
+  scenery: readonly Stone[];
+  cargo?: readonly Stone[];
+  courier?: boolean;
+  dialogueSpace?: boolean;
+};
 
-export function createStationLabels() {
+export const labArt: PlazaArt = {
+  stations, backdrop: sky, floor: labFloor, scenery: [...fixedPieces, ...sealPillars], courier: true,
+};
+
+export type LabFrame = RenderFrame & { speech?: { text: string; seconds: number }; cargo?: boolean };
+export type LabRenderer = { draw: (state: PlazaWorld, frame: LabFrame) => void; destroy: () => void };
+export type MountLabView = (host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks, art?: PlazaArt) => Promise<LabRenderer>;
+
+export function createStationLabels(places: readonly PlazaStation[] = stations) {
   const root = new Container();
-  const labels = stations.map((station) => new Text({
+  const labels = places.map((station) => new Text({
     text: station.service,
     anchor: .5,
     style: {
@@ -29,6 +61,6 @@ export function createStationLabels() {
   };
 }
 
-export function stationFocused(state: LabState, id: Target) {
+export function stationFocused(state: PlazaWorld, id: string) {
   return state.open === id || state.nearby === id;
 }

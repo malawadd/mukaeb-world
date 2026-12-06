@@ -1,0 +1,70 @@
+# Caravan Exchange
+
+The Caravan Exchange is a separate desert market for a saved Mukaeb. The Glasswind outfitter has run out of storm filters and the freight keeper is holding the caravan. Windscar takes Marks. Glasswind takes Seals. A player can exchange the currencies at the bank, deliver a filter, and let an agent clerk sell a carried item from the player’s own stall.
+
+## Play
+
+With Node 24.22.1 or later in that major, run `npm install` and `npm run dev:lab`. Open the URL printed by the launcher. Create or select a saved character, then open **Caravan Exchange**. Move with WASD, arrow keys, or the touch controls. Use **E** or **Interact** to open a counter. Switch between 2.5D and 3D while talking or placing an order.
+
+1. Ask the Glasswind outfitter about a storm filter. Request a restock if the shelf is empty.
+2. At the bank, choose the pool and input currency. Read the minimum received and expiry before exchanging.
+3. Ask the Glasswind merchant for an offer. Buy the filter and take it to the freight rack. The driver pays out a salt crate as a game item.
+4. Claim the stall, list the salt crate at an asking price in Glasswind Seals, and assign the clerk. Open the same market with a second player to buy it. In testnet mode the two players sign in with distinct Sepolia wallets.
+
+Fixture mode keeps its own inventory and currency balances. It starts each visitor with 40 Windscar Marks. Testnet mode reads each wallet’s ERC-20 balances and projects verified receipts into its own inventory.
+
+## Set up testnet
+
+1. Copy `.env.integrations.example` to `.env.integrations.local` and configure dedicated testnet accounts. The Sepolia deployer/offer signer can use `WALLET_SECRET` in the ignored `.env.local`. Supply a separate funded player's public address as `MARKET_STARTER_WALLET` to receive 50 WIND during deployment. Fund the player's wallet with Sepolia ETH for gas. Set `MARKET_GLASSWIND_SELLER` or `MARKET_WINDSCAR_SELLER` for separate storefront recipients. Otherwise town sales pay the configured deployment treasury.
+2. Run `npm run market:deploy -- --plan` to review the supplies, liquidity, spender addresses, guarded reserve cap, and optional starter. Apply with `npm run market:deploy -- --apply --confirm-sepolia`. To seed only the standard pool first, add `--standard-only`. Reapply the original configuration to resume the same transaction journal. The manifest defaults to `.integration-lab/caravan-exchange.json`; set `MARKET_DEPLOYMENT_FILE` to select a different deployment.
+3. Fund a dedicated Hedera testnet worker, associate test SAUCE, and confirm a test HBAR reserve for contract gas. The preparation command is `npm run market:hedera -- --apply --worker <account-id>`. Run it first without `--apply` to review the account and caps. Sign in to the local Codex CLI for live decisions. Signing and network fees use dedicated test accounts. [Hedera setup and fee limits](../server/market/HEDERA.md)
+4. Start `npm run dev:lab -- --testnet` and select **Testnet** in the market. Connect an injected Ethereum wallet on Sepolia. The market challenges the wallet to prove its address, and each approval and purchase still goes through the wallet. The Hedera worker selects from independently validated offers and spends only its dedicated Hedera test balance.
+
+The launcher listens on loopback and loads server secrets outside Vite. Use a separate browser profile with test funds for live demos. The deployed contracts and explorer proof can be shared publicly. The local market API and its signer stay on loopback.
+
+To run another copy, choose a different `MARKET_INSTANCE_ID`, `MARKET_DATA_DIRECTORY`, and Lab port pair. Give the copy a separate deployment manifest and worker account if it should have its own reserves. The market definition sets item names, starting stock, accepted currencies, station positions, and worker jobs.
+
+For a scripted live verification with dedicated test wallets, run `npm run market:verify -- --init-wallets`, seed the printed owner address during deployment, and start the testnet Lab on port 5240. The verifier can use an alternate loopback origin through `MARKET_VERIFY_ORIGIN`. Run `npm run market:verify -- --apply --confirm-sepolia` to fund the test wallets and exercise both banks and storefronts. The verifier journals sends and writes its public evidence to `.evidence/trading/live-market.json`.
+
+## Components and verification
+
+| Component | Source and behavior |
+| --- | --- |
+| Game | The market builds its own scene and reads the shared market definitions. The interaction state lives above both renderers. [Market scene](../src/market/CaravanExchange.tsx) · [Definitions and protocol](../src/market/protocol.ts) |
+| Book | Fixture and testnet books share rules and have independent journals. The wallet proves stall ownership with a single-use challenge. Each offer reserves one item. A verified payment grants the item once. [Book](../server/market/book.ts) · [Wallet sessions and persistence](../server/market/store.ts) · [Settlement](../server/market/settlements.ts) |
+| Sepolia bank | The bank uses official Uniswap v4 contracts. Both pools start at 1:1 and have separate liquidity. The guarded pool caps cumulative net outflow of Glasswind Seals and can be paused by its treasury. Quote, approve, swap, and verify the specific pool and wallet receipt. [Bank adapter](../server/market/bank.ts) · [Deployment](../scripts/market-deploy.ts) · [Contracts](../contracts/market/) |
+| Shop checkout | Offers bind the buyer, seller, token, amount, deadline, and order ID. The ERC-20 payment goes directly to the seller. [Checkout integration](../server/market/bank-checkout.ts) |
+| Hedera worker | Reads actual SaucerSwap quotes, compares demand and reserve, and asks the isolated model to choose from the eligible offers or hold. The model cannot set amounts, recipients, or signing data. The server matches the confirmed contract call and SAUCE credit before unlocking inventory. [Worker decisions](../server/market/hedera.ts) · [Receipt projection](../server/market/worker.ts) |
+
+Choose **Ledger** to inspect settlement, the model’s decision, and explorer receipts. If a wallet submission was interrupted, reconcile the saved hash for that order. Request a new quote when it expires. Inference failure or an invalid model response leaves the Hedera worker on hold.
+
+```sh
+npm run check:lines
+npm run test:lab
+npm run test:market
+npm run build
+npm run test:browser
+```
+
+For the judge walkthrough, show the empty shelf, Hedera worker decision, confirmed exchange, merchant sale, and the filter reaching the caravan. Show the guarded counter as a separate proof of reserve enforcement. A 2–4 minute submission needs human narration. Keep recording and screenshots under `.evidence/trading/`. [Recording and narration cues](caravan-exchange-demo.md) · [Prize and submission rules](https://ethglobal.com/events/agenticmarkets/prizes) · [Uniswap feedback](../FEEDBACK.md)
+
+The market source is available under the [Caravan Exchange MIT license](../LICENSE-caravan-exchange.md). It builds on Mukaeb World’s existing Academy-derived character and shared renderer, and the existing Integration Lab adapters. The town tokens, shop contracts, market square, and restock and checkout flows are new. The reserve policy draws on Daiboon’s design.
+
+## Confirmed deployments and worker trade
+
+The [public Sepolia manifest](caravan-sepolia.json) lists both pool keys and IDs, both token addresses, the checkout, and the deployment transaction hashes.
+
+| Operation | Evidence |
+| --- | --- |
+| Windscar Marks | [Deployment](https://sepolia.etherscan.io/tx/0xa040a69b73d525541463e257693b07d8a8f49f7b85f1af014a6a7d4c0e9e3f6e) |
+| Glasswind Seals | [Deployment](https://sepolia.etherscan.io/tx/0x2c19f470b910f876c0da646138840bd8383996a98be6ee13e474af5474d6ff0d) |
+| Direct-to-seller checkout | [Deployment](https://sepolia.etherscan.io/tx/0x14ed6f26deea8915d46258c4c2df2be0136921f635292ba665ad3c8a19ffa161) |
+| Standard Uniswap v4 pool | [Initialization and liquidity](https://sepolia.etherscan.io/tx/0x3e982b0ea5a9ffee7ff409bd0bcd9617bcdefa0c07321c0e8f4f27e49b560b36) |
+| Guarded Uniswap v4 pool | [Reserve hook deployment](https://sepolia.etherscan.io/tx/0x8c09fd5c5f516e726109ea04851cf892c9fe1ba3d9b34cd1a5d6fa8314d1a919) · [Initialization and liquidity](https://sepolia.etherscan.io/tx/0xeacbf00022787e1ccbce392a767cd19d8f3a61bb983ff2b2fd3daf7c1748307c) |
+| Model-selected restock | The worker chose a standard restock for two outstanding filters. The swap paid 0.01 test HBAR and received 0.554476 test SAUCE, meeting its 0.548931 minimum. The receipt charged 0.22872945 test HBAR in fees. The market credited two filters after reconciliation. [SaucerSwap settlement](https://hashscan.io/testnet/transaction/0.0.11733787-1796521297-588983045) |
+| Standard counter swap | Exchanged 12 WIND for 11.684415 GLASS in the first test wallet. [Swap receipt](https://sepolia.etherscan.io/tx/0xe23491292c108ddfc737b4405b70922d496c65a9f86a8575bfec2900e82cac01) |
+| Guarded counter swap | Exchanged 12 WIND for 11.684415 GLASS in the second test wallet. The hook counted 11.684415 GLASS of net outflow against a 100 GLASS cap. [Swap and reserve event](https://sepolia.etherscan.io/tx/0x64f0a7dde9abdf22d086c110e0425904600ba51728f392e51f649e87e8534e18) |
+| Outfitter checkout | Paid 5 GLASS for a storm filter. The saved market state consumed the filter at the freight rack and awarded one salt crate. [Payment receipt](https://sepolia.etherscan.io/tx/0xb58c05b6d234be44dbe1e920f8502e57a47235da6cb93a291fb8f7919e5ac817) |
+| Player stall checkout | The second wallet paid 3 GLASS directly to the first wallet for the salt crate. [Payment receipt](https://sepolia.etherscan.io/tx/0x9f6e73d50b7aa063e19e9412c98046e8fc46e6ff5e641854859fa34a999ab6b4) |
+
+The live walkthrough used two dedicated test wallets through the same market API as the browser client. Browser coverage exercised the market flow in fixture mode and rejected a wrong-chain or wrong-account signing request. The fork rehearsal checked both directions on both pools, pause and reserve refusals, and treasury recovery. [Fork runbook](../contracts/market/README.md)

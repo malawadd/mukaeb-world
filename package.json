@@ -11,6 +11,9 @@
     "dev:db": "node scripts/dev-db.mjs",
     "dev:lab": "node scripts/dev-lab.mjs",
     "lab:operation": "node scripts/lab-operation.mjs",
+    "market:deploy": "node --import tsx scripts/market-deploy.ts",
+    "market:hedera": "node --experimental-sqlite --import tsx scripts/market-hedera.mjs",
+    "market:verify": "node --experimental-sqlite --import tsx scripts/market-verify.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "benchmark:roam": "node scripts/benchmark-free-roam.mjs",
@@ -20,6 +23,7 @@
     "test": "vitest run src",
     "test:db": "vitest run spacetimedb/test/profile.integration.test.ts",
     "test:lab": "node --experimental-sqlite node_modules/vitest/vitest.mjs run server/integrations",
+    "test:market": "node --experimental-sqlite node_modules/vitest/vitest.mjs run server/market",
     "test:browser": "playwright test",
     "check:lines": "node scripts/check-lines.mjs"
   },

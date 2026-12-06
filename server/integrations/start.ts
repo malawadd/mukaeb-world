@@ -3,6 +3,9 @@ import { createLabServer } from './http';
 import { codexDialogue } from './model';
 import { LabRuntime } from './runtime';
 import { OperationStore } from './store';
+import { marketDefinition } from '../../src/market/protocol';
+import { MarketRuntime } from '../market/runtime';
+import { MarketStore } from '../market/store';
 
 if (!process.env.MUKAEB_LAB_PROXY_KEY || !process.env.MUKAEB_LAB_SETUP_KEY || !process.env.MUKAEB_LAB_ORIGIN) {
   throw new Error('Start the backend with npm run dev:lab.');
@@ -15,8 +18,14 @@ const testnet = process.env.MUKAEB_LAB_TESTNET === '1';
 const providers = testnet ? await loadProviders() : undefined;
 const store = new OperationStore(resolve('.integration-lab', 'operations.sqlite'));
 const runtime = new LabRuntime(store, { testnet, model: process.env.MUKAEB_LAB_CODEX === '0' ? undefined : codexDialogue, providers });
+const marketDirectory = resolve(process.env.MARKET_DATA_DIRECTORY || '.integration-lab');
+const marketId = process.env.MARKET_INSTANCE_ID || marketDefinition.id;
+if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(marketId)) throw new Error('Choose a lowercase MARKET_INSTANCE_ID.');
+const market = new MarketRuntime(new MarketStore(resolve(marketDirectory, 'market.sqlite'), marketId),
+  new OperationStore(resolve(marketDirectory, 'market-worker.sqlite')), { testnet, origin: process.env.MUKAEB_LAB_ORIGIN });
 const server = createLabServer(runtime, {
   key: process.env.MUKAEB_LAB_PROXY_KEY, setupKey: process.env.MUKAEB_LAB_SETUP_KEY, origin: process.env.MUKAEB_LAB_ORIGIN,
+  market,
 });
 const port = Number(process.env.MUKAEB_LAB_BACKEND_PORT || 5221);
 server.listen(port, '127.0.0.1', () => console.log(`Integration backend ready on port ${port}`));

@@ -21,6 +21,8 @@ const CourtyardTutorial = lazy(() => import('./tutorial/CourtyardTutorial').then
 const labEnabled = import.meta.env.DEV && import.meta.env.VITE_INTEGRATION_LAB === '1';
 const IntegrationLab = labEnabled
   ? lazy(() => import('./integration-lab/IntegrationLab').then(({ IntegrationLab }) => ({ default: IntegrationLab }))) : null;
+const CaravanExchange = labEnabled
+  ? lazy(() => import('./market/CaravanExchange').then(({ CaravanExchange }) => ({ default: CaravanExchange }))) : null;
 
 const titles = {
   menu: 'Mukaeb World',
@@ -31,6 +33,7 @@ const titles = {
   creatures: 'Creature Animation Preview · Mukaeb World',
   vfx: 'VFX Preview · Mukaeb World',
   lab: 'Integration Lab · Mukaeb World',
+  market: 'Caravan Exchange · Mukaeb World',
   origin: 'A Light in the Court · Mukaeb World',
   replay: 'A Light in the Court · Mukaeb World',
   originPreview: 'Opening Preview · Mukaeb World',
@@ -65,6 +68,7 @@ function getScreen(hash: string) {
   if (tutorialPreviewEnabled && hash === tutorialPreviewRoutes.sword) return 'swordTutorial';
   if (tutorialPreviewEnabled && hash === tutorialPreviewRoutes.magic) return 'magicTutorial';
   if (labEnabled && hash === '#/integration-lab') return 'lab';
+  if (labEnabled && hash === '#/market') return 'market';
   return 'menu';
 }
 
@@ -84,6 +88,7 @@ export function App() {
   const sandboxOpen = liveSealPreview || profile.story === 'legacy' || profile.story === 'complete' || profile.storySlots.length > 0;
   const showMenu = screen === 'menu' || (waitingForProfile && !publicPreview && screen !== 'story' && !(liveSealPreview && sandbox))
     || (sandbox && !sandboxOpen)
+    || (screen === 'market' && !devAppearance)
     || (screen === 'origin' && profile.story !== 'opening')
     || (screen === 'childhood' && profile.story !== 'childhood' && profile.story !== 'complete');
   const menu = () => { window.location.hash = '/'; };
@@ -134,6 +139,8 @@ export function App() {
         <VfxPreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'lab' ? (
         IntegrationLab && <IntegrationLab appearance={sandboxAppearance} onBack={menu} />
+      ) : screen === 'market' ? (
+        CaravanExchange && <CaravanExchange appearance={sandboxAppearance} onBack={menu} />
       ) : screen === 'roam' ? (
         <FreeRoam appearance={sandboxAppearance} onBack={menu} />
       ) : (

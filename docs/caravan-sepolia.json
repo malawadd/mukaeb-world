@@ -1,0 +1,49 @@
+{
+  "chainId": 11155111,
+  "tokens": {
+    "wind": "0x284cb0cDc45F19fc0C0ddBdd3a0Ac3d12Ea9721C",
+    "glass": "0xB6931026aF8c4e13deb5142Da23689Fd1b5b6e9C"
+  },
+  "checkout": "0xD09346986Ae833DA1c542cC855833A55b88Df0AC",
+  "checkoutIssuer": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+  "treasury": "0x840C1b6ce85bBFEbcFAd737514c0097B078a7E7E",
+  "pools": {
+    "standard": {
+      "key": {
+        "currency0": "0x284cb0cDc45F19fc0C0ddBdd3a0Ac3d12Ea9721C",
+        "currency1": "0xB6931026aF8c4e13deb5142Da23689Fd1b5b6e9C",
+        "fee": 3000,
+        "tickSpacing": 60,
+        "hooks": "0x0000000000000000000000000000000000000000"
+      },
+      "id": "0x9ebb8de61b3745d90ad63812ece60e1ae25be7f0ab36df279b8405f1e4f9b5cf"
+    },
+    "guarded": {
+      "key": {
+        "currency0": "0x284cb0cDc45F19fc0C0ddBdd3a0Ac3d12Ea9721C",
+        "currency1": "0xB6931026aF8c4e13deb5142Da23689Fd1b5b6e9C",
+        "fee": 3000,
+        "tickSpacing": 60,
+        "hooks": "0x7573CcFb22f92520cBbf50565186B6566045EaC0"
+      },
+      "id": "0xcfea5c477a4fb7195e24bf366307c32a95baa4a8e0750514ea05392a46199e31"
+    }
+  },
+  "receipts": {
+    "currency:wind": "0xa040a69b73d525541463e257693b07d8a8f49f7b85f1af014a6a7d4c0e9e3f6e",
+    "currency:glass": "0x2c19f470b910f876c0da646138840bd8383996a98be6ee13e474af5474d6ff0d",
+    "checkout": "0x14ed6f26deea8915d46258c4c2df2be0136921f635292ba665ad3c8a19ffa161",
+    "starter:wind": "0x381fc966335431d2a43e38537f13334d205dc8b7425600d4de1154c868dea2df",
+    "standard:token-approval:0": "0xf01bf5e84138ae7f6a9ea57a5c7687d1c42021da9b01d7cceb2b8548c67319a4",
+    "standard:permit:0": "0x31b390b5df74039c5bcd2f86a436ecd08651b3c354bab48981c5f5a3d7d95dc1",
+    "standard:token-approval:1": "0xdf0b94f6b66019750654ff1668bed660405ec9c22f2038130958f7b6bd3c4002",
+    "standard:permit:1": "0x1d52a69d08fa46f7c80d9b210a63812ad1555dceab9ecdf21dcca8826713e3fd",
+    "standard:seed": "0x3e982b0ea5a9ffee7ff409bd0bcd9617bcdefa0c07321c0e8f4f27e49b560b36",
+    "guarded:treasury": "0x83d619f280a0c67d09be51c3db48b428e2c57cbeeab9a8d69cc948dafb821de4",
+    "guarded:factory": "0xd9041ba804eda1de1765befb063b7d57490d429124a562392eb62d50983bf803",
+    "guarded:hook": "0x8c09fd5c5f516e726109ea04851cf892c9fe1ba3d9b34cd1a5d6fa8314d1a919",
+    "guarded:fund:0": "0xc2e6b6d31402b0d706ab6337aed90f64bd9741b92dd715add03fc9c37b1fac40",
+    "guarded:fund:1": "0xce6544859cbc7855fc7fbe887b462bbd2c71632bd7bbf6b14b07420348ca725b",
+    "guarded:seed": "0xeacbf00022787e1ccbce392a767cd19d8f3a61bb983ff2b2fd3daf7c1748307c"
+  }
+}

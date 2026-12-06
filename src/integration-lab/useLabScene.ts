@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
 import type { GameControls } from '../playground/controls';
-import { WORLD_STEP } from '../playground/world';
-import type { LabRenderer } from './labRender';
-import { createLabWorld, stepLab, type CourierRoute, type LabState, type LabStationId } from './labWorld';
+import { WORLD_STEP, type WorldInput } from '../playground/world';
+import type { LabRenderer, PlazaArt, PlazaWorld } from './labRender';
+import { createLabWorld, stepLab, type CourierRoute, type LabState, type WaymarkId } from './labWorld';
 
 const views = {
   overhead: () => import('./labOverhead'),
@@ -12,34 +12,44 @@ const views = {
 
 export type LabView = keyof typeof views;
 
-function hud({ nearby, open, route, seals }: LabState) {
+function hud<World extends PlazaWorld>({ nearby, open, route, seals }: World): Pick<World, 'nearby' | 'open' | 'route' | 'seals'> {
   return { nearby, open, route, seals };
 }
 
-export function useLabScene(appearance: MukaebAppearance) {
-  const current = useRef<LabState>(createLabWorld());
+type PlazaModel<World extends PlazaWorld> = {
+  create: () => World;
+  step: (world: World, input: WorldInput, dt: number) => World;
+  art?: PlazaArt;
+  attributes: 'lab' | 'market';
+};
+
+export function usePlazaScene<World extends PlazaWorld>(appearance: MukaebAppearance, model: PlazaModel<World>) {
+  const [initial] = useState(model.create);
+  const current = useRef(initial);
   const timestamp = useRef(0);
-  const advice = useRef<{ station: LabStationId; key: string; text: string; startedAt: number } | null>(null);
+  const advice = useRef<{ station: World['open']; key: string; text: string; startedAt: number } | null>(null);
+  const cargo = useRef(false);
   const map = useRef<HTMLDivElement>(null);
   const input = useRef<GameControls | null>(null);
   const [player] = useState(appearance);
-  const [nearby, setNearby] = useState(() => hud(current.current));
+  const [nearby, setNearby] = useState(() => hud<World>(current.current));
   const [view, setView] = useState<LabView>('overhead');
   const [request, setRequest] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
-  const apply = useCallback((next: LabState) => {
+  const apply = useCallback((next: World) => {
     const previous = current.current;
     current.current = next;
     if (previous.nearby !== next.nearby || previous.open !== next.open || previous.seals !== next.seals || previous.route !== next.route) {
-      setNearby(hud(next));
+      setNearby(hud<World>(next));
     }
   }, []);
-  const setRoute = useCallback((route: CourierRoute) => { apply({ ...current.current, route, seals: [] }); }, [apply]);
-  const setDialogue = useCallback((station: LabStationId | undefined, key: string | undefined, text: string | undefined) => {
+  const update = useCallback((change: (world: World) => World) => apply(change(current.current)), [apply]);
+  const setDialogue = useCallback((station: World['open'] | undefined, key: string | undefined, text: string | undefined) => {
     if (!station || !key || !text) advice.current = null;
     else if (advice.current?.key !== key) advice.current = { station, key, text, startedAt: timestamp.current };
   }, []);
+  const setCargo = useCallback((visible: boolean) => { cargo.current = visible; }, []);
 
   useEffect(() => {
     const host = map.current!;
@@ -72,14 +82,14 @@ export function useLabScene(appearance: MukaebAppearance) {
         previous = now;
         while (balance >= WORLD_STEP) {
           const movement = input.current?.read() ?? { x: 0, z: 0, interact: false };
-          apply(stepLab(current.current, movement, WORLD_STEP));
+          apply(model.step(current.current, movement, WORLD_STEP));
           timestamp.current += WORLD_STEP;
           balance -= WORLD_STEP;
         }
         const { x, z } = current.current.player;
         if (lastX !== x || lastZ !== z) {
-          target.dataset.labX = String(x);
-          target.dataset.labZ = String(z);
+          target.setAttribute(`data-${model.attributes}-x`, String(x));
+          target.setAttribute(`data-${model.attributes}-z`, String(z));
           lastX = x;
           lastZ = z;
         }
@@ -87,7 +97,7 @@ export function useLabScene(appearance: MukaebAppearance) {
           const line = advice.current;
           const speech = line && line.station === current.current.open
             ? { text: line.text, seconds: timestamp.current - line.startedAt } : undefined;
-          renderer.draw(current.current, { elapsed: timestamp.current, reducedMotion: preference.matches, speech });
+          renderer.draw(current.current, { elapsed: timestamp.current, reducedMotion: preference.matches, speech, cargo: cargo.current });
         } catch {
           fail();
           return;
@@ -99,7 +109,7 @@ export function useLabScene(appearance: MukaebAppearance) {
     async function mount() {
       const scene = await views[view]();
       if (!alive) return;
-      const instance = await scene.mount(target, player, { onUnavailable: fail });
+      const instance = await scene.mount(target, player, { onUnavailable: fail }, model.art);
       if (!alive || unavailable) { instance.destroy(); return; }
       renderer = instance;
       setStatus('ready');
@@ -113,13 +123,23 @@ export function useLabScene(appearance: MukaebAppearance) {
       renderer?.destroy();
       target.remove();
     };
-  }, [apply, player, request, view]);
+  }, [apply, model, player, request, view]);
 
   return {
     map, input, status, view, ...nearby,
     switchView(next: LabView) { input.current?.clear(); setView(next); },
     retry() { setRequest((attempt) => attempt + 1); },
     close() { input.current?.clear(); apply({ ...current.current, open: null }); },
-    setRoute, setDialogue,
+    update, setDialogue, setCargo,
   };
+}
+
+const labModel = { create: createLabWorld, step: stepLab, attributes: 'lab' } as const;
+const emptySeals: readonly WaymarkId[] = [];
+
+export function useLabScene(appearance: MukaebAppearance) {
+  const scene = usePlazaScene<LabState>(appearance, labModel);
+  const { update } = scene;
+  const setRoute = useCallback((route: CourierRoute) => update((world) => ({ ...world, route, seals: [] })), [update]);
+  return { ...scene, route: scene.route ?? null, seals: scene.seals ?? emptySeals, setRoute };
 }

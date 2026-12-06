@@ -75,3 +75,7 @@ The **VFX** tab adds 54 spell, attack, and adventure effect studies with outcome
 ## Integration Lab
 
 Run `npm run dev:lab`, create or load a Mukaeb, and open **Integration Lab**. Walk with the usual controls and press **E** to open each station. Switch between **2.5D** and **3D Beta** without resetting an interaction. The default fixture mode works without wallets or network credentials. [Integration Lab setup](docs/integration-lab.md)
+
+## Caravan Exchange
+
+Open **Caravan Exchange** from the Lab title menu with a saved Mukaeb. Ask the Glasswind outfitter for a storm filter, visit the bank to exchange town money, then deliver the filter to the freight keeper. Claim the empty stall and give its clerk something to sell. Fixture mode is playable without a wallet. Testnet mode uses wallet-signed Uniswap v4 exchange and shop settlement on Sepolia, with a separate Hedera worker procuring stock through SaucerSwap. [Setup, contracts, and walkthrough](docs/caravan-exchange.md)

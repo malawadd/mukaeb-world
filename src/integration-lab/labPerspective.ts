@@ -5,13 +5,14 @@ import { guideAppearance, guideScale, playerScale, positionConversationRig, posi
 import type { Stone } from '../playground/renderers/landscape';
 import { createNativeRig } from '../playground/renderers/pixiRig';
 import { createSurface } from '../playground/renderers/surface';
-import { fixedPieces, labFloor, sealPillars, sky, traceTiles } from './labScenery';
-import { createStationLabels, stationFocused, type MountLabView } from './labRender';
-import { stations, waymarks, type CourierRoute } from './labWorld';
+import { traceTiles } from './labScenery';
+import { createStationLabels, labArt, stationFocused, type MountLabView } from './labRender';
+import { waymarks, type CourierRoute } from './labWorld';
 
 const palettes: MukaebAppearance['paletteId'][] = ['indigo', 'original', 'original', 'ochre', 'sage'];
 
-export const mount: MountLabView = async (host, appearance, callbacks) => {
+export const mount: MountLabView = async (host, appearance, callbacks, art = labArt) => {
+  const { stations, backdrop: sky } = art;
   const surface = await createSurface(host, callbacks, { background: sky });
   const rigs: ReturnType<typeof createNativeRig>[] = [];
   const cube = new CubeGeometry();
@@ -30,7 +31,7 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
       environment: { skyColor: 0xfff2e2, groundColor: 0xc39978, intensity: .92 },
       fog: { type: 'linear', color: sky, near: 24, far: 52 },
     });
-    const labels = createStationLabels();
+    const labels = createStationLabels(stations);
     surface.app.stage.addChild(view, labels.root);
     surface.app.stage.eventMode = 'none';
     const sun = new DirectionalLight({ color: 0xffe6c1, intensity: 1.7 });
@@ -61,10 +62,11 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
     }
 
     addBox({ x: 0, y: -.81, z: -7, w: 85, h: .4, d: 67, color: 0xd6ac82 });
-    for (const piece of [labFloor, ...fixedPieces, ...sealPillars]) addBox(piece);
-    const sealGems = waymarks.map(({ x, z }) => addBox({ x, y: .62, z, w: .25, h: .25, d: .25, color: 0xffe29f, glow: true }));
+    for (const piece of [art.floor, ...art.scenery]) addBox(piece);
+    const cargo = art.cargo?.map((piece) => addBox(piece)) ?? [];
+    const sealGems = art.courier ? waymarks.map(({ x, z }) => addBox({ x, y: .62, z, w: .25, h: .25, d: .25, color: 0xffe29f, glow: true })) : [];
     const paths = new Map<Exclude<CourierRoute, null>, Container3D>();
-    for (const route of ['sheltered', 'shortcut'] as const) {
+    for (const route of art.courier ? ['sheltered', 'shortcut'] as const : []) {
       const path = new Container3D();
       paths.set(route, path);
       view.root.addChild(path);
@@ -75,7 +77,8 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
     avatar.root.scale.set(playerScale);
     view.root.addChild(avatar.root);
     const npcs = stations.map((station, index) => {
-      const npc = createNativeRig({ ...guideAppearance, paletteId: palettes[index], outfitId: index === 2 ? 'original' : 'traveler' }, prepareConversationRig);
+      const npc = createNativeRig({ ...guideAppearance, paletteId: station.palette ?? palettes[index % palettes.length],
+        outfitId: index === 2 ? 'original' : 'traveler' }, prepareConversationRig);
       rigs.push(npc);
       npc.root.scale.set(guideScale);
       npc.root.position.set(station.x, .22, station.z);
@@ -86,6 +89,7 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
     let last: number | undefined;
     let followX = 0;
     let followZ = 0;
+    let dialoguePan = 0;
     return {
       draw(state, frame) {
         surface.draw(() => {
@@ -95,9 +99,11 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
           last = frame.elapsed;
           followX += (player.x - followX) * ease;
           followZ += (player.z - followZ) * ease;
+          const pan = art.dialogueSpace && state.open && surface.size.width >= 700 ? 1.8 : 0;
+          dialoguePan += (pan - dialoguePan) * ease;
           camera.fov = narrow ? 61 : 54;
-          camera.position.set(followX + (narrow ? .65 : 1.85), narrow ? 8.7 : 9.6, followZ + (narrow ? 9.6 : 11));
-          camera.lookAt({ x: followX - .1, y: 1.12, z: followZ - 3.65 });
+          camera.position.set(followX + dialoguePan + (narrow ? .65 : 1.85), narrow ? 8.7 : 9.6, followZ + (narrow ? 9.6 : 11));
+          camera.lookAt({ x: followX + dialoguePan - .1, y: 1.12, z: followZ - 3.65 });
           avatar.root.position.set(player.x, 0, player.z);
           avatar.root.rotation.y = player.yaw;
           if (state.open) positionConversationRig(avatar.rig, { seconds: frame.elapsed, lineSeconds: frame.speech?.seconds,
@@ -117,8 +123,9 @@ export const mount: MountLabView = async (host, appearance, callbacks) => {
             labels.place(i, view.worldToScreen({ x: station.x, y: 3.38, z: station.z - .4 }));
           });
           for (const [id, trail] of paths) trail.visible = id === route;
+          for (const mesh of cargo) mesh.visible = Boolean(frame.cargo);
           sealGems.forEach((mesh, i) => {
-            mesh.visible = Boolean(route && !seals.includes(waymarks[i].id));
+            mesh.visible = Boolean(route && !seals?.includes(waymarks[i].id));
             mesh.rotation.y = frame.reducedMotion ? .5 : frame.elapsed * .62;
           });
         });

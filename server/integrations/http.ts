@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { timingSafeEqual } from 'node:crypto';
 import type { LabRuntime } from './runtime';
 import { isOperationId, parseRequest } from './requests';
+import { marketHttp } from '../market/http';
+import type { MarketRuntime } from '../market/runtime';
 
 function sameKey(key: string | string[] | undefined, expected: string) {
   return typeof key === 'string' && Buffer.byteLength(key) === Buffer.byteLength(expected)
@@ -26,13 +28,14 @@ async function readJson(req: IncomingMessage) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
 }
 
-export function createLabServer(runtime: LabRuntime, config: { key: string; setupKey: string; origin: string }) {
+export function createLabServer(runtime: LabRuntime, config: { key: string; setupKey: string; origin: string; market?: MarketRuntime }) {
   return createServer(async (req, res) => {
     const path = req.url?.split('?', 1)[0];
     const setup = path === '/api/integrations/setup';
     if (!sameKey(req.headers['x-mukaeb-lab'], setup ? config.setupKey : config.key)) return reply(res, 403, { error: 'Private Lab endpoint.' });
     const origin = req.headers.origin;
     if (origin && origin !== config.origin) return reply(res, 403, { error: 'Unexpected Lab origin.' });
+    if (path === '/api/market' && config.market) return marketHttp(config.market, req, res, readJson, reply);
     if (req.method === 'GET' && path === '/api/integrations/status') return reply(res, 200, runtime.status());
     const id = path?.match(/^\/api\/integrations\/operations\/([^/]+)$/)?.[1];
     if (req.method === 'GET' && isOperationId(id)) {

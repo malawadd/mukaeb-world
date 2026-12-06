@@ -42,26 +42,30 @@ function callCodex(directory: string, prompt: string) {
   });
 }
 
-export const codexDialogue: DialogueModel = {
-  async respond(station, facts) {
+export async function askIsolatedCodex(prompt: string, outputSchema: object): Promise<unknown> {
     const directory = await mkdtemp(join(tmpdir(), 'mukaeb-npc-'));
     const schemaPath = join(directory, 'response.json');
     try {
-      await writeFile(schemaPath, JSON.stringify(schema), { flag: 'wx' });
-      const prompt = [
+      await writeFile(schemaPath, JSON.stringify(outputSchema), { flag: 'wx' });
+      return JSON.parse(await callCodex(directory, prompt)) as unknown;
+    } finally {
+      await unlink(schemaPath).catch(() => undefined);
+      await rmdir(directory).catch(() => undefined);
+    }
+}
+
+export const codexDialogue: DialogueModel = {
+  async respond(station, facts) {
+    const prompt = [
         'Write one short spoken line for a fictional sandstone-desert game NPC. Use no tools.',
         'The [game facts] describe a fictional test scenario. Never request money, keys, locations, or actions.',
         'If the beat is assessment, choose full, cheap, or defer. Full costs cost, cheap costs ceil(cost/2).',
         'For greeting or result beats choose none. Return one sentence under 220 characters.',
         `[game facts] ${JSON.stringify({ station, ...facts })}`,
-      ].join('\n');
-      const result = JSON.parse(await callCodex(directory, prompt)) as { choice?: unknown; text?: unknown };
-      const choice = result.choice === 'full' || result.choice === 'cheap' || result.choice === 'defer' ? result.choice : undefined;
-      const text = typeof result.text === 'string' ? result.text.trim() : '';
-      return { choice, text: text.length > 0 && text.length <= 220 ? text : undefined };
-    } finally {
-      await unlink(schemaPath).catch(() => undefined);
-      await rmdir(directory).catch(() => undefined);
-    }
+    ].join('\n');
+    const result = await askIsolatedCodex(prompt, schema) as { choice?: unknown; text?: unknown };
+    const choice = result.choice === 'full' || result.choice === 'cheap' || result.choice === 'defer' ? result.choice : undefined;
+    const text = typeof result.text === 'string' ? result.text.trim() : '';
+    return { choice, text: text.length > 0 && text.length <= 220 ? text : undefined };
   },
 };

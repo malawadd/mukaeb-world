@@ -1,5 +1,5 @@
 import type { Direction, GameControls } from '../playground/controls';
-import type { LabStation, WaymarkId } from './labWorld';
+import type { WaymarkId } from './labWorld';
 import play from '../playground/playground.module.css';
 import styles from './lab.module.css';
 
@@ -12,7 +12,7 @@ const directions = [
 
 export function LabWorldControls({ controls, station, seal, ready }: {
   controls: GameControls;
-  station?: LabStation;
+  station?: { name: string };
   seal?: { id: WaymarkId; label: string };
   ready: boolean;
 }) {

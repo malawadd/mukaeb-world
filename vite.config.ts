@@ -24,9 +24,9 @@ export default defineConfig(({ command, isPreview }) => ({
   optimizeDeps: { include: ['pixi.js', '@pixi/3d', '@pixi/3d/webgl', 'three', 'spacetimedb'] },
   server: {
     fs: { deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/.evidence/**', '**/.social-exports/**', '**/.integration-lab/**',
-      '**/.story-worker/**', '**/server/integrations/**', '**/server/story/**'] },
+      '**/.story-worker/**', '**/server/integrations/**', '**/server/market/**', '**/server/story/**'] },
     watch: { ignored: ['**/.evidence/**', '**/.social-exports/**', '**/.integration-lab/**', '**/.story-worker/**'] },
-    proxy: labBackend && labKey ? { '/api/integrations': { target: labBackend, configure(proxy) {
+    proxy: labBackend && labKey ? { '^/api/(integrations|market)(?:/|$)': { target: labBackend, configure(proxy) {
       proxy.on('proxyReq', (request) => request.setHeader('x-mukaeb-lab', labKey));
     } } } : undefined,
   },
