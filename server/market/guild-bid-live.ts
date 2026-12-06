@@ -7,11 +7,12 @@ import { MarketError, recordBalanceBlock } from './book';
 import { bidAbi, bidAgent, bidOperator, bidTerms, guildSignerTransaction, verifiedVault, verifyBidFilled, verifyBidFunded,
   verifyBidReleased, type Chain } from './guild-bid-chain';
 import { guildJournal, ownedShop } from './guild-book';
-import { guildChain, onchainId, tokenFor, vaultAbi, vaultFunds } from './guild-chain';
+import { guildChain, onchainId, tokenFor, townUnits, vaultAbi } from './guild-chain';
 import { confirmGuildFill, issueGuildFill, ownedGuildFill, releaseGuildFill } from './guild-fills';
 import { guildBackground, guildReceipt, markGuildProof, writeGuildSettlement } from './guild-operations';
 import { cancelGuildOrder, confirmGuildBid, confirmGuildCancel, orderLife, postGuildOrder } from './guild-orders';
 import { syncGuildVault } from './guild-runtime';
+import { guildVaultSnapshot } from './guild-vault-state';
 import type { MarketStore } from './store';
 
 type Post = Extract<GuildCommand, { type: 'list' | 'bid' }>;
@@ -37,20 +38,29 @@ export class GuildBidLive {
     }
   }
 
-  async bid(owner: string, action: Post, chain?: Chain) {
+  async bid(owner: string, action: Post, chain?: Chain, deadlineOverride = Infinity) {
     if (action.type !== 'bid') throw new MarketError('Choose a buy order to reserve treasury funds.');
     const network = chain ?? await guildChain();
-    const shop = this.store.change('testnet', (book) => ownedShop(guildJournal(book, 'testnet'), owner));
+    const { shop, retry } = this.store.change('testnet', (book) => {
+      const guild = guildJournal(book, 'testnet');
+      const shop = ownedShop(guild, owner);
+      return { shop, retry: guild.orders[action.id]?.shopId === shop.id };
+    });
     const vault = await verifiedVault(network, shop);
     const token = tokenFor(network.market.tokens, action.coin);
-    const [[, deadline], { funds, block }] = await Promise.all([
-      network.publicClient.readContract({ address: vault, abi: bidAbi, functionName: 'mandates', args: [token] }),
-      vaultFunds(network.publicClient, vault, network.market.tokens),
-    ]);
+    const { funds, block, authority } = await guildVaultSnapshot(network.publicClient, vault, network.market.tokens);
     const now = Date.now();
+    if (!retry) {
+      if (authority.paused || authority.deadlines[action.coin] <= now) {
+        throw new MarketError('Approve an active clerk spending mandate for this currency before posting a Testnet bid.');
+      }
+      const ceiling = await network.publicClient.readContract({ address: vault, abi: vaultAbi, functionName: 'itemLimits',
+        args: [token, onchainId(action.item)], blockNumber: block });
+      if (ceiling < townUnits(action.price)) throw new MarketError('The Sepolia vault requires a higher approved item price for this bid.');
+    }
     const order = this.store.change('testnet', (book) => {
-      syncGuildVault(book, owner, funds, block);
-      return postGuildOrder(book, 'testnet', owner, action, now, Math.min(Number(deadline) * 1_000, now + orderLife));
+      syncGuildVault(book, owner, funds, block, authority);
+      return postGuildOrder(book, 'testnet', owner, action, now, Math.min(authority.deadlines[action.coin], now + orderLife, deadlineOverride));
     });
     if (order.closed) throw new MarketError('That bid is already closed.');
     const terms = bidTerms(network, order);
@@ -61,11 +71,13 @@ export class GuildBidLive {
         args: [terms.bidId, terms.item, terms.token, order.quantity, terms.price, terms.expiresAt] });
       const { receipt } = await guildSignerTransaction(this.journal, context, signer, 'reserve', { to: vault, data });
       verifyBidFunded(receipt, vault, terms, order.quantity);
+      const next = await guildVaultSnapshot(network.publicClient, vault, network.market.tokens, receipt.blockNumber).catch(() => null);
       const hash = receipt.transactionHash;
       return writeGuildSettlement(this.store, owner, id, { status: 'confirmed', hash, receipts: [guildReceipt(hash)],
         message: 'The clerk reserved testnet funds. The bid is on the board.' }, (book) => {
         markGuildProof(book, owner, id, hash, receipt.blockNumber);
         confirmGuildBid(book, owner, id, receipt.blockNumber);
+        if (next) syncGuildVault(book, owner, next.funds, next.block, next.authority);
       });
     });
   }
@@ -98,12 +110,14 @@ export class GuildBidLive {
         args: [terms.bidId, onchainId(id), recipient, reservation.quantity] });
       const { receipt } = await guildSignerTransaction(this.journal, context, signer, 'delivery', { to: vault, data });
       verifyBidFilled(receipt, vault, terms, id, recipient, reservation.quantity, order.quantity);
+      const next = await guildVaultSnapshot(network.publicClient, vault, network.market.tokens, receipt.blockNumber).catch(() => null);
       const hash = receipt.transactionHash;
       const proof = guildReceipt(hash);
       return writeGuildSettlement(this.store, owner, id, { status: 'confirmed', hash, receipts: [proof],
         message: 'The materials changed hands and the vault paid the seller.' }, (book) => {
         recordBalanceBlock(book, owner, receipt.blockNumber);
         confirmGuildFill(book, 'testnet', owner, id, proof);
+        if (next) syncGuildVault(book, shop.owner, next.funds, next.block, next.authority);
       });
     }, () => this.store.change('testnet', (book) => { releaseGuildFill(book, owner, id, Date.now(), true); }));
   }
@@ -120,13 +134,17 @@ export class GuildBidLive {
     const vault = await verifiedVault(network, shop);
     const id = order.releaseId;
     const terms = bidTerms(network, order);
-    const close = (hash?: Hex, block?: bigint) => writeGuildSettlement(this.store, owner, id, {
-      status: 'confirmed', message: 'The bid is closed and its unspent funds are available.', hash,
-      receipts: hash ? [guildReceipt(hash)] : undefined,
-    }, (book) => {
-      if (hash && block !== undefined) markGuildProof(book, owner, id, hash, block);
-      confirmGuildCancel(book, owner, order.id, id);
-    });
+    const close = async (hash?: Hex, block?: bigint) => {
+      const next = await guildVaultSnapshot(network.publicClient, vault, network.market.tokens, block).catch(() => null);
+      return writeGuildSettlement(this.store, owner, id, {
+        status: 'confirmed', message: 'The bid is closed and its unspent funds are available.', hash,
+        receipts: hash ? [guildReceipt(hash)] : undefined,
+      }, (book) => {
+        if (hash && block !== undefined) markGuildProof(book, owner, id, hash, block);
+        confirmGuildCancel(book, owner, order.id, id);
+        if (next) syncGuildVault(book, owner, next.funds, next.block, next.authority);
+      });
+    };
     // The safe block can predate a just-deployed vault. Verified funded orders already have a mined proof.
     const checkpoint = await network.publicClient.getBlock({ blockTag: order.pending ? 'safe' : 'latest' });
     if (expiryOnly && checkpoint.timestamp < terms.expiresAt) throw new OperationPending('Waiting for Sepolia to confirm bid expiry.');

@@ -7,7 +7,7 @@ import { guideAppearance, guideScale, playerScale, positionConversationRig, posi
 import type { Stone } from '../playground/renderers/landscape';
 import { createNativeRig } from '../playground/renderers/pixiRig';
 import { createSurface } from '../playground/renderers/surface';
-import { conversationCamera } from './labConversationCamera';
+import { conversationCamera, shopPanelStacks } from './labConversationCamera';
 import { buildNeighborhoodPerspective } from './labNeighborhoodPerspective';
 import { workingClerk } from './labGuildWork';
 import { traceTiles } from './labScenery';
@@ -141,13 +141,14 @@ export const mount: MountLabView = async (host, appearance, callbacks, art = lab
           const { player, route, seals, waypoint } = state;
           const narrow = surface.size.width / surface.size.height < 1;
           const speakingTo = frame.firstPersonConversation ? stations.find(({ id }) => id === state.open) : undefined;
-          const shot = speakingTo && conversationCamera(player, speakingTo, surface.size);
+          const shot = speakingTo && conversationCamera(player, speakingTo, surface.size, frame.shopWorkspace);
           const ease = frame.reducedMotion || last === undefined ? 1 : 1 - Math.exp(-6.2 * Math.min(.08, frame.elapsed - last));
           last = frame.elapsed;
           followX += (player.x - followX) * ease;
           followZ += (player.z - followZ) * ease;
-          const pan = art.dialogueSpace && state.open && surface.size.width >= 700 ? (neighborhood ? 3.25 : 1.8) : 0;
-          const lift = neighborhood && state.open && surface.size.width < 700 ? 3.1 : 0;
+          const stacked = frame.shopWorkspace ? shopPanelStacks(surface.size.width) : surface.size.width < 700;
+          const pan = art.dialogueSpace && state.open && !stacked ? (frame.shopWorkspace ? 5.25 : neighborhood ? 3.25 : 1.8) : 0;
+          const lift = neighborhood && state.open && stacked ? (frame.shopWorkspace ? 4.2 : 3.1) : 0;
           dialoguePan += (pan - dialoguePan) * ease;
           dialogueLift += (lift - dialogueLift) * ease;
           if (shot) {

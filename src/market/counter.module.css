@@ -70,51 +70,8 @@
   outline-offset: 2px;
 }
 .counter button:not(:disabled):active, .settlement button:not(:disabled):active { transform: translateY(1px); }
-.counter .secondary {
-  justify-self: start;
-  min-height: 2.75rem;
-  padding: .3rem .25rem;
-  border: 0;
-  background: none;
-  color: var(--counter-dim);
-  font-size: .78rem;
-  box-shadow: none;
-}
-.counter .secondary:not(:disabled):hover { color: var(--counter-ink); background: none; }
-.shelf {
-  display: grid;
-  position: relative;
-  grid-template-columns: minmax(4.75rem, 32%) minmax(0, 1fr);
-  min-width: 0;
-  min-height: 6.15rem;
-  align-items: center;
-  gap: .72rem;
-  padding: .36rem .8rem .36rem .42rem;
-  border: 1px solid color-mix(in srgb, var(--counter-accent) 38%, transparent);
-  border-radius: .48rem;
-  background: radial-gradient(ellipse at 19% 32%, #51644a, transparent 60%), linear-gradient(105deg, #29403a, #192b27 69%);
-  box-shadow: inset 0 1px 0 #fff5d41d;
-}
-.plinth { display: grid; place-items: center; height: 5.7rem; isolation: isolate; position: relative; }
-.plinth::after {
-  position: absolute;
-  z-index: -1;
-  bottom: 7%;
-  width: 74%;
-  height: 20%;
-  border: 1px solid #e0c2964d;
-  border-radius: 50%;
-  background: #111f1ab5;
-  content: '';
-}
 .itemArt { display: block; width: 100%; height: auto; object-fit: contain; }
-.plinth .itemArt { max-height: 5.6rem; filter: drop-shadow(0 .26rem .25rem #121b16c9); }
-.shelf[data-sold-out='true'] .itemArt { filter: saturate(.48) brightness(.78) drop-shadow(0 .21rem .22rem #101b16c2); }
-.shelfLabel { display: grid; align-content: center; justify-items: start; gap: .24rem; min-width: 0; }
-.shelfLabel strong { font: 560 clamp(1.2rem, 3vw, 1.62rem)/1 var(--display, Georgia); overflow-wrap: anywhere; }
 .price, .offer b { display: inline-flex; align-items: center; gap: .34rem; font-size: .83rem; font-variant-numeric: tabular-nums; }
-.quantity { color: var(--counter-accent); font-size: .72rem; font-weight: 720; }
-.shelf[data-sold-out='true'] .quantity { color: #f2ba9c; }
 .coinMark {
   flex: 0 0 auto;
   display: inline-grid;

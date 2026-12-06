@@ -42,7 +42,7 @@ export class GuildOrdersLive {
     this.bids = new GuildBidLive(store, journal);
   }
 
-  bid(owner: string, action: Post) { return this.bids.bid(owner, action); }
+  bid(owner: string, action: Post, expiresAt?: number) { return this.bids.bid(owner, action, undefined, expiresAt); }
 
   cancel(owner: string, action: Cancel) { return this.bids.cancel(owner, action); }
 
@@ -141,17 +141,19 @@ export class GuildOrdersLive {
     const { due, cancellations, pendingBid } = this.store.change('testnet', (book) => {
       const guild = guildJournal(book, 'testnet');
       const now = Date.now();
+      const clerkPending = new Set(Object.values(guild.clerkGoals ?? {}).map((goal) => goal.pending?.action.id));
       const candidates = Object.values(guild.reservations).filter((candidate) => candidate.phase === 'issued'
+        && !clerkPending.has(candidate.id)
         && (candidate.actor === owner || candidate.expiresAt <= now && guild.orders[candidate.orderId]?.side === 'ask'));
       const bids = Object.values(guild.orders).filter((order) => order.side === 'bid' && !order.closed && order.remaining > 0);
       const owned = bids.filter((order) => guild.shops[order.shopId]?.owner === owner);
-      const cancellations = bids.flatMap((order) => {
+      const cancellations = bids.filter((order) => !clerkPending.has(order.id)).flatMap((order) => {
         const manager = guild.shops[order.shopId]?.owner;
         const expired = order.expiresAt <= now;
         const expiredNpc = expired && (manager === guildNpcOwner || manager === 'guild:windscar');
         return manager && (expiredNpc || manager === owner && (expired || order.releaseId)) ? [{ order, manager, expired }] : [];
       }).slice(0, 2);
-      const pendingBid = owned.find((order) => order.pending && !order.releaseId && order.expiresAt > now);
+      const pendingBid = owned.find((order) => order.pending && !order.releaseId && order.expiresAt > now && !clerkPending.has(order.id));
       return { due: candidates.slice(0, 4).map(({ actor, id }) => ownedGuildFill(guild, actor, id)), cancellations, pendingBid };
     });
     const passes = due.map((terms) => {
@@ -161,7 +163,7 @@ export class GuildOrdersLive {
     for (const { order, manager, expired } of cancellations) passes.push(this.bids.cancel(manager, { type: 'cancel', orderId: order.id,
       id: order.releaseId ?? clerkOrderId(`release:${order.id}`) }, undefined, expired));
     if (!cancellations.length && pendingBid) passes.push(this.bids.bid(owner, { type: 'bid', id: pendingBid.id, item: pendingBid.item,
-      coin: pendingBid.coin, price: pendingBid.price, quantity: pendingBid.quantity }));
+      coin: pendingBid.coin, price: pendingBid.price, quantity: pendingBid.quantity, ...(pendingBid.manual ? { manual: true } : {}) }));
     await Promise.allSettled(passes);
   }
 }

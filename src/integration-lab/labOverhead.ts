@@ -7,6 +7,7 @@ import { createSurface } from '../playground/renderers/surface';
 import { traceTiles } from './labScenery';
 import { createStationLabels, labArt, showDeskSign, stationFocused, type MountLabView } from './labRender';
 import { buildNeighborhoodOverhead } from './labNeighborhoodOverhead';
+import { shopPanelStacks, shopPanelWidth } from './labConversationCamera';
 import { workingClerk } from './labGuildWork';
 import { waymarks } from './labWorld';
 
@@ -88,13 +89,14 @@ export const mount: MountLabView = async (host, appearance, callbacks, art = lab
           const { player: motion, route, seals, waypoint } = snapshot;
           const { width, height } = surface.size;
           const narrow = width < 700;
+          const stacked = frame.shopWorkspace ? shopPanelStacks(width) : narrow;
           const scale = neighborhood
             ? Math.min(55, Math.max(22, Math.min(width / (narrow ? 16.5 : 31), height / (narrow ? 19 : 19.3))))
             : Math.min(64, Math.max(23, Math.min(width / 22, height / 9.6)));
           world.scale.set(scale);
-          const targetPan = art.dialogueSpace && snapshot.open && !narrow
-            ? (neighborhood ? Math.min(.30, 212 / width) : .095) : 0;
-          const targetLift = neighborhood && snapshot.open && narrow ? .25 : 0;
+          const targetPan = art.dialogueSpace && snapshot.open && !stacked
+            ? (frame.shopWorkspace ? shopPanelWidth(width) / (2 * width) : neighborhood ? Math.min(.30, 212 / width) : .095) : 0;
+          const targetLift = neighborhood && snapshot.open && stacked ? (frame.shopWorkspace ? .31 : .25) : 0;
           const ease = previous === undefined || frame.reducedMotion ? 1 : 1 - Math.exp(-8 * Math.min(.08, frame.elapsed - previous));
           previous = frame.elapsed;
           followX += (motion.x - followX) * ease;

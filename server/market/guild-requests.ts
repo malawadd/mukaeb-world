@@ -13,8 +13,22 @@ const keys = (value: Record<string, unknown>, ...fields: string[]) =>
 const obj = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
+function validPurchaseScope(value: unknown) {
+  if (!Array.isArray(value) || value.length > 10) return false;
+  const identities = new Set<string>();
+  return value.every((entry: unknown) => {
+    if (!obj(entry) || !keys(entry, 'item', 'coin', 'maxUnitPrice') || !item(entry.item) || !coin(entry.coin)
+      || !count(entry.maxUnitPrice, 1, 100)) return false;
+    const key = `${entry.item}:${entry.coin}`;
+    if (identities.has(key)) return false;
+    identities.add(key);
+    return true;
+  });
+}
+
 export function validGuildMandate(value: unknown) {
-  if (!obj(value) || !keys(value, 'rules', 'budget', 'paused') || typeof value.paused !== 'boolean'
+  if (!obj(value) || !(keys(value, 'rules', 'budget', 'paused') ||
+    keys(value, 'rules', 'budget', 'paused', 'purchaseScope') && validPurchaseScope(value.purchaseScope)) || typeof value.paused !== 'boolean'
     || !obj(value.budget) || !keys(value.budget, 'WIND', 'GLASS') || !count(value.budget.WIND, 0, 100)
     || !count(value.budget.GLASS, 0, 100) || !Array.isArray(value.rules) || value.rules.length > 10) return false;
   const identities = new Set<string>();
@@ -31,8 +45,16 @@ export function validGuildMandate(value: unknown) {
 export function validGuildCommand(action: unknown) {
   if (!obj(action)) return false;
   if (action.type === 'draft') return keys(action, 'type', 'message') && text(action.message, 320);
+  if (action.type === 'preview-order') return keys(action, 'type', 'side', 'item', 'coin', 'quantity') &&
+    (action.side === 'ask' || action.side === 'bid') && item(action.item) && coin(action.coin) && count(action.quantity, 1, 100);
   if (!id(action.id)) return false;
   switch (action.type) {
+    case 'propose-goal':
+    case 'propose-sale': return keys(action, 'type', 'id', 'message') && text(action.message, 320);
+    case 'start-goal':
+    case 'post-sale-plan': return keys(action, 'type', 'id');
+    case 'pause-goal':
+    case 'resume-goal': return keys(action, 'type', 'id', 'goalId') && id(action.goalId);
     case 'license': return keys(action, 'type', 'id', 'name', 'pitch') && text(action.name, 40) && count(action.pitch, 1, guildPitchCount);
     case 'migrate': return keys(action, 'type', 'id', 'pitch') && count(action.pitch, 1, guildPitchCount);
     case 'registration':
@@ -45,7 +67,8 @@ export function validGuildCommand(action: unknown) {
     case 'withdraw': return keys(action, 'type', 'id', 'coin', 'amount') && coin(action.coin) && count(action.amount, 1, 100);
     case 'mandate': return keys(action, 'type', 'id', 'mandate') && validGuildMandate(action.mandate);
     case 'list':
-    case 'bid': return keys(action, 'type', 'id', 'item', 'coin', 'price', 'quantity') && item(action.item)
+    case 'bid': return (keys(action, 'type', 'id', 'item', 'coin', 'price', 'quantity') ||
+      keys(action, 'type', 'id', 'item', 'coin', 'price', 'quantity', 'manual') && action.manual === true) && item(action.item)
       && coin(action.coin) && count(action.price, 1, 100) && count(action.quantity, 1, 100);
     case 'fill': return (keys(action, 'type', 'id', 'orderId', 'quantity') ||
       keys(action, 'type', 'id', 'orderId', 'quantity', 'fromShop') && typeof action.fromShop === 'boolean')

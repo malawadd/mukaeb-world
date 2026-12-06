@@ -233,3 +233,23 @@ test('visits the Mint in first person, claims twice, and keeps the camera prefer
   await button(page, 'Market settings').click();
   await expect(cameraSetting).toHaveAttribute('aria-checked', 'false');
 });
+
+test('keeps the Windscar shelf and trade usable in the narrow workbench', async ({ page }, evidence) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page, true);
+  await interact(page, 'windscar', 'Windscar Provisioner');
+  await ready(page);
+  const counter = page.locator('[aria-labelledby="market-counter"]');
+  await expect(counter).toHaveAttribute('data-shop-workspace', 'true');
+  await expect(counter.getByRole('heading', { name: 'Salt crate' })).toBeVisible();
+  await expect(counter.getByText('3 on the shelf')).toBeVisible();
+  const fits = await counter.evaluate((element) => element.scrollWidth <= element.clientWidth + 1);
+  expect(fits).toBe(true);
+  await button(page, 'Ask for an offer').click();
+  await expect(counter.getByRole('region', { name: 'Merchant offer' })).toContainText('4 WIND');
+  await page.screenshot({ path: evidence.outputPath('windscar-mobile-workbench.png') });
+  await button(page, 'Accept offer').click();
+  await expect(counter.getByRole('region', { name: 'Shop purchase' })).toContainText('Item purchased');
+  await expect(counter.getByText('2 on the shelf')).toBeVisible();
+  await expect(page.getByLabel('Purse')).toContainText('36 WIND');
+});

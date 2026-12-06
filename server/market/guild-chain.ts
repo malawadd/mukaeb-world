@@ -5,7 +5,7 @@ import { encodeFunctionData, erc20Abi, getAddress, keccak256, parseAbi, stringTo
 import { privateKeyToAccount } from 'viem/accounts';
 import { normalize } from 'viem/ens';
 import { sepolia } from 'viem/chains';
-import type { GuildRule } from '../../src/market/guildProtocol';
+import type { GuildPurchaseScope, GuildRule } from '../../src/market/guildProtocol';
 import type { MarketCoin } from '../../src/market/protocol';
 import { ProviderFailure } from '../integrations/provider';
 import { sepoliaReadContext } from '../integrations/signing/sepolia';
@@ -33,6 +33,9 @@ export const vaultAbi = parseAbi([
   'function fund(address token, uint256 amount)',
   'function withdraw(address token, uint256 amount)',
   'function setPaused(bool paused)',
+  'function paused() view returns (bool)',
+  'function mandates(address) view returns (uint128 limit,uint64 deadline,uint64 revision)',
+  'function itemLimits(address token,bytes32 item) view returns (uint96 priceCap)',
   'function configureShop((address token,uint128 limit,uint64 deadline,bytes32[] items,uint96[] priceCaps)[] policies,bool nextPaused)',
   'function availableBalance(address token) view returns (uint256)',
   'function availableAllowance(address token) view returns (uint256)',
@@ -40,6 +43,9 @@ export const vaultAbi = parseAbi([
   'function reserveBid(bytes32 bidId,bytes32 item,address token,uint32 quantity,uint96 unitPrice,uint64 expiresAt)',
   'function fillBid(bytes32 bidId,bytes32 fillId,address seller,uint32 quantity)',
   'function cancelBid(bytes32 bidId)',
+  'event MandateChanged(address indexed token,uint128 limit,uint64 deadline,uint64 revision)',
+  'event ItemLimitChanged(address indexed token,bytes32 indexed item,uint96 priceCap)',
+  'event PauseChanged(bool paused)',
 ]);
 
 export const onchainId = (value: string) => keccak256(stringToHex(value));
@@ -105,13 +111,15 @@ export async function licenseCalls(chain: Awaited<ReturnType<typeof guildChain>>
   return calls;
 }
 
-export function vaultPolicy(token: Address, coin: MarketCoin, limit: bigint, deadline: bigint, rules: GuildRule[]) {
-  const bids = rules.filter((rule) => rule.side === 'bid' && rule.coin === coin);
-  return { token, limit, deadline, items: bids.map((rule) => onchainId(rule.item)), priceCaps: bids.map((rule) => townUnits(rule.price)) };
+export function vaultPolicy(token: Address, coin: MarketCoin, limit: bigint, deadline: bigint, rules: (GuildRule | GuildPurchaseScope)[]) {
+  const bids = rules.filter((rule) => rule.coin === coin && (!('side' in rule) || rule.side === 'bid'));
+  return { token, limit, deadline, items: bids.map((rule) => onchainId(rule.item)),
+    priceCaps: bids.map((rule) => townUnits('maxUnitPrice' in rule ? rule.maxUnitPrice : rule.price)) };
 }
 
-export async function vaultFunds(client: MarketReadClient, vault: Address, tokens: { wind: Address; glass: Address }) {
-  const block = await client.getBlockNumber({ cacheTime: 0 });
+export async function vaultFunds(client: MarketReadClient, vault: Address, tokens: { wind: Address; glass: Address }, minimumBlock = 0n) {
+  const head = await client.getBlockNumber({ cacheTime: 0 });
+  const block = head > minimumBlock ? head : minimumBlock;
   const [wind, glass] = await Promise.all([tokens.wind, tokens.glass].map((address) =>
     client.readContract({ address, abi: erc20Abi, functionName: 'balanceOf', args: [vault], blockNumber: block })));
   return { funds: { WIND: wind, GLASS: glass }, block };

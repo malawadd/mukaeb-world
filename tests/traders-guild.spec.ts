@@ -4,7 +4,7 @@ import { aisleX, align, avenueZ, button, close, desk, enter, guildLaneFromPlaza,
 import { actor, interact, walk } from './helpers/market';
 
 test.skip(process.env.MUKAEB_TEST_MARKET !== '1', 'Run with a fresh Practice market journal.');
-const hallFrontZ = -10.64;
+const hallFrontZ = guildEntrance.z + .87;
 const doorwayZ = -12.95;
 const northPitchRowZ = -16.1;
 const southPitchRowZ = -9.75;
@@ -44,14 +44,6 @@ async function openPitch(page: Page, number: number) {
   await expect(panel(page).getByRole('heading', { name: `Pitch ${number}`, exact: true })).toBeVisible();
 }
 
-async function mandate(page: Page, instruction: string) {
-  await panel(page).getByLabel('Give the clerk instructions').fill(instruction);
-  await button(page, 'Draft mandate').click();
-  await expect(panel(page).getByRole('heading', { name: 'Review mandate' })).toBeVisible();
-  await button(page, 'Approve mandate').click();
-  await expect(panel(page).getByRole('heading', { name: 'Review mandate' })).toHaveCount(0);
-}
-
 async function touchWalk(page: Page, cdp: CDPSession, direction: 'up' | 'left' | 'right', destination: number) {
   const area = await button(page, `Move ${direction}`).boundingBox();
   expect(area).toBeTruthy();
@@ -72,7 +64,7 @@ test('two adventurers settle part of a listing and funded demand, then check the
   test.setTimeout(250_000);
   const stamp = Date.now().toString(36);
   const shopName = `Copper Dune ${stamp}`;
-  await enter(page);
+  await enter(page, true);
   await button(page, 'Mark Traders Guild on map').click();
   await expect(page.getByRole('img', { name: /waypoint Traders Guild/ })).toBeVisible();
   await freight(page);
@@ -92,22 +84,93 @@ test('two adventurers settle part of a listing and funded demand, then check the
   await page.screenshot({ path: '.evidence/traders-guild/registrar-3d.png' });
   await close(page);
   await pitch(page, 1);
-  await button(page, 'Stock').click();
-  await panel(page).getByRole('button', { name: 'Stock 4', exact: true }).click();
-  await expect(panel(page).getByText('4 in shop')).toBeVisible();
-  await button(page, 'Vault').click();
+  const workspace = panel(page);
+  await expect(workspace).toHaveAttribute('data-shop-workspace', 'true');
+  await workspace.getByRole('button', { name: /Rough hide.*in satchel/ }).click();
+  await button(page, 'Stock 4').click();
+  await expect(workspace.getByText(/4 in shop/)).toBeVisible();
+  const sell = workspace.getByRole('heading', { name: 'List for sale' }).locator('..').locator('..');
+  await sell.getByLabel('Price per unit').fill('5');
+  await button(page, 'Post listing').click();
+  await button(page, 'Orders').click();
+  await expect(workspace.getByRole('heading', { name: 'Open orders · 1' })).toBeVisible();
+  await button(page, 'Cancel listing for rough hide').click();
+  await expect(workspace.getByRole('heading', { name: 'Open orders · 0' })).toBeVisible();
+
+  await button(page, 'Sell').click();
+  await sell.getByLabel('Units', { exact: true }).fill('4');
+  await button(page, 'Market price').click();
+  await button(page, 'Ask clerk for price').click();
+  await expect(sell.getByText('1 funded bid')).toBeVisible();
+  await expect(sell.locator('[data-coin="GLASS"]').first()).toHaveText('3GLASS');
+  await page.screenshot({ path: '.evidence/guild-workspace/sell-market-price-3d.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fits = await workspace.evaluate((element) => element.scrollWidth <= element.clientWidth + 1);
+  expect(fits).toBe(true);
+  const orderTile = workspace.getByRole('button', { name: /Rough hide.*in satchel/ });
+  const captionReadable = await orderTile.evaluate((element) => {
+    const art = element.querySelector('img')?.getBoundingClientRect();
+    const caption = element.querySelector('strong')?.getBoundingClientRect();
+    return art && caption && art.bottom <= caption.top;
+  });
+  expect(captionReadable).toBe(true);
+  await page.screenshot({ path: '.evidence/guild-workspace/sell-mobile.png' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await button(page, 'Set trading limits').click();
   await button(page, 'Fund vault').click();
-  await expect(panel(page).getByRole('status')).toContainText(/fund/i);
+  await expect(workspace.getByRole('status')).toContainText(/fund/i);
+  await workspace.getByLabel('Spending limit').fill('10');
+  await workspace.getByRole('checkbox', { name: 'Glass sand' }).check();
+  await workspace.getByLabel('Max per glass sand').fill('2');
+  await button(page, 'Approve trading limit').click();
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').last()).toHaveText('10');
+
+  await button(page, 'Sell').click();
+  await expect(sell.getByText('1 funded bid')).toBeVisible();
+  await button(page, 'Post listing').click();
+  await button(page, 'Buy').click();
+  await workspace.getByRole('button', { name: /Glass sand.*stocked/ }).click();
+  const buy = workspace.getByRole('heading', { name: 'Post a buy order' }).locator('..').locator('..');
+  await buy.getByLabel('Units', { exact: true }).fill('2');
+  await buy.getByLabel('Price per unit').fill('3');
+  await expect(button(page, 'Place buy order')).toBeDisabled();
+  await expect(buy.getByText('Clerk’s ceiling is 2 GLASS each.')).toBeVisible();
+  await buy.getByLabel('Price per unit').fill('1');
+  await button(page, 'Place buy order').click();
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('2');
+  await page.screenshot({ path: '.evidence/guild-workspace/buy-order-3d.png' });
+  await button(page, 'Orders').click();
+  await expect(workspace.getByRole('heading', { name: 'Open orders · 2' })).toBeVisible();
+  await button(page, 'Cancel buy order for glass sand').click();
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').last()).toHaveText('10');
+
   await button(page, 'Clerk').click();
-  await mandate(page, 'sell 4 rough hide at 4 GLASS');
-  await mandate(page, 'buy 4 glass sand at 1 GLASS');
-  await mandate(page, 'budget 4 GLASS');
-  await mandate(page, 'resume');
-  await button(page, 'Send clerk to market').click();
-  await expect(panel(page).getByRole('status')).toContainText('posted 2');
+  await workspace.getByLabel('Talk to your clerk').fill('why arent you buying stuff');
+  await button(page, 'Ask clerk').click();
+  await expect(workspace.getByRole('status')).toContainText(/goal/i);
+  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toHaveCount(0);
+  await button(page, 'Trading status').click();
+  await expect(workspace.getByRole('status')).toContainText(/started goal/i);
+  await page.screenshot({ path: '.evidence/shop-workbench/clerk-status.png' });
+  await button(page, 'Suggest restock').click();
+  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toContainText('Glass sand');
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('0');
+  await button(page, 'Discard').click();
+  await workspace.getByLabel('Talk to your clerk').fill('Keep 4 glass sand in stock, at up to 2 GLASS each.');
+  await button(page, 'Ask clerk').click();
+  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toContainText('4 × Glass sand');
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('0');
+  await button(page, 'Start goal').click();
+  const activeGoal = workspace.getByRole('article', { name: 'Active clerk goal' });
+  await expect(activeGoal).toContainText('In progress');
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('8', { timeout: 35_000 });
+  await button(page, 'Pause goal').click();
+  await expect(activeGoal).toContainText('Paused');
+  await button(page, 'Resume goal').click();
+  await expect(activeGoal).toContainText('In progress');
   await button(page, 'Ask clerk for freight quote').click();
-  await expect(panel(page).getByRole('status')).toContainText('covered freight recommended');
-  await page.screenshot({ path: '.evidence/traders-guild/stall-clerk-3d.png' });
+  await expect(workspace.getByRole('status')).toContainText('covered freight recommended');
+  await page.screenshot({ path: '.evidence/guild-workspace/clerk-goal-3d.png' });
 
   const buyerContext = await browser.newContext();
   try {
@@ -117,7 +180,10 @@ test('two adventurers settle part of a listing and funded demand, then check the
     await bankFunds(buyer, 10);
     await guildLaneFromBank(buyer);
     await pitch(buyer, 1);
+    await expect(panel(buyer)).toHaveAttribute('data-shop-workspace', 'true');
     await button(buyer, 'Buy goods').click();
+    await expect(panel(buyer).getByRole('form', { name: 'Review purchase' })).toBeVisible();
+    await buyer.screenshot({ path: '.evidence/shop-workbench/visiting-stall.png' });
     await panel(buyer).getByLabel('Units', { exact: true }).fill('2');
     await button(buyer, 'Purchase').click();
     await expect(panel(buyer).getByText('2 left', { exact: true })).toBeVisible();

@@ -1,0 +1,93 @@
+.workbench { container: counter-workbench / inline-size; min-width: 0; }
+.workbench[data-counter='rack'] { --counter-accent: #bfce97; }
+.workbench[data-counter='faucet'] { --counter-accent: #e8b878; }
+.layout, .side, .card, .conversation { display: grid; gap: .68rem; align-content: start; min-width: 0; }
+.plate, .card {
+  border: 1px solid #c4a46a57;
+  border-radius: .45rem;
+  background: radial-gradient(ellipse at 100% 0, #86623727, transparent 68%), #23332b;
+}
+.card { padding: .78rem; }
+.card > header { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.card > header svg { width: 1.14rem; height: 1.14rem; color: var(--counter-accent); flex: 0 0 auto; }
+.card h3, .plate h3 { margin: 0; color: var(--counter-ink); font: 600 1.16rem/1.1 var(--display, Georgia); }
+.plate {
+  display: grid;
+  align-items: center;
+  align-content: start;
+  padding: .61rem;
+  gap: .59rem;
+  min-width: 0;
+  margin: 0;
+  background: radial-gradient(ellipse at 30% 15%, #64856c38, transparent 77%), #1a2c24;
+}
+.art {
+  min-width: 0;
+  height: clamp(8rem, 26cqi, 13rem);
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--counter-accent) 32%, transparent);
+  border-radius: .35rem;
+  background: radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--counter-accent) 19%, #25342a), #1c2a21 72%);
+}
+.art::before {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  inset: auto 14% 13%;
+  height: 23%;
+  border: 1px solid #e7bc7644;
+  border-radius: 50%;
+  background: #101b17aa;
+}
+.art > img, .art > svg, .coinTray { position: absolute; inset: 0; margin: auto; }
+.art > img { width: 88%; height: 88%; object-fit: contain; filter: drop-shadow(0 .36rem .24rem #101710aa); }
+.art > svg { width: 38%; height: 44%; max-width: 4.1rem; color: var(--counter-accent); }
+.plate[data-subdued] .art > img { filter: saturate(.57) brightness(.8) drop-shadow(0 .36rem .24rem #101710aa); }
+.plateCaption { display: grid; align-content: center; justify-items: start; gap: .35rem; padding: .19rem .21rem; }
+.plateCaption h3 { font-size: clamp(1.15rem, 4cqi, 1.58rem); overflow-wrap: anywhere; }
+.seal {
+  width: fit-content;
+  padding: .21rem .38rem;
+  border: 1px solid color-mix(in srgb, var(--counter-accent) 48%, transparent);
+  border-radius: .24rem;
+  color: var(--counter-accent);
+  background: #121e16a1;
+  font: 670 .73rem/1.13 var(--body, system-ui);
+}
+.plate[data-subdued] .seal { color: #efb997; border-color: #d79f7266; }
+.card .voice { width: auto; padding-left: .58rem; font-size: 1rem; }
+.offers { display: grid; gap: .58rem; min-width: 0; }
+.card .offer {
+  align-items: center; padding: .53rem; border: 1px solid #d7b27650; border-radius: .32rem; background: #14251e;
+}
+.conversation { gap: .4rem; }
+.conversation .askToggle { justify-self: start; border-color: #d4ac775d; }
+.conversation .chat { padding-block-start: 0; border-block-start: 0; }
+.coinTray { display: grid; place-items: center; width: 78%; height: 76%; }
+.coinTray > span {
+  position: absolute;
+  font-size: clamp(1.65rem, 12cqi, 4.05rem);
+  border-width: 2px;
+  background: linear-gradient(140deg, #f2d88f, #9d592b);
+  color: #53381d;
+  box-shadow: 0 .13rem #7e502b, inset 0 0 0 .13rem #be8c52, 0 .18rem .47rem #14140d90;
+}
+.coinTray > span:first-child { transform: translate(-40%, 33%) rotate(-15deg) scale(.86); }
+.coinTray > span:nth-child(2) { transform: translate(40%, 29%) rotate(12deg) scale(.8); }
+.coinTray > span:nth-child(3) { transform: translateY(-9%); }
+.purseAmount { display: flex; align-items: baseline; gap: .32rem; color: var(--counter-accent); font: 710 .83rem/1.1 var(--body, system-ui); }
+.purseAmount b { font: 630 clamp(1.17rem, 4cqi, 1.52rem)/1 var(--display, Georgia); font-variant-numeric: tabular-nums; }
+.cargo { padding: .78rem; }
+.cargo > :first-child { margin: 0; }
+.cargo :is(h3, p) + :is(div, button, p) { margin-top: .42rem; }
+@container counter-workbench (min-width: 29rem) {
+  .layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: .8rem; align-items: start; }
+}
+@container counter-workbench (max-width: 28.99rem) {
+  .plate { grid-template-columns: minmax(5rem, 34%) minmax(0, 1fr); }
+  .art { height: clamp(4.6rem, 21cqi, 7.15rem); }
+  .coinTray > span { font-size: clamp(1.42rem, 7cqi, 2.3rem); }
+}

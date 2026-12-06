@@ -34,6 +34,7 @@ export function usePlazaScene<World extends PlazaWorld>(
   const timestamp = useRef(0);
   const advice = useRef<{ station: World['open']; key: string; text: string; startedAt: number } | null>(null);
   const cargo = useRef(false);
+  const shopWorkspace = useRef(false);
   const map = useRef<HTMLDivElement>(null);
   const input = useRef<GameControls | null>(null);
   const [player] = useState(appearance);
@@ -68,6 +69,7 @@ export function usePlazaScene<World extends PlazaWorld>(
     else if (advice.current?.key !== key) advice.current = { station, key, text, startedAt: timestamp.current };
   }, []);
   const setCargo = useCallback((visible: boolean) => { cargo.current = visible; }, []);
+  const setShopWorkspace = useCallback((active: boolean) => { shopWorkspace.current = active; }, []);
   const samplePlayer = useCallback(() => current.current.player, []);
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export function usePlazaScene<World extends PlazaWorld>(
             ? { text: line.text, seconds: timestamp.current - line.startedAt } : undefined;
           const drawing: LabFrame = {
             elapsed: timestamp.current, reducedMotion: preference.matches, speech, cargo: cargo.current,
-            firstPersonConversation: currentConversation.current,
+            firstPersonConversation: currentConversation.current, shopWorkspace: shopWorkspace.current,
           };
           renderer.draw(current.current, drawing);
           if (model.art?.guildWorkArea) {
@@ -161,7 +163,7 @@ export function usePlazaScene<World extends PlazaWorld>(
     switchView(next: LabView) { input.current?.clear(); setView(next); },
     retry() { setRequest((attempt) => attempt + 1); },
     close() { input.current?.clear(); apply({ ...current.current, open: null }); },
-    update, setDialogue, setCargo, samplePlayer, guildCall,
+    update, setDialogue, setCargo, setShopWorkspace, samplePlayer, guildCall,
   };
 }
 

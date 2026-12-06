@@ -30,6 +30,8 @@ export class MarketRuntime {
     this.#guild = new GuildService(store, journal, options);
   }
 
+  startGoalWorker() { return this.#guild.startGoalWorker(); }
+
   private readiness() {
     if (!this.options.testnet) return Promise.resolve({ live: false, reason: 'Start the Lab with --testnet for on-chain trading.' });
     if (!this.#bank || this.#bank.expires < Date.now()) this.#bank = { expires: Date.now() + 12_000, result: bankReadiness() };

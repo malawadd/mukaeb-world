@@ -32,6 +32,8 @@ export function useMarketSession() {
   const background = useRef<AbortController | null>(null);
   const live = state?.live;
   const wallet = state?.wallet;
+  const clerkGoal = state?.guild?.own?.clerkGoal;
+  const followClerk = clerkGoal?.status === 'running' || clerkGoal?.status === 'paused' && Boolean(clerkGoal.nextRunAt);
   const testnetAvailable = Boolean(live && (live.enabled ?? (live.bank || live.checkout || live.worker)));
 
   const apply = useCallback((next: MarketSnapshot) => {
@@ -62,18 +64,18 @@ export function useMarketSession() {
   useEffect(() => { void run(() => marketAction('fixture', { type: 'snapshot' })); }, [run]);
 
   useEffect(() => {
-    if (mode !== 'testnet' || !wallet) return;
+    if (mode === 'testnet' ? !wallet : !followClerk) return;
     let cursor = 0;
     let active: AbortController | undefined;
 
     async function refresh() {
       if (document.hidden || lock.current || background.current) return;
-      const receipts = walletReceipts(latest.current);
+      const receipts = mode === 'testnet' ? walletReceipts(latest.current) : [];
       const receipt = receipts.length ? receipts[cursor++ % receipts.length] : undefined;
       const request = new AbortController();
       active = background.current = request;
       const timer = window.setTimeout(() => request.abort(), refreshTimeout);
-      const read = (command: MarketCommand) => marketAction('testnet', command, request.signal).catch(() => null);
+      const read = (command: MarketCommand) => marketAction(mode, command, request.signal).catch(() => null);
       try {
         let response = receipt ? await read(receipt) : null;
         if (!response && !request.signal.aborted) response = await read({ type: 'snapshot' });
@@ -94,7 +96,7 @@ export function useMarketSession() {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [apply, mode, wallet]);
+  }, [apply, followClerk, mode, wallet]);
 
   function changeMode(next: MarketMode) {
     if (mode === next || lock.current) return;

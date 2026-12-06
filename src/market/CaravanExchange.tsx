@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
 import { usePlazaScene } from '../integration-lab/useLabScene';
 import { useControls } from '../playground/controls';
 import { MarketHud, MarketMovement } from './MarketHud';
 import { MarketMapPanel } from './MarketMapPanel';
-import { FreightRack, MarketSatchel, MarketSettings, SheetClose } from './MarketSatchel';
+import { MarketSatchel, MarketSettings, SheetClose } from './MarketSatchel';
+import { FreightRack } from './FreightRack';
 import { MerchantCounter } from './MerchantCounter';
 import { TownBank } from './TownBank';
 import { CaravanMint } from './CaravanMint';
@@ -34,12 +35,20 @@ export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppe
   const [line, setLine] = useState<{ key: string; station: typeof scene.open; text: string }>();
   const ready = scene.status === 'ready';
   const station = marketPlace(scene.open);
+  const guild = session.state?.guild;
+  const visiting = station?.kind === 'guild' && station.pitch !== undefined
+    ? guild?.shops.find((shop) => shop.pitch === station.pitch) : undefined;
+  const legacy = station?.id === 'guild-registrar' && guild?.own?.status === 'active' && guild.own.pitch === null ? guild.own : null;
+  const shopWorkspace = Boolean(station && (station.kind !== 'guild' || visiting?.status === 'active'
+    || station.id === 'guild-board' || legacy));
+  const shopName = visiting?.name ?? legacy?.name;
   const nearby = marketPlace(scene.nearby);
   const controls = useControls(ready && !sheet, false);
   const stocked = Boolean(session.state?.stock['storm-filter']);
 
   useEffect(() => { scene.input.current = controls; }, [controls, scene.input]);
   useEffect(() => scene.setCargo(stocked), [scene.setCargo, stocked]);
+  useLayoutEffect(() => scene.setShopWorkspace(shopWorkspace), [scene.setShopWorkspace, shopWorkspace]);
   useEffect(() => { localStorage.setItem(conversationPreference, firstPerson ? 'on' : 'off'); }, [firstPerson]);
   useEffect(() => {
     if (line?.station === scene.open && scene.open && !sheet) scene.setDialogue(scene.open, line.key, line.text);
@@ -103,18 +112,21 @@ export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppe
         toggleFirstPerson={() => setFirstPerson((enabled) => !enabled)} />}
       {sheet === 'map' && <MarketMapPanel samplePlayer={samplePlayer} waypoint={waypoint} close={closeSheet} follow={followMap} />}
       {station && <section className={styles.panel} aria-labelledby="market-counter"
-        data-station={station.id} hidden={Boolean(sheet)}>
+        data-station={station.id} data-shop-workspace={shopWorkspace || undefined}
+        data-owner-workspace={Boolean(legacy || visiting?.mine && visiting.status === 'active') || undefined} hidden={Boolean(sheet)}>
         <header>
           <div className={styles.counterTitle}>
             <span className={styles.counterMark}><MarketIcon name={marketStationIcon(station.id)} /></span>
-            <div><p className={styles.kicker}>{station.district}</p><h2 id="market-counter">{station.service}</h2></div>
+            <div><p className={styles.kicker}>{station.district}</p><h2 id="market-counter">{station.service}</h2>
+              {shopName && <p className={styles.shopName}>{shopName}</p>}
+            </div>
           </div>
           <SheetClose close={scene.close} />
         </header>
         <div key={session.mode} className={styles.panelBody}>
           {station.kind === 'guild' ? <GuildCounter station={station.id} session={session} onWaypoint={setWaypoint} speak={speak} />
             : station.id === 'bank' ? <TownBank session={session} speak={speak} />
-          : station.id === 'rack' ? <><FreightRack session={session} speak={speak} /><GuildFreightJob session={session} /></>
+              : station.id === 'rack' ? <FreightRack session={session} speak={speak}><GuildFreightJob session={session} /></FreightRack>
               : station.id === 'faucet' ? <CaravanMint session={session} speak={speak} />
                 : <MerchantCounter key={station.id} station={station.id} session={session} speak={speak}
                   markGuild={() => setWaypoint({ ...guildWorkBays['guild-registrar'].publicPoint, label: 'Guild Registrar' })} />}

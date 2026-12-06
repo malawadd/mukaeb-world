@@ -68,7 +68,7 @@
 .guildRoute:hover { background: #3c473e; }
 .guildRoute svg { width: .93rem; height: .93rem; }
 .viewSwitch {
-  top: clamp(4.65rem, 9.4vw, 6rem); right: clamp(.85rem, 2.5vw, 2rem);
+  top: var(--market-view-top); right: clamp(.85rem, 2.5vw, 2rem);
   display: flex; padding: .14rem; border-radius: .4rem; background: #202b29de; border: 1px solid #e3be815e;
 }
 .viewSwitch button { min-width: 2.5rem; min-height: 1.8rem; border: 1px solid transparent; border-radius: .25rem;

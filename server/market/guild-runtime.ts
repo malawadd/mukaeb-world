@@ -2,7 +2,7 @@ import type { GuildCommand, GuildSnapshot } from '../../src/market/guildProtocol
 import type { MarketCoin, MarketMode } from '../../src/market/protocol';
 import { MarketError, player, unit, type MarketBook } from './book';
 import { approveGuildMandate, runGuildAgent } from './guild-agent';
-import { guildCoins, guildJournal, ownedShop, requestOnce } from './guild-book';
+import { guildCoins, guildJournal, ownedShop, requestOnce, type GuildVaultAuthority } from './guild-book';
 import { confirmGuildFill, reserveGuildFill } from './guild-fills';
 import { grantInventory, moveInventory, moveStock } from './guild-inventory';
 import { cancelGuildOrder, postGuildOrder, reservedFunds } from './guild-orders';
@@ -30,7 +30,7 @@ function transferPracticeFunds(book: MarketBook, owner: string, action: Transfer
   }
 }
 
-export function syncGuildVault(book: MarketBook, owner: string, balances: Record<MarketCoin, bigint>, block: bigint) {
+export function syncGuildVault(book: MarketBook, owner: string, balances: Record<MarketCoin, bigint>, block: bigint, authority?: GuildVaultAuthority) {
   const guild = guildJournal(book, 'testnet');
   const shop = ownedShop(guild, owner);
   if (block < BigInt(shop.balanceBlock ?? '0')) return;
@@ -40,6 +40,7 @@ export function syncGuildVault(book: MarketBook, owner: string, balances: Record
     shop.funds[coin] = value;
   }
   shop.balanceBlock = block.toString();
+  if (authority) shop.vaultAuthority = authority;
 }
 
 export function executeGuildAction(book: MarketBook, mode: MarketMode, owner: string, action: GuildCommand,
@@ -103,6 +104,13 @@ export function executeGuildAction(book: MarketBook, mode: MarketMode, owner: st
     case 'registration': return 'The Practice register already stamped your license.';
     case 'refund': throw new MarketError('Practice registrations settle at the desk.');
     case 'draft': throw new MarketError('Use the clerk’s review window to draft a mandate.');
+    case 'preview-order': throw new MarketError('Preview the Guild price before posting an order.');
+    case 'propose-sale':
+    case 'post-sale-plan': throw new MarketError('Use the clerk’s market-price review for these listings.');
+    case 'propose-goal':
+    case 'start-goal':
+    case 'pause-goal':
+    case 'resume-goal': throw new MarketError('Use the clerk’s goal review window.');
     case 'freight-quote': throw new MarketError('Live freight quotes use the Guild service budget.');
   }
 }

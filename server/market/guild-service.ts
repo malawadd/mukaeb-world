@@ -7,10 +7,14 @@ import { emptyMandate } from './guild-book';
 import { guildChainConfig } from './guild-chain';
 import { buyGuildFreightQuote, practiceFreightQuote } from './guild-freight';
 import { GuildLicenseLive } from './guild-license-live';
+import { GuildGoalRunner } from './guild-goal-runner';
+import { runLiveGuildGoal } from './guild-goal-live';
+import { controlGuildGoal, isGuildGoalCommand, proposeGuildGoal } from './guild-goals';
 import { guildMigrationPitch, migrateLegacyGuildShop } from './guild-migration';
 import { guildWalletReceipt, writeGuildSettlement } from './guild-operations';
 import { GuildOrdersLive } from './guild-orders-live';
 import { executeGuildAction, readGuild } from './guild-runtime';
+import { postGuildSalePlan, previewGuildOrder, proposeGuildSale } from './guild-sale';
 import { GuildTreasury } from './guild-treasury';
 import type { MarketStore } from './store';
 
@@ -20,13 +24,25 @@ export class GuildService {
   readonly #license: GuildLicenseLive;
   readonly #orders: GuildOrdersLive;
   readonly #treasury: GuildTreasury;
+  readonly #goals: GuildGoalRunner;
   #refreshing = new Map<string, number>();
 
   constructor(readonly store: MarketStore, readonly journal: OperationStore, readonly options: { testnet: boolean; origin: string }) {
     this.#license = new GuildLicenseLive(store, journal);
     this.#orders = new GuildOrdersLive(store, journal);
     this.#treasury = new GuildTreasury(store);
+    this.#goals = new GuildGoalRunner(store, {
+      enabled: () => options.testnet && Boolean(guildChainConfig()),
+      sync: async (owner) => {
+        await this.#orders.reconcile(owner);
+        await this.#treasury.sync(owner);
+      },
+      execute: (owner, action, expiresAt) => runLiveGuildGoal(store, journal, owner, action, () => action.type === 'fill'
+        ? this.#orders.fill(owner, action) : this.#orders.bid(owner, action, expiresAt)),
+    });
   }
+
+  startGoalWorker() { return this.#goals.start(); }
 
   snapshot(owner: string, mode: MarketMode) {
     const state = this.store.change(mode, (book) => readGuild(book, mode, owner));
@@ -46,6 +62,13 @@ export class GuildService {
   }
 
   async command(mode: MarketMode, owner: string, action: GuildCommand): Promise<Reply> {
+    if (action.type === 'preview-order') return this.store.change(mode, (book) => ({ guildOrderPreview: previewGuildOrder(book, mode, owner, action) }));
+    if (isGuildGoalCommand(action)) {
+      if (action.type === 'propose-goal') return proposeGuildGoal(this.store, mode, owner, action);
+      return this.store.change(mode, (book) => controlGuildGoal(book, mode, owner, action));
+    }
+    if (action.type === 'propose-sale') return this.store.change(mode, (book) => proposeGuildSale(book, mode, owner, action));
+    if (action.type === 'post-sale-plan') return this.store.change(mode, (book) => postGuildSalePlan(book, mode, owner, action.id));
     if (action.type === 'draft') {
       const shop = this.snapshot(owner, mode).own;
       return draftGuildMandate(shop?.mandate ?? emptyMandate(), action.message);
@@ -70,9 +93,7 @@ export class GuildService {
       case 'fund':
       case 'withdraw':
       case 'mandate': return { settlement: await this.#treasury.prepare(owner, action) };
-      case 'bid':
-        await this.#treasury.sync(owner);
-        return { settlement: await this.#orders.bid(owner, action) };
+      case 'bid': return { settlement: await this.#orders.bid(owner, action) };
       case 'cancel': return { settlement: await this.#orders.cancel(owner, action) };
       case 'fill': return { settlement: await this.#orders.fill(owner, action) };
       case 'agent': return this.agent(owner, action.id);

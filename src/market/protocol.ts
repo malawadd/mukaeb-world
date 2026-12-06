@@ -1,4 +1,4 @@
-import type { GuildCommand, GuildMandate, GuildSnapshot } from './guildProtocol';
+import type { GuildClerkGoal, GuildCommand, GuildMandate, GuildOrderPreview, GuildSalePlan, GuildSnapshot } from './guildProtocol';
 
 export const marketDefinition = {
   id: 'caravan-exchange',
@@ -93,4 +93,7 @@ export type MarketResponse = {
   settlement?: MarketSettlement;
   challenge?: { id: string; message: string };
   guildDraft?: GuildMandate;
+  guildSalePlan?: GuildSalePlan;
+  guildOrderPreview?: GuildOrderPreview;
+  guildGoal?: GuildClerkGoal;
 };

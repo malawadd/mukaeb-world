@@ -1,0 +1,37 @@
+.conversation { display: grid; gap: .64rem; min-width: 0; }
+.transcript {
+  display: grid; gap: .36rem; max-block-size: 9.5rem; overflow-y: auto;
+  list-style: none; margin: 0; padding: .1rem .18rem .1rem 0; scrollbar-width: thin;
+}
+.transcript li {
+  justify-self: start; max-inline-size: min(29rem, 95%); width: fit-content;
+  padding: .44rem .56rem; border-radius: .12rem .58rem .58rem .58rem; overflow-wrap: anywhere;
+  color: #e9e1c5; background: #354c40; font: 530 .78rem/1.39 var(--body);
+}
+.transcript li[data-speaker='player'] {
+  justify-self: end; border-radius: .58rem .12rem .58rem .58rem;
+  color: #ffe6bc; background: #564631;
+}
+.composer { display: grid; gap: .4rem; margin: 0; }
+.composer textarea { min-block-size: 3.5rem; }
+.actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .35rem; }
+.actions > button[type='submit'] { margin-inline-start: auto; }
+.review {
+  display: grid; gap: .44rem; min-width: 0; padding: .58rem;
+  background: linear-gradient(145deg, #3f5141, #25382e);
+  border: 1px solid #c7aa6f74; border-radius: .36rem;
+}
+.lines { display: grid; gap: .31rem; list-style: none; padding: 0; margin: 0; }
+.lines li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: .25rem .35rem; padding: .31rem 0;
+  border-block-start: 1px solid #d9b37b33; font: 590 .73rem/1.2 var(--body);
+}
+.lines li > div { display: flex; align-items: center; gap: .22rem .36rem; flex-wrap: wrap; }
+.lines li > div:nth-child(2) { justify-content: end; text-align: end; }
+.lines li > small { grid-column: 1 / -1; color: #d2c5aa; font-size: .65rem; }
+.units { color: #d5c6a8; white-space: nowrap; font-size: .64rem; }
+@media (pointer: coarse) {
+  .composer textarea { font-size: 16px; }
+  .actions > button { min-block-size: 2.75rem; }
+}

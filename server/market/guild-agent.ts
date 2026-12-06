@@ -2,9 +2,10 @@ import { guildCatalog, guildFillCap, type GuildCommand, type GuildItem, type Gui
 import type { MarketCoin, MarketMode } from '../../src/market/protocol';
 import { askIsolatedCodex } from '../integrations/model';
 import { MarketError, unit, type MarketBook } from './book';
-import { day, guildJournal, ownedShop, requestOnce, type GuildJournal, type GuildShopState } from './guild-book';
+import { guildAvailableCash, guildPurchaseScope, remainingGuildAuthority } from './guild-authority';
+import { guildJournal, ownedShop, requestOnce, type GuildJournal, type GuildShopState } from './guild-book';
 import { confirmGuildFill, reserveGuildFill } from './guild-fills';
-import { freeStock, heldUnits, orderOpen, postGuildOrder, reservedFunds, reservesBalance } from './guild-orders';
+import { freeStock, heldUnits, orderOpen, postGuildOrder, remainingRuleUnits } from './guild-orders';
 import { validGuildMandate } from './guild-requests';
 
 type MandateAction = Extract<GuildCommand, { type: 'mandate' }>;
@@ -33,7 +34,8 @@ export async function draftGuildMandate(current: GuildMandate, message: string,
   ].join('\n');
   try {
     const draft = process.env.MUKAEB_LAB_CODEX === '0' ? null : await respond(prompt, schema, 20_000);
-    if (validGuildMandate(draft)) return { guildDraft: draft as GuildMandate,
+    if (validGuildMandate(draft)) return { guildDraft: { ...draft as GuildMandate,
+      ...(current.purchaseScope ? { purchaseScope: current.purchaseScope } : {}) },
       message: 'Review these rules and spending limits before handing them to the clerk.', dialogueSource: 'ai' };
   } catch { /* The clerk can still read a straightforward order. */ }
   const draft = simpleInstruction(current, message.trim().slice(0, 320));
@@ -64,19 +66,18 @@ export function approveGuildMandate(book: MarketBook, mode: MarketMode, owner: s
   if (!validGuildMandate(action.mandate)) throw new MarketError('Review the clerk’s rules and spending limits.');
   const guild = guildJournal(book, mode);
   const shop = ownedShop(guild, owner);
-  if (requestOnce(guild, owner, action.id, action)) shop.mandate = action.mandate;
+  if (requestOnce(guild, owner, action.id, action)) {
+    shop.mandate = action.mandate;
+    shop.mandateApproved = true;
+  }
   return shop;
 }
 
 function nextQuantity(guild: GuildJournal, shop: GuildShopState, rule: GuildRule, mode: MarketMode, now: number) {
-  const committed = Object.values(guild.orders).filter((order) => order.shopId === shop.id && order.item === rule.item
-    && order.side === rule.side && order.coin === rule.coin && (orderOpen(order, now) || reservesBalance(order, mode, now)))
-    .reduce((sum, order) => sum + order.remaining, 0);
-  if (rule.side === 'ask') return Math.min(rule.quantity - committed, freeStock(guild, shop, rule.item, now));
-  const locked = reservedFunds(guild, shop.id, mode, now)[rule.coin];
-  const spent = shop.mandateDay === Math.floor(now / day) ? shop.usedBudget[rule.coin] : 0;
-  const spendable = Math.min(shop.mandate.budget[rule.coin] * unit - spent, shop.funds[rule.coin]) - locked;
-  return Math.min(rule.quantity - committed, Math.floor(spendable / (rule.price * unit)));
+  const remaining = remainingRuleUnits(guild, shop.id, rule, mode, now);
+  if (rule.side === 'ask') return Math.min(remaining, freeStock(guild, shop, rule.item, now));
+  const spendable = Math.min(guildAvailableCash(guild, shop, rule.coin, mode, now), remainingGuildAuthority(guild, shop, rule.coin, mode, now));
+  return Math.min(remaining, Math.floor(spendable / (rule.price * unit)));
 }
 
 type AgentOffer = { action: 'post'; terms: GuildRule } | { action: 'deliver'; orderId: string; terms: GuildRule };
@@ -85,7 +86,10 @@ export function guildAgentCandidates(guild: GuildJournal, owner: string, mode: M
   const shop = ownedShop(guild, owner);
   if (shop.mandate.paused) throw new MarketError('The clerk is paused. Review its mandate at your stall.');
   const offers: AgentOffer[] = [];
-  for (const rule of shop.mandate.rules) {
+  for (const setting of shop.mandate.rules) {
+    const scope = setting.side === 'bid' ? guildPurchaseScope(shop, setting.item, setting.coin) : undefined;
+    if (setting.side === 'bid' && !scope) continue;
+    const rule = scope ? { ...setting, price: Math.min(setting.price, scope.maxUnitPrice) } : setting;
     const quantity = nextQuantity(guild, shop, rule, mode, now);
     if (quantity <= 0) continue;
     if (rule.side === 'ask') {

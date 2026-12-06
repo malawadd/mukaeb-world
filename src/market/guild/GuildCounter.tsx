@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { recoverMarketHash } from '../client';
 import { useExpiry } from '../marketControls';
-import type { MarketSettlement } from '../protocol';
+import type { MarketHex, MarketSettlement } from '../protocol';
 import type { MarketSession } from '../useMarketSession';
 import { GuildClerkWelcome } from './GuildClerkWelcome';
 import { guildDeskClerks, isGuildDesk } from './guildDeskClerks';
@@ -35,6 +35,13 @@ export function GuildCounter({ station, session, onWaypoint, speak }: {
   }
   const act: GuildAction = async (action) => {
     const response = await session.action({ type: 'guild', action });
+    if (action.type === 'propose-sale' || action.type === 'post-sale-plan' || action.type === 'propose-goal') {
+      setNotice('');
+      const line = action.type === 'propose-sale' ? response?.guildSalePlan?.explanation ?? response?.message
+        : response?.message;
+      if (line) speak?.(line);
+      return response;
+    }
     const settlement = response?.settlement;
     if (settlement?.status === 'ready' && settlement.transactions?.length
       && (settlement.hash || recoverMarketHash(settlement.id) || !settlement.expiresAt || settlement.expiresAt > Date.now())) {
@@ -58,6 +65,7 @@ export function GuildCounter({ station, session, onWaypoint, speak }: {
   const canTrade = mode === 'fixture' || Boolean(state.wallet && guild.live);
   const pitch = guildPlaces.find((place) => place.id === station)?.pitch;
   const shop = pitch ? guild.shops.find((entry) => entry.pitch === pitch) : undefined;
+  const owned = guild.own?.id === shop?.id && guild.own?.status === 'active' ? guild.own : null;
   const registrar = <GuildRegistrar guild={guild} busy={busy} mode={mode} wallet={state.wallet}
     act={act} mark={mark} connect={() => void session.connect()} preferredPitch={pitch}
     settlement={state.operations.find((operation) => operation.id === ownRegistration)} />;
@@ -76,16 +84,16 @@ export function GuildCounter({ station, session, onWaypoint, speak }: {
     </> : station === 'guild-directory' ? <GuildDirectory guild={guild} mark={mark} />
       : station === 'guild-board' ? <GuildOrders guild={guild} act={act} busy={busy} canTrade={canTrade} mark={mark} />
         : station === 'guild-ledger' ? <GuildLedger guild={guild} />
-          : shop ? <div className={styles.stack}>
-            <div className={styles.emblem} data-state={shop.status}>
-              <div><span>{shop.agent}</span><strong>{shop.name}</strong></div>
-              <b>{shop.status === 'pending' ? 'Pending' : 'Open'}</b>
-            </div>
+          : owned ? <>
+            <GuildShopkeeper shop={owned} guild={guild} act={act} busy={busy} mode={mode} canTrade={canTrade} />
+            <ShopIdentity shop={owned} />
+          </> : shop?.status === 'active' ? <>
+            <GuildOrders shop={shop} guild={guild} act={act} busy={busy} canTrade={canTrade} mark={mark} />
             <ShopIdentity shop={shop} />
-            {guild.own?.id === shop.id && guild.own.status === 'active' ?
-              <GuildShopkeeper shop={guild.own} guild={guild} act={act} busy={busy} mode={mode} canTrade={canTrade} />
-              : shop.status === 'active' ? <GuildOrders shop={shop} guild={guild} act={act} busy={busy} canTrade={canTrade} mark={mark} />
-                : shop.mine && <Pin waypoint={registrarWaypoint} mark={mark}>Resume at Registrar</Pin>}
+          </> : shop ? <div className={styles.stack}>
+            <p className={styles.note}>Registration is pending.</p>
+            <ShopIdentity shop={shop} />
+            {shop.mine && <Pin waypoint={registrarWaypoint} mark={mark}>Resume at Registrar</Pin>}
           </div> : <div className={styles.stack}>
             <div className={styles.emblem}><div><span>Guild Court</span><strong>Vacant pitch</strong></div><b>Pitch {pitch}</b></div>
             <Pin waypoint={registrarWaypoint} mark={mark} />
@@ -94,34 +102,60 @@ export function GuildCounter({ station, session, onWaypoint, speak }: {
     {pending.length > 0 && <details className={styles.details}>
       <summary>Pending Guild actions · {pending.length}</summary>
       <div className={styles.stack}>{pending.map((operation) => <PendingAction key={operation.id} operation={operation}
-        session={session} mark={mark} registration={operation.id === ownRegistration} />)}</div>
+        session={session} mark={mark} registration={operation.id === ownRegistration} announce={announce} />)}</div>
     </details>}
     {notice && <p className={styles.notice} role="status">{notice}</p>}
   </div>;
 }
 
-function PendingAction({ operation, session, mark, registration }: {
+function PendingAction({ operation, session, mark, registration, announce }: {
   operation: MarketSettlement; session: MarketSession; mark: MarkWaypoint; registration: boolean;
+  announce: (message?: string) => void;
 }) {
+  const [enteredHash, setEnteredHash] = useState('');
   const seconds = useExpiry(operation.expiresAt);
   const hash = operation.hash ?? recoverMarketHash(operation.id);
   const expired = !hash && operation.expiresAt !== undefined && seconds === 0;
   const canSign = !hash && !expired && operation.status === 'ready'
     && Boolean(session.state?.guild?.live && operation.transactions?.length);
   const wallet = session.state?.wallet;
-  const fallback = expired ? 'The signing window closed. The Guild checks the original payment before releasing the reservation.' : operation.message;
+  const validHash = /^0x[0-9a-f]{64}$/i.test(enteredHash.trim());
+  const label = operation.transactions?.at(-1)?.label;
+  const summary = hash && operation.status === 'ready' ? 'A transaction was submitted from your wallet.'
+    : expired ? 'The signing window closed. The Guild checks the original payment before releasing the reservation.' : operation.message;
   return <article className={styles.order}>
-    <p className={styles.note}>{fallback}</p>
+    {label && <strong>{label}</strong>}
+    <p className={styles.note}>{summary}</p>
     <div className={styles.row}>
       {registration ? <Pin waypoint={registrarWaypoint} mark={mark}>Resume at Registrar</Pin>
         : (hash || canSign) && wallet
-          ? <button type="button" className={styles.small} disabled={session.busy} onClick={() => void session.settle(operation)}>
+          ? <button type="button" className={styles.small} disabled={session.busy} onClick={() => {
+            void session.settle(operation)?.then((result) => announce(result?.settlement?.message));
+          }}>
             {hash ? 'Check receipt' : 'Sign with wallet'}
           </button>
           : <button type="button" className={styles.small} disabled={session.busy}
             onClick={() => void session.action({ type: 'snapshot' })}>Refresh status</button>}
       {operation.receipts?.map((receipt) => <Receipt key={receipt.reference} receipt={receipt} />)}
+      {hash && !operation.receipts?.some((receipt) => receipt.reference === hash) &&
+        <Receipt receipt={{ reference: hash, url: `https://sepolia.etherscan.io/tx/${hash}` }}>Submitted transaction</Receipt>}
     </div>
+    {!registration && wallet && <details className={styles.details}>
+      <summary>Find a signed transaction</summary>
+      <form className={styles.stack} onSubmit={(event) => {
+        event.preventDefault();
+        if (!validHash) return;
+        void session.action({ type: 'receipt', id: operation.id, hash: enteredHash.trim() as MarketHex }).then((result) => {
+          announce(result?.settlement?.message);
+        });
+      }}>
+        <label className={styles.field}>Sepolia transaction hash
+          <input value={enteredHash} onChange={(event) => setEnteredHash(event.target.value)}
+            autoComplete="off" spellCheck={false} placeholder="0x…" maxLength={66} />
+        </label>
+        <button type="submit" className={styles.small} disabled={session.busy || !validHash}>Verify existing transaction</button>
+      </form>
+    </details>}
   </article>;
 }
 

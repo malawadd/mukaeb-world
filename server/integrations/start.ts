@@ -28,7 +28,10 @@ const server = createLabServer(runtime, {
   market,
 });
 const port = Number(process.env.MUKAEB_LAB_BACKEND_PORT || 5221);
-server.listen(port, '127.0.0.1', () => console.log(`Integration backend ready on port ${port}`));
+server.listen(port, '127.0.0.1', () => {
+  server.once('close', market.startGoalWorker());
+  console.log(`Integration backend ready on port ${port}`);
+});
 
 async function loadProviders() {
   const [{ ensProvider }, { hederaProvider }, { uniswapProvider }, { tachiProvider }, { bloxchainProvider }] = await Promise.all([

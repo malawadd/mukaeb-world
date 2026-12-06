@@ -1,13 +1,14 @@
 import { encodeFunctionData, erc20Abi, getAddress } from 'viem';
-import type { GuildCommand } from '../../src/market/guildProtocol';
+import { purchasePermissions, type GuildCommand } from '../../src/market/guildProtocol';
 import { ProviderFailure } from '../integrations/provider';
 import { tokenApproval, walletCall } from './bank-chain';
 import { MarketError } from './book';
 import { approveGuildMandate } from './guild-agent';
 import { day, guildCoins, guildJournal, ownedShop } from './guild-book';
-import { guildChain, tokenFor, townUnits, vaultAbi, vaultFunds, vaultPolicy } from './guild-chain';
+import { guildChain, tokenFor, townUnits, vaultAbi, vaultPolicy } from './guild-chain';
 import { guildReceipt, markGuildProof, saveWalletTicket, writeGuildSettlement } from './guild-operations';
 import { syncGuildVault } from './guild-runtime';
+import { guildVaultSnapshot } from './guild-vault-state';
 import type { MarketStore } from './store';
 
 type TreasuryAction = Extract<GuildCommand, { type: 'fund' | 'withdraw' | 'mandate' }>;
@@ -17,13 +18,13 @@ type Receipt = Awaited<ReturnType<Chain['publicClient']['getTransactionReceipt']
 export class GuildTreasury {
   constructor(readonly store: MarketStore) {}
 
-  async sync(owner: string, chain?: Chain) {
+  async sync(owner: string, chain?: Chain, minimumBlock?: bigint) {
     const shop = this.store.change('testnet', (book) =>
       Object.values(guildJournal(book, 'testnet').shops).find((entry) => entry.owner === owner && entry.status === 'active'));
     if (!shop?.vault) return;
     const { publicClient, market } = chain ?? await guildChain();
-    const { funds, block } = await vaultFunds(publicClient, shop.vault, market.tokens);
-    this.store.change('testnet', (book) => syncGuildVault(book, owner, funds, block));
+    const { funds, block, authority } = await guildVaultSnapshot(publicClient, shop.vault, market.tokens, minimumBlock);
+    this.store.change('testnet', (book) => syncGuildVault(book, owner, funds, block, authority));
   }
 
   async prepare(owner: string, action: TreasuryAction) {
@@ -42,10 +43,11 @@ export class GuildTreasury {
     if (action.type === 'mandate') {
       if (agent !== shop.signer) throw new MarketError('This vault no longer uses the registered clerk.');
       const deadline = BigInt(Math.floor((Date.now() + 7 * day) / 1_000));
+      const scopes = purchasePermissions(action.mandate);
       const policies = await Promise.all(guildCoins.map(async (coin) => {
         const token = tokenFor(market.tokens, coin);
         const spent = await publicClient.readContract({ address: vault, abi: vaultAbi, functionName: 'spent', args: [token] });
-        return vaultPolicy(token, coin, spent + townUnits(action.mandate.budget[coin]), deadline, action.mandate.rules);
+        return vaultPolicy(token, coin, spent + townUnits(action.mandate.budget[coin]), deadline, scopes);
       }));
       const data = encodeFunctionData({ abi: vaultAbi, functionName: 'configureShop', args: [policies, action.mandate.paused] });
       return saveWalletTicket(this.store, owner, action, [walletCall(vault, data,
@@ -68,14 +70,21 @@ export class GuildTreasury {
   }
 
   async complete(owner: string, action: TreasuryAction, receipt: Receipt) {
-    await this.sync(owner).catch(() => undefined);
+    await this.sync(owner, undefined, receipt.blockNumber).catch(() => undefined);
     const proof = guildReceipt(receipt.transactionHash);
     return writeGuildSettlement(this.store, owner, action.id, {
       status: 'confirmed', hash: receipt.transactionHash, receipts: [proof],
       message: action.type === 'mandate' ? 'The wallet-approved mandate is active.' : 'The shop treasury transfer confirmed.',
     }, (book) => {
       markGuildProof(book, owner, action.id, receipt.transactionHash, receipt.blockNumber);
-      if (action.type === 'mandate') approveGuildMandate(book, 'testnet', owner, action);
+      if (action.type === 'mandate') {
+        const shop = ownedShop(guildJournal(book, 'testnet'), owner);
+        const previous = shop.mandateReceipt;
+        if (previous && (BigInt(previous.block) > receipt.blockNumber ||
+          BigInt(previous.block) === receipt.blockNumber && previous.index >= receipt.transactionIndex)) return;
+        approveGuildMandate(book, 'testnet', owner, action);
+        shop.mandateReceipt = { block: receipt.blockNumber.toString(), index: receipt.transactionIndex };
+      }
     });
   }
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Item } from './guild/guildUi';
 import { itemName, MarketCoinMark, MarketItemArt, Settlement, trimAddress } from './marketControls';
 import { MarketIcon } from './marketHudIcons';
-import type { MarketItem, MarketSnapshot } from './protocol';
+import type { MarketItem } from './protocol';
 import type { MarketSession } from './useMarketSession';
 import styles from './market.module.css';
 
@@ -79,25 +79,4 @@ export function MarketSettings({ session, close, firstPerson, toggleFirstPerson 
       </span>)}
     </div>
   </section>;
-}
-
-function rackLine(state: MarketSnapshot | null) {
-  if (state?.delivered) return 'The caravan is cleared for the east road.';
-  if (state?.bag['storm-filter']) return 'That’s the filter. We can fit it now.';
-  return 'The caravan needs a storm filter.';
-}
-
-export function FreightRack({ session, speak }: { session: MarketSession; speak: (line: string) => void }) {
-  const [reply, setReply] = useState('');
-  const { state, busy } = session;
-  return <div className={styles.freight}>
-    <div className={styles.freightArt}><MarketItemArt item="storm-filter" /></div>
-    <div><p className={styles.freightLine}>{reply || rackLine(state)}</p>
-      {Boolean(state?.bag['storm-filter']) && !state?.delivered && <button className={styles.primary} type="button" disabled={busy} onClick={() => {
-        void session.action({ type: 'deliver' }).then((result) => {
-          if (result?.message) { setReply(result.message); speak(result.message); }
-        });
-      }}>Hand over storm filter</button>}
-    </div>
-  </div>;
 }

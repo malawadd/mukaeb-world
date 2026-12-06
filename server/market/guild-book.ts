@@ -1,8 +1,9 @@
-import { guildLicenseFee as licensePrice, type GuildCommand, type GuildFill, type GuildMandate, type GuildOrder,
+import { guildLicenseFee as licensePrice, type GuildCommand, type GuildFill, type GuildMandate, type GuildOrder, type GuildSalePlan,
   type GuildServiceReceipt, type GuildShop } from '../../src/market/guildProtocol';
 import type { MarketCoin, MarketHex, MarketMode, MarketReceipt } from '../../src/market/protocol';
 import { MarketError, unit, type MarketBook } from './book';
 import type { GuildStock } from './guild-inventory';
+import type { GuildGoalRecord } from './guild-goals';
 
 export const day = 86_400_000;
 export const sevenDays = 7 * day;
@@ -15,14 +16,21 @@ export type GuildShopState = Omit<GuildShop, 'mine'> & {
   stock: GuildStock;
   funds: Record<MarketCoin, number>;
   mandate: GuildMandate;
+  mandateApproved?: boolean;
   mandateDay: number;
   usedBudget: Record<MarketCoin, number>;
   balanceBlock?: string;
+  mandateReceipt?: { block: string; index: number };
+  vaultAuthority?: GuildVaultAuthority;
   legacy?: boolean;
   registrationId?: string;
+  clerkGoalId?: string;
 };
 
-export type GuildOrderState = GuildOrder & { closed?: boolean; pending?: boolean; releaseId?: string; fundedBlock?: string };
+export type GuildVaultAuthority = { block: string; paused: boolean; cash: Record<MarketCoin, number>;
+  remaining: Record<MarketCoin, number>; deadlines: Record<MarketCoin, number> };
+
+export type GuildOrderState = GuildOrder & { closed?: boolean; pending?: boolean; releaseId?: string; fundedBlock?: string; manual?: true };
 export type GuildReservation = {
   id: string; orderId: string; actor: string; quantity: number; expiresAt: number;
   phase: 'reserved' | 'issued' | 'settled' | 'expired';
@@ -44,11 +52,18 @@ export type GuildJournal = {
   sources: Record<string, string>;
   requests: Record<string, string>;
   clerkOrders?: Record<string, { owner: string; order: Extract<GuildCommand, { type: 'list' | 'bid' | 'fill' }> | null }>;
+  salePlans?: Record<string, { owner: string; shopId: string; message: string; plan?: GuildSalePlan }>;
+  clerkGoals?: Record<string, GuildGoalRecord>;
   freightQuotes?: Record<string, GuildServiceReceipt>;
 };
 
 export function emptyFunds(): Record<MarketCoin, number> { return { WIND: 0, GLASS: 0 }; }
 export function emptyMandate(): GuildMandate { return { rules: [], budget: emptyFunds(), paused: true }; }
+
+export function initialGuildMandate(shop: GuildShopState) {
+  return !shop.mandateApproved && shop.mandate.paused && !shop.mandate.rules.length
+    && shop.mandate.budget.WIND === 0 && shop.mandate.budget.GLASS === 0;
+}
 
 export function newShop(identity: Omit<GuildShopState, 'stock' | 'funds' | 'mandate' | 'mandateDay' | 'usedBudget'>): GuildShopState {
   return { ...identity, stock: {}, funds: emptyFunds(), mandate: emptyMandate(), mandateDay: 0, usedBudget: emptyFunds() };

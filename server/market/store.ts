@@ -46,6 +46,11 @@ export class MarketStore {
     }
   }
 
+  read<T>(mode: MarketMode, select: (state: MarketBook) => T): T {
+    const row = this.#db.prepare('SELECT body FROM market_book WHERE scope = ?').get(`${this.marketId}:${mode}`);
+    return select(row ? JSON.parse(String(row.body)) as MarketBook : newBook());
+  }
+
   payload<T>(id: string): T | undefined {
     const row = this.#db.prepare('SELECT body FROM market_payload WHERE id = ?').get(id);
     return row ? JSON.parse(String(row.body)) as T : undefined;

@@ -6,19 +6,25 @@ const faceHeight = 1.79;
 const eyeHeight = 1.84;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export function conversationCamera(player: GroundPoint, station: PlazaStation, { width, height }: { width: number; height: number }) {
-  const narrow = width <= 620;
+export const shopPanelWidth = (viewportWidth: number) => Math.min(820, viewportWidth * .57);
+export const shopPanelStacks = (viewportWidth: number) => viewportWidth <= 760;
+
+export function conversationCamera(player: GroundPoint, station: PlazaStation,
+  { width, height }: { width: number; height: number }, shopWorkspace = false) {
+  const narrow = shopWorkspace ? shopPanelStacks(width) : width <= 620;
   const aspect = width / height;
   const fov = narrow ? 64 : 54;
-  const available = width - Math.min(412, width * .48) - clamp(width * .022, 11, 32);
+  const panel = shopWorkspace ? shopPanelWidth(width) : Math.min(412, width * .48);
+  const available = width - panel - clamp(width * .022, 11, 32);
   const frameX = narrow ? .5 : available / width / 2;
-  const frameY = narrow ? .28 : .51;
-  const heightFraction = narrow ? .24 : .56;
+  const frameY = narrow ? shopWorkspace ? .19 : .28 : .51;
+  const heightFraction = narrow ? shopWorkspace ? .17 : .24 : .56;
   const widthFraction = narrow ? .73 : available / width * .8;
   const aperture = Math.tan(fov * Math.PI / 360);
   const halfFace = faceWidth / 2;
   const halfSubject = station.guildCostume ? .86 : halfFace;
-  const distance = Math.max(station.guildCostume ? 3.25 : 2.28,
+  const closest = shopWorkspace ? 3.9 : station.guildCostume ? 3.25 : 2.28;
+  const distance = Math.max(closest,
     halfSubject / (aperture * Math.min(heightFraction, widthFraction * aspect)));
 
   // Guild portraits stay aligned with the public side of each work bay.

@@ -1,12 +1,12 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { blocksPortrait, conversationCamera } from './labConversationCamera';
+import { blocksPortrait, conversationCamera, shopPanelWidth } from './labConversationCamera';
 import { guildDesks } from '../market/guild/guildLayout';
 
 const station = { id: 'merchant', name: 'Merchant', service: 'Counter', x: 0, z: 0, yaw: 0, color: 0x123456 };
 
-function framePortrait(width: number, height: number, enteringFromBack = false) {
-  const shot = conversationCamera({ x: 0, z: enteringFromBack ? -1 : 1 }, station, { width, height });
+function framePortrait(width: number, height: number, enteringFromBack = false, shopWorkspace = false) {
+  const shot = conversationCamera({ x: 0, z: enteringFromBack ? -1 : 1 }, station, { width, height }, shopWorkspace);
   const camera = new PerspectiveCamera(shot.fov, width / height, .12, 96);
   camera.position.copy(new Vector3(shot.eye.x, shot.eye.y, shot.eye.z));
   camera.lookAt(shot.aim.x, shot.aim.y, shot.aim.z);
@@ -29,6 +29,19 @@ describe('first-person market framing', () => {
     expect(screenX).toBeCloseTo(195);
     expect(screenY).toBeGreaterThan(844 * .22);
     expect(screenY).toBeLessThan(844 * .32);
+  });
+
+  it.each([850, 1280, 1800])('leaves the clerk visible to the left of the expanded shop at %ipx', (width) => {
+    const { screenX } = framePortrait(width, 768, false, true);
+    expect(screenX).toBeGreaterThan(width * .1);
+    expect(screenX).toBeLessThan(width - shopPanelWidth(width) - 55);
+  });
+
+  it('frames the clerk above the expanded touch workspace', () => {
+    const { screenX, screenY } = framePortrait(390, 844, false, true);
+    expect(screenX).toBeCloseTo(195);
+    expect(screenY / 844).toBeGreaterThan(.15);
+    expect(screenY / 844).toBeLessThan(.25);
   });
 
   it('keeps the lens in front of a counter when approached from the rear', () => {

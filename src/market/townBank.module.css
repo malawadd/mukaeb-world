@@ -1,0 +1,68 @@
+.workbench { gap: .74rem; }
+.purse section.balance {
+  display: flex;
+  align-items: center;
+  gap: .58rem;
+  color: var(--work-gold);
+  background: linear-gradient(105deg, #65492878, transparent 87%);
+}
+.purse section.balance[data-coin='GLASS'] {
+  color: #b8deca;
+  background: linear-gradient(105deg, #376c596f, transparent 87%);
+}
+.balance .purseCoin { width: 2.12rem; height: 2.12rem; font-size: 1.13rem; }
+.balance > div { display: grid; gap: .16rem; min-width: 0; }
+.balance > div > span { color: var(--work-muted); font: 620 .73rem/1.23 var(--body); }
+.balance strong { color: var(--work-ink); font: 680 1.26rem/1 var(--display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.balance small { color: var(--work-muted); font: 650 .63rem/1.17 var(--body); }
+.workbench .lanes { margin: 0; border-color: var(--work-line); border-radius: .42rem; background: #14241f; }
+.workbench .lanes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .48rem;
+  min-height: 2.65rem;
+  border-radius: .28rem;
+  color: var(--work-ink);
+  font-size: .8rem;
+}
+.workbench .lanes button[aria-pressed='true'] { color: #2b261a; border-color: transparent; background: #e6c48e; }
+.lanes button > svg { width: 1rem; height: 1rem; color: var(--work-gold); flex: 0 0 auto; }
+.lanes button[aria-pressed='true'] > svg { color: currentColor; }
+.exchangeGrid { align-items: start; }
+.exchangeGrid h3 { margin: 0; }
+.swapCard, .quoteCard { gap: .62rem; }
+.coinTrays { gap: .44rem; }
+.coinTrays > div { min-height: 6rem; padding: .5rem .56rem; }
+.workbench .coinTrays input[type='number'], .coinTrays output {
+  min-height: 2.15rem;
+  font: 620 clamp(1.24rem, 3.4cqi, 1.8rem)/1.16 var(--display, Georgia);
+}
+.workbench .coinTrays input[type='number'] { border-bottom: 1px dashed #efd5a45c; }
+.reserveNotice { border-top: 1px solid var(--work-line); padding-top: .48rem; }
+.quoteCard > .terms { padding-block: .44rem 0; border-bottom: 0; }
+.quoteCard > .terms dl { grid-template-columns: minmax(0, 1fr) auto; row-gap: .4rem; }
+.terms .minimum { grid-column: 1 / -1; }
+.terms .minimum dd { margin-top: .3rem; color: var(--work-ink); font: 650 1.13rem/1.1 var(--display); }
+.terms .minimum dd > span { margin-inline-end: .13rem; vertical-align: -.04rem; }
+.terms dt { color: var(--work-muted); }
+.terms .rate dd { white-space: nowrap; }
+.notice { width: auto; margin-inline-start: .07rem; font: 530 .86rem/1.4 var(--body); }
+
+@container trader-workspace (min-width: 36rem) {
+  .exchangeGrid { grid-template-columns: minmax(0, 1.45fr) minmax(13rem, 1fr); }
+  .swapCard, .quoteCard { min-height: 8.7rem; }
+  .coinTrays > div { min-height: 6.58rem; }
+}
+
+@container trader-workspace (max-width: 22rem) {
+  .purse section.balance { gap: .4rem; padding-inline: .48rem; }
+  .balance .purseCoin { width: 1.65rem; height: 1.65rem; font-size: .9rem; }
+  .balance > div > span { font-size: .64rem; }
+  .balance strong { font-size: 1.08rem; }
+  .coinTrays { gap: .28rem; }
+  .coinTrays > div { min-height: 5.25rem; padding-inline: .37rem; }
+  .quoteCard > .terms dl { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .terms .minimum { grid-column: auto; }
+  .terms .minimum dd { font-size: .86rem; }
+}

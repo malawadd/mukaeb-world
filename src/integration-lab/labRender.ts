@@ -72,6 +72,7 @@ export type LabFrame = RenderFrame & {
   speech?: { text: string; seconds: number };
   cargo?: boolean;
   firstPersonConversation?: boolean;
+  shopWorkspace?: boolean;
 };
 export type LabRenderer = { draw: (state: PlazaWorld, frame: LabFrame) => void; destroy: () => void };
 export type MountLabView = (host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks, art?: PlazaArt) => Promise<LabRenderer>;
