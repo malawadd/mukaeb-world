@@ -1,4 +1,6 @@
+import { districtBlocked } from '../districts/simulation';
 import { solidsInArea } from './solidIndex';
+import { hasMarketGate, marketGateSolids } from './marketGate';
 import { spineSurfaceBlocked, supportBelow } from './spineSurfaces';
 import { BASIN_HALF, CISTERN_HALF_DEPTH, CISTERN_HALF_WIDTH, heightAt } from './terrain';
 import type { Position, RoamSnapshot, VehicleState } from './types';
@@ -22,8 +24,10 @@ export function blocked(world: RoamSnapshot, point: Position, radius = WALK_RADI
   const maxX = inBasin ? BASIN_HALF : CISTERN_HALF_WIDTH;
   const maxZ = inBasin ? BASIN_HALF : CISTERN_HALF_DEPTH;
   if (Math.abs(point.x) > maxX - radius || Math.abs(point.z) > maxZ - radius) return true;
+  if (districtBlocked(world, point, radius)) return true;
   const solids = solidsInArea(world.zone, point.x - radius, point.z - radius, point.x + radius, point.z + radius);
   if (solids.some((box) => intersects(point, radius, height, box))) return true;
+  if (hasMarketGate(world) && marketGateSolids.some((box) => intersects(point, radius, height, box))) return true;
   if (spineSurfaceBlocked(world.zone, point, radius, height, soleAllowance)) return true;
   return !inBasin && world.breakables.some((box) => !box.broken && intersects(point, radius, height, box));
 }

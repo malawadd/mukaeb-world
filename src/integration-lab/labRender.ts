@@ -43,6 +43,7 @@ type PlazaNeighborhood = {
   work?: (state: PlazaWorld, frame: LabFrame) => readonly CubeArt[];
 };
 export type PlazaWallArt = GroundPoint & { y: number; width: number; height: number; image: string };
+type PlazaLandmark = GroundPoint & { service: string; height: number; approachZ?: number };
 export type PlazaWorld = Pick<LabState, 'player'> & {
   nearby: string | null;
   open: string | null;
@@ -52,7 +53,7 @@ export type PlazaWorld = Pick<LabState, 'player'> & {
 };
 export type PlazaArt = {
   stations: readonly PlazaStation[];
-  landmarks?: readonly (GroundPoint & { service: string; height: number })[];
+  landmarks?: readonly PlazaLandmark[];
   backdrop: number;
   floor: Stone;
   scenery: readonly Stone[];
@@ -101,6 +102,11 @@ export function createStationLabels(places: readonly { service: string }[] = sta
 
 export function stationFocused(state: PlazaWorld, id: string) {
   return state.open === id || state.nearby === id;
+}
+
+export function showLandmark(site: PlazaLandmark, world: PlazaWorld) {
+  const { player } = world;
+  return !world.open && player.z > (site.approachZ ?? site.z - 1.35) && Math.hypot(player.x - site.x, player.z - site.z) < 19;
 }
 
 export function showDeskSign(station: PlazaStation, world: PlazaWorld) {

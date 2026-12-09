@@ -1,9 +1,10 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { attachAnimationRig } from '../../character/animations/rig';
 import type { ResolvedPose } from '../../character/animations/model';
-import { costumeColors, defaultAppearance, type MukaebAppearance } from '../../character/appearance';
+import { costumeColors, type MukaebAppearance } from '../../character/appearance';
 import type { FaceReaction } from '../../character/faceDrawing';
 import { drawFace } from '../../character/rig/characterTextures';
+import { addParentClothing, parentAppearance } from '../../character/rig/familyCostume';
 import { box, material, texture } from '../../character/rig/geometry';
 import { createNativeObject, createNativeRig } from '../../playground/renderers/pixiRig';
 import { babyReveal, type Placement, type swaddleBlocking } from './blocking';
@@ -11,31 +12,8 @@ import { babyReveal, type Placement, type swaddleBlocking } from './blocking';
 type Parent = 'mother' | 'father';
 type Wardrobe = Parent | 'child' | 'adult';
 
-const familyLooks: Record<Parent, MukaebAppearance> = {
-  mother: { ...defaultAppearance, paletteId: 'sage', skinToneId: 'warm-light', eyeStyleId: 'almond' },
-  father: { ...defaultAppearance, paletteId: 'ochre', faceStyleId: 'serious' },
-};
-
-function parentAppearance(parent: Parent, child: MukaebAppearance): MukaebAppearance {
-  const look = familyLooks[parent];
-  return { ...look, skinToneId: child.skinToneId === 'original' ? look.skinToneId : child.skinToneId };
-}
-
 function addClothing(core: Object3D, wardrobe: Exclude<Wardrobe, 'adult'>, appearance: MukaebAppearance) {
-  if (wardrobe === 'mother') {
-    const shawl = box(core, [1.74, .28, .12], [0, .10, .85], '#81585b');
-    shawl.rotation.z = -.07;
-    box(core, [.71, .53, .095], [0, -.33, .53], '#b69175');
-    for (const side of [-1, 1]) {
-      box(core, [.045, .19, .14], [side * .73, .10 + side * -.05, .86], '#edd2a6');
-    }
-    return;
-  }
-  if (wardrobe === 'father') {
-    box(core, [1.76, .20, 1.76], [0, 1.23, 0], '#855838');
-    box(core, [1.78, .056, 1.78], [0, 1.18, 0], '#dbad63');
-    return;
-  }
+  if (wardrobe !== 'child') return addParentClothing(core, wardrobe);
   const palette = costumeColors(appearance);
   box(core, [1.70, .21, 1.70], [0, .09, 0], palette.blue);
   box(core, [1.72, .044, 1.72], [0, .17, 0], palette.cream);

@@ -86,20 +86,27 @@ function pointOn(rig: CreatureRig, nodes: readonly string[], local: Vec3 = origi
 
 export function createAnchorSampler() {
   const rigs = new Map<StageActor['species'], CreatureRig>();
+  function posedCreature(actor: StageActor) {
+    let rig = rigs.get(actor.species);
+    if (!rig) {
+      if (actor.species === 'traveler') throw new Error('Use character sockets for Traveler anchors.');
+      rig = actor.species === 'warden' ? makeWarden() : speciesCatalog[actor.species].createRig();
+      rigs.set(actor.species, rig);
+    }
+    if (actor.species === 'warden') poseWarden(rig, actor.clip, actor.frame);
+    else if (actor.species !== 'traveler') rig.apply(sampleClip(creatureClip(actor.species, actor.clip), actor.frame));
+    rig.root.position.set(...actor.position);
+    rig.root.rotation.y = actor.direction * Math.PI / 4;
+    rig.root.scale.setScalar(actor.scale ?? 1);
+    rig.root.updateMatrixWorld(true);
+    return rig;
+  }
+
   return {
     sample(actor?: StageActor): Anchors {
       if (!actor) return anchorDefaults(originPoint);
       if (actor.species === 'traveler') return heroAnchors(actor);
-      let rig = rigs.get(actor.species);
-      if (!rig) {
-        rig = actor.species === 'warden' ? makeWarden() : speciesCatalog[actor.species].createRig();
-        rigs.set(actor.species, rig);
-      }
-      if (actor.species === 'warden') poseWarden(rig, actor.clip, actor.frame);
-      else rig.apply(sampleClip(creatureClip(actor.species, actor.clip), actor.frame));
-      rig.root.position.set(...actor.position);
-      rig.root.rotation.y = actor.direction * Math.PI / 4;
-      rig.root.updateMatrixWorld(true);
+      const rig = posedCreature(actor);
       const anchors = anchorDefaults(actor.position);
       const head = pointOn(rig, ['mouth', 'muzzle', 'nose', 'head'], actor.species === 'glass-lizard' ? [0, -.03, .3] : [0, 0, .13]);
       const weapon = pointOn(rig, ['weapon', 'leaf', 'tailTip']);
@@ -107,6 +114,9 @@ export function createAnchorSampler() {
       return { ...anchors, mouth: front, hand: front, offHand: front, tip: weapon ?? front, hilt: weapon ? mix(weapon, front, .38) : front,
         footLeft: pointOn(rig, ['pad0', 'paw0', 'talon0']) ?? anchors.footLeft,
         footRight: pointOn(rig, ['pad2', 'pad1', 'paw1', 'talon1']) ?? anchors.footRight };
+    },
+    point(actor: StageActor, nodes: readonly string[], local?: Vec3) {
+      return pointOn(posedCreature(actor), nodes, local);
     },
     destroy() {
       rigs.forEach(({ root }) => disposeTree(root));

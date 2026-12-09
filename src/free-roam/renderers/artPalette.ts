@@ -1,3 +1,5 @@
+import { washInfluence } from '../sim/spineGeology';
+import { springBankInfluence } from '../sim/westSpringTerrain';
 import { hash, shade } from './cubeArt';
 
 export function blendColor(from: number, to: number, amount: number) {
@@ -6,10 +8,8 @@ export function blendColor(from: number, to: number, amount: number) {
   return (mix(16) << 16) | (mix(8) << 8) | mix(0);
 }
 
-const sandstone = [0xab7355, 0xbb8360, 0x9d684f, 0xc28d67, 0xa8745e, 0xb17d61];
-
-function sandTone(x: number, z: number) {
-  const u = (x + z * .23) / 12, v = (z - x * .23) / 10;
+export function sandTone(x: number, z: number, scale = 25) {
+  const u = (x + z * .23) / scale, v = (z - x * .23) / (scale * .83);
   const left = Math.floor(u), back = Math.floor(v);
   const tx = u - left, tz = v - back;
   const across = tx * tx * (3 - 2 * tx), along = tz * tz * (3 - 2 * tz);
@@ -18,21 +18,44 @@ function sandTone(x: number, z: number) {
   return near + (far - near) * along;
 }
 
-export function terrainColor(x: number, z: number, y: number) {
-  const coarse = sandTone(x, z);
-  const grain = .953 + .088 * coarse + .026 * hash(Math.floor(x), Math.floor(z), 3198);
-  if (y >= 1.7) {
-    const band = Math.floor((y + .35 * Math.sin(x * .12 + z * .15)) / 1.85);
-    return shade(sandstone[Math.max(0, band) % sandstone.length], grain);
+function ease(min: number, max: number, value: number) {
+  const t = Math.max(0, Math.min(1, (value - min) / (max - min)));
+  return t * t * (3 - 2 * t);
+}
+
+const strata = [
+  { depth: -6, color: 0xab6a50 }, { depth: 2, color: 0xb77452 }, { depth: 6, color: 0xc98760 },
+  { depth: 10, color: 0xa85f46 }, { depth: 13, color: 0xbf7c55 }, { depth: 17, color: 0xd29769 },
+  { depth: 22, color: 0xb37151 }, { depth: 25, color: 0xa65e4b }, { depth: 28, color: 0xc6855e },
+  { depth: 34, color: 0xda9e6e }, { depth: 38, color: 0xb87855 }, { depth: 41, color: 0xa35d46 },
+  { depth: 45, color: 0xbd7853 }, { depth: 50, color: 0xd39a6b }, { depth: 57, color: 0xd8a779 },
+];
+
+function rockColor(depth: number) {
+  let lower = strata[0];
+  for (let index = 1; index < strata.length; index++) {
+    const upper = strata[index];
+    if (depth <= upper.depth + .45) return blendColor(lower.color, upper.color, ease(upper.depth - 1, upper.depth + .45, depth));
+    lower = upper;
   }
-  const salt = Math.hypot((x - 58) * .79, (z - 114) * 1.16);
-  const basin = blendColor(0xb88868, 0xd2a376, coarse * .52);
-  const mineral = 0xcac7ac;
-  if (salt < 52) {
-    const edge = Math.max(0, 1 - salt / 52);
-    const channel = .12 * Math.sin(x * .15 + Math.sin(z * .11)) + .07 * Math.sin(z * .32 - x * .12);
-    return shade(blendColor(basin, mineral, (edge * 1.35 + channel) * .90), grain);
-  }
-  const canyon = Math.max(0, 1 - Math.hypot(x - 20, z + 27) / 52);
-  return shade(blendColor(basin, 0xa86e55, canyon * .48), grain);
+  return lower.color;
+}
+
+export function terrainColor(x: number, z: number, y: number, slope = 0) {
+  const tone = sandTone(x, z), drift = sandTone(x - 73, z + 44, 13);
+  const grain = .95 + .061 * tone + .039 * drift;
+  let sand = blendColor(0xd3a675, 0xe9c79b, ease(.16, .9, tone));
+  const wash = washInfluence(x, z) * (1 - ease(.45, .98, slope));
+  sand = blendColor(sand, blendColor(0xbda180, 0xc9b18c, drift), wash * .75);
+  const salt = Math.hypot((x - 64) * .81, (z - 119) * 1.27);
+  const crust = (1 - ease(15, 59, salt)) * (1 - ease(.8, 4, y));
+  sand = blendColor(sand, blendColor(0xd8d1af, 0xead7c8, drift), crust * (.85 + tone * .15));
+  const canyon = (1 - ease(14, 56, Math.hypot(x - 26, z + 45))) * (1 - ease(7, 14, y));
+  sand = blendColor(sand, 0xbd8d66, canyon * .43);
+  const offset = .036 * x - .018 * z + (tone - .5) * 1.15;
+  const rock = rockColor(y + offset);
+  const exposure = ease(2.8, 9, y) * (.42 + ease(.08, .82, slope) * .56);
+  const springs = springBankInfluence(x, z, drift) * (1 - ease(.43, .91, slope));
+  const bank = blendColor(0x747851, 0xa19d62, tone);
+  return shade(blendColor(blendColor(sand, rock, exposure), bank, springs * .83), grain);
 }

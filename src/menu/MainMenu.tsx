@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { MukaebPortrait } from '../character/MukaebPortrait';
 import { primeOriginAudio } from '../origin/sound/originAudio';
+import { districtHash, districtNames, type DistrictId } from '../free-roam/districts/model';
 import type { useProfile } from '../profiles/useProfile';
 import { liveSealPreview } from '../story/runtime';
 import { tutorialPreviewEnabled, tutorialPreviewRoutes } from '../tutorial/previewRoutes';
@@ -31,6 +32,7 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
         <p className={styles.description}>A cube-built desert adventure.</p>
         <div className={styles.actions}>
           <a className={styles.primary} href="#/story">Play Game</a>
+          <a className={styles.secondary} href="#/west-spring">West Spring</a>
         </div>
         {development && <div className={styles.development} aria-label="Development tools">
           <div className={styles.actions}>
@@ -57,6 +59,15 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
             {labEnabled && (profile.appearance || profile.storySlots[0]?.appearance || profile.sealPreview?.characters[0]?.appearance)
               && <a className={styles.secondary} href="#/market">Caravan Exchange</a>}
           </div>
+          <details className={styles.actions}>
+            <summary className={styles.secondary}>Windscar Districts</summary>
+            <nav className={styles.actions} aria-label="Windscar districts">
+              {Object.entries(districtNames).map(([id, title]) => (
+                <a className={styles.secondary} key={id} href={districtHash(id as DistrictId)}>{title}</a>
+              ))}
+              <a className={styles.secondary} href={districtHash('joined')}>Joined district preview</a>
+            </nav>
+          </details>
           {tutorialPreviewEnabled && <nav className={`${styles.actions} ${styles.development}`} aria-label="Tutorial previews">
             <a className={styles.secondary} href={tutorialPreviewRoutes.sword}>Sword Tutorial</a>
             <a className={styles.secondary} href={tutorialPreviewRoutes.magic}>Magic Tutorial</a>

@@ -1,16 +1,26 @@
 import { ZONE_BLOCKS } from '../sim/layout';
+import { basinSpringArt } from '../districts/design/basinSpringArt';
+import { springLowerOasisArt } from '../districts/design/springLowerOasisArt';
+import type { DistrictMode } from '../districts/model';
 import { spineStructureSolids } from '../sim/spineStructures';
 import { storybookSolid } from '../sim/storybookSolids';
 import type { Monument, Zone } from '../sim/types';
+import { aqueductArt } from './aqueductArt';
+import { aqueductCourtArt } from './aqueductCourtArt';
 import { finish, hash, shade, type CubeArt } from './cubeArt';
 import { fieldSetArt } from './fieldSetArt';
 import { fieldWaymarks } from './fieldWaymarks';
+import { freightYardArt } from './freightYardArt';
 import { spineDeckArt } from './spineDeckArt';
 import { spineDistrictArt } from './spineDistrictArt';
 import { cisternApproach, cisternInterior } from './storybookCistern';
 import { colors, craft, type PropGroup } from './storybookKit';
 import { landscapeArt } from './storybookLandscape';
 import { settlementArt } from './storybookSettlements';
+import { workstationArt } from './workstationArt';
+import { westSpringRills } from './westSpringFlow';
+import { westSpringFlumeArt } from './westSpringFlume';
+import { westSpringWorkyard } from './westSpringWorkyard';
 
 export type { PropGroup } from './storybookKit';
 
@@ -88,11 +98,23 @@ function dressBlock(block: Monument, zone: Zone): PropGroup {
 const all: Record<Zone, readonly PropGroup[]> = {
   basin: [...ZONE_BLOCKS.basin.filter((block) => !storybookSolid(block)).map((block) => dressBlock(block, 'basin')),
     ...settlementArt, ...cisternApproach, ...landscapeArt, ...fieldSetArt.basin, ...fieldWaymarks,
-    ...spineStructureSolids.map((block) => dressBlock(block, 'basin')), ...spineDeckArt, ...spineDistrictArt],
+    ...spineStructureSolids.filter(({ id }) => id !== 'spine-spring-hall').map((block) => dressBlock(block, 'basin')), ...spineDeckArt, ...spineDistrictArt,
+    ...aqueductArt, ...aqueductCourtArt, ...freightYardArt, ...workstationArt, ...basinSpringArt, ...springLowerOasisArt,
+    ...westSpringRills, ...westSpringFlumeArt, ...westSpringWorkyard],
   cistern: [...ZONE_BLOCKS.cistern.filter((block) => !storybookSolid(block)).map((block) => dressBlock(block, 'cistern')),
     ...cisternInterior, ...fieldSetArt.cistern],
 };
 
-export function placeArt(zone: Zone) {
-  return all[zone];
+const courseClearance = new Map<DistrictMode, ReadonlySet<string>>([
+  ['court', new Set(['spine-yard-shade', 'court-aqueduct-shade-0', 'court-aqueduct-shade-1', 'court-waterfront-trees-0',
+    'court-waterfront-trees-4', 'spine-stall-orange'])],
+  ['east', new Set(['east-old-cargo', 'east-road-shade', 'spine-east-box-row'])],
+  ['canyon', new Set(['spine-lower-gauge', 'spine-cistern-service-shed'])],
+]);
+const joinedClearance = new Set([...courseClearance.values()].flatMap((items) => [...items]));
+
+export function placeArt(zone: Zone, mode?: DistrictMode) {
+  if (!mode || zone !== 'basin') return all[zone];
+  const cleared = mode === 'joined' ? joinedClearance : courseClearance.get(mode);
+  return cleared ? all[zone].filter(({ id }) => !cleared.has(id)) : all[zone];
 }

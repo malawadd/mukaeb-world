@@ -27,7 +27,7 @@ type PlazaModel<World extends PlazaWorld> = {
 export function usePlazaScene<World extends PlazaWorld>(
   appearance: MukaebAppearance,
   model: PlazaModel<World>,
-  { firstPersonConversation = false } = {},
+  { firstPersonConversation = false, initialView = 'overhead' }: { firstPersonConversation?: boolean; initialView?: LabView } = {},
 ) {
   const [initial] = useState(model.create);
   const current = useRef(initial);
@@ -41,7 +41,7 @@ export function usePlazaScene<World extends PlazaWorld>(
   const [nearby, setNearby] = useState(() => hud<World>(current.current));
   const [guildCall, setGuildCall] = useState<number | null>(null);
   const lastCall = useRef<number | null>(null);
-  const [view, setView] = useState<LabView>('overhead');
+  const [view, setView] = useState(initialView);
   const [conversationUnavailable, setConversationUnavailable] = useState(false);
   const conversationRequested = firstPersonConversation && Boolean(nearby.open);
   const conversationView = conversationRequested && !conversationUnavailable;
@@ -49,7 +49,7 @@ export function usePlazaScene<World extends PlazaWorld>(
   const currentConversation = useRef(conversationView);
   const [request, setRequest] = useState(0);
   const [graphics, setGraphics] = useState<{ view: LabView; status: 'loading' | 'ready' | 'unavailable' }>({
-    view: 'overhead', status: 'loading',
+    view: initialView, status: 'loading',
   });
   const status = graphics.view === renderView ? graphics.status : 'loading';
 

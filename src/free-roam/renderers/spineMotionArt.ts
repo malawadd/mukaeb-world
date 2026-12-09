@@ -3,8 +3,11 @@ import type { RoamFrame } from '../sceneTypes';
 import { spineCompleted, type SpineActivityId } from '../sim/field/spineActivities';
 import { groundHeight } from '../sim/terrain';
 import type { RoamSnapshot } from '../sim/types';
+import { collectAqueductWater } from './aqueductArt';
 import type { CubeArt } from './cubeArt';
 import { colors as c, craft } from './storybookKit';
+import { collectWestSpringWater } from './westSpringFlow';
+import { collectSpringSpills } from './westSpringFlume';
 
 type Visible = (x: number, z: number, range?: number, y?: number) => boolean;
 
@@ -26,11 +29,8 @@ function runnel(parts: CubeArt[], world: RoamSnapshot, t: number, visible: Visib
       parts.push(craft(x, 10.877, -37.55, .43, .023, .29, 0x9cd1c0, 'water'));
     }
   }
-  if (spineCompleted(world, 'west-spring-gate') && visible(-127.5, 91, 9, 27.2)) {
-    parts.push(craft(-129.7, 27.252, 91.4, .35, .06, 5.75, c.water, 'water'));
-    const z = 88.6 + (t * 1.3) % 5.6;
-    parts.push(craft(-129.7, 27.317, z, .31, .014, .45, 0xa7dacb, 'water'));
-  }
+  const spring = world.district?.runs.spring?.facts.flow ?? (spineCompleted(world, 'west-spring-gate') ? 'orchard' : undefined);
+  collectWestSpringWater(parts, spring, t, visible);
 }
 
 export function collectSpineMotion(parts: CubeArt[], world: RoamSnapshot, frame: RoamFrame, visible: Visible) {
@@ -62,4 +62,6 @@ export function collectSpineMotion(parts: CubeArt[], world: RoamSnapshot, frame:
     parts.push(craft(79.9, y + .65, 18.4, .042, Math.max(.14, 7.88 - y), .042, c.lintel, 'timber'));
   }
   runnel(parts, world, t, visible);
+  collectAqueductWater(parts, t, visible);
+  collectSpringSpills(parts, t, visible);
 }

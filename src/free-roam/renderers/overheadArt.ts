@@ -1,4 +1,5 @@
 import type { FillStyle, Graphics, GraphicsContext } from 'pixi.js';
+import { overheadElevation } from '../../playground/renderers/actors';
 import { depth, project } from '../../playground/renderers/projection';
 import type { Position } from '../sim/types';
 import { blendColor } from './artPalette';
@@ -15,6 +16,9 @@ type MaterialFill = Pick<FillStyle, 'texture' | 'matrix' | 'textureSpace'>;
 type LandscapePaint = { color: (color: number) => number; contrast: number; fill: (finish: ArtTexture) => MaterialFill | undefined };
 type PaintTarget = Graphics | GraphicsContext;
 export type OverheadFaceLight = { lift: number; tint: number; shade: number };
+type GroundFace = { corners: number[]; color: number; depth: number };
+const floorFaces = new WeakMap<readonly Tile[], GroundFace[]>();
+const groundDepthLift = Math.tan(overheadElevation);
 
 const paintInto = (graphics: PaintTarget): OverheadFace => (points, count, color, alpha) => {
   const polygon = new Array<number>(count * 2);
@@ -72,22 +76,35 @@ export function paintSolids(g: PaintTarget, boxes: readonly CubeArt[], scenery?:
   }
 }
 
+function projectedGround(tiles: readonly Tile[]) {
+  const saved = floorFaces.get(tiles);
+  if (saved) return saved;
+  const faces: GroundFace[] = [];
+  function add(points: Position[], color: number) {
+    const [a, b, c, d] = points.map((point) => project(point.x, point.y, point.z));
+    const winding = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (winding >= 0) return;
+    const corners = d ? [a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y] : [a.x, a.y, b.x, b.y, c.x, c.y];
+    const planeDepth = points.reduce((sum, point) => sum + depth(point.x, point.z) + point.y * groundDepthLift, 0);
+    faces.push({ corners, color, depth: planeDepth / points.length });
+  }
+  for (const { corners, color, terrainShade } of tiles) {
+    const [a, b, c, d] = corners;
+    const spread = Math.max(a.y, b.y, c.y, d.y) - Math.min(a.y, b.y, c.y, d.y);
+    const tone = terrainShade === undefined ? color : shade(color, terrainShade);
+    if (spread < .075) add(corners, tone);
+    else { add([a, b, c], tone); add([a, c, d], tone); }
+  }
+  faces.sort((a, b) => a.depth - b.depth);
+  floorFaces.set(tiles, faces);
+  return faces;
+}
+
 export function paintGround(g: PaintTarget, tiles: readonly Tile[], scenery?: LandscapePaint, finish?: ArtTexture) {
   const fill = finish && scenery?.fill(finish);
-  function draw(points: Position[], color: number) {
-    const corners = points.map((point) => project(point.x, point.y, point.z));
+  for (const { corners, color } of projectedGround(tiles)) {
     const tint = scenery?.color(color) ?? color;
-    g.poly(corners.flatMap(({ x, y }) => [x, y])).fill(fill ? { ...fill, color: tint } : tint);
-  }
-  for (const { corners, color } of tiles) {
-    const spread = Math.max(...corners.map(({ y }) => y)) - Math.min(...corners.map(({ y }) => y));
-    if (spread < .075) {
-      draw(corners, color);
-    } else {
-      const [a, b, c, d] = corners;
-      draw([a, b, c], shade(color, 1 - Math.min(.16, Math.abs(a.y - b.y) * .06)));
-      draw([a, c, d], shade(color, 1 - Math.min(.18, Math.abs(d.y - a.y) * .065)));
-    }
+    g.poly(corners).fill(fill ? { ...fill, color: tint } : tint);
   }
 }
 

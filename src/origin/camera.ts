@@ -72,11 +72,14 @@ function cameraPose(keys: Framing['keys'], seconds: number): CameraPose {
   return { eye: mixPoint(from.eye, to.eye, ease), target: mixPoint(from.target, to.target, ease), fov: mix(from.fov, to.fov, ease) };
 }
 
-export function originCamera(seconds: number, aspect: number, reduced: boolean): CameraPose {
+export function originCamera(seconds: number, aspect: number, reduced: boolean, grewUp = false): CameraPose {
   const shot = originShotAt(seconds);
   const { minHorizontal, keys, still } = framing[shot.id];
   const pose = reduced ? still ?? cameraPose(keys, (shot.start + shot.end) * .5) : cameraPose(keys, seconds);
   const width = Number.isFinite(aspect) ? Math.max(.36, aspect) : 1;
   const safeVertical = Math.atan(Math.tan(minHorizontal * Math.PI / 360) / width) * 360 / Math.PI;
+  if (grewUp && shot.id === 'childhood') {
+    return { eye: [2.0, 2.2, pose.eye[2] + .9], target: [2.43, 1.26, 1.75], fov: Math.max(39, safeVertical) };
+  }
   return { eye: pose.eye, target: pose.target, fov: Math.max(pose.fov, safeVertical) };
 }

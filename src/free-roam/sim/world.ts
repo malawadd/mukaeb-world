@@ -1,3 +1,7 @@
+import { districtDesign, districtStart } from '../districts/designs';
+import type { DistrictPreview } from '../districts/model';
+import { chooseDistrict, newDistrictVisit } from '../districts/simulation';
+import { districtClothWeight } from '../districts/travel';
 import { advanceCombat, ATTACK_TICKS, createBreakables, createMonsters, MAX_HEALTH } from './combat';
 import { advanceField, createField } from './field/field';
 import { advanceFrontier, createFrontier, frontierCombat } from './field/frontier';
@@ -22,7 +26,8 @@ function at(point: Point, yaw: number, zone: Zone): VehicleState {
   return { ...point, y: heightAt(zone, point.x, point.z), yaw, speed: 0 };
 }
 
-export function createRoam(checkpoint: Checkpoint = 'settlement'): RoamSnapshot {
+export function createRoam(checkpoint: Checkpoint = 'settlement',
+  { marketGate = false, preview }: { marketGate?: boolean; preview?: DistrictPreview } = {}): RoamSnapshot {
   const zone = checkpoint === 'dungeon' ? 'cistern' : 'basin';
   const starts = {
     dungeon: POINTS.dungeonSpawn,
@@ -30,11 +35,15 @@ export function createRoam(checkpoint: Checkpoint = 'settlement'): RoamSnapshot 
     ridge: POINTS.ridgeCheckpoint,
     road: POINTS.roadCheckpoint,
   };
+  const design = preview ? districtDesign(preview.id === 'joined' ? 'court' : preview.id) : undefined;
+  const arrival = preview ? districtStart(preview) : undefined;
+  const start = arrival ?? starts[checkpoint];
   const player: Player = {
-    ...at(starts[checkpoint], checkpoint === 'ridge' ? 0 : Math.PI, zone),
+    ...at(start, arrival?.yaw ?? (checkpoint === 'ridge' ? 0 : Math.PI), zone),
+    ...(arrival?.y !== undefined && { y: arrival.y }),
     gait: 'idle', ride: 'foot', health: MAX_HEALTH, swingTick: null, hitTick: null, dismountQueued: false,
   };
-  const cart = at(checkpoint === 'road' ? POINTS.roadCheckpoint : POINTS.cart, Math.PI / 2, 'basin');
+  const cart = at(design?.cart ?? (checkpoint === 'road' ? POINTS.roadCheckpoint : POINTS.cart), design?.cart?.yaw ?? Math.PI / 2, 'basin');
   return withPrompt({
     tick: 0,
     zone,
@@ -42,6 +51,8 @@ export function createRoam(checkpoint: Checkpoint = 'settlement'): RoamSnapshot 
     vehicles: { horse: at(POINTS.horse, Math.PI / 2, 'basin'), cart, shuttle: shuttleAt(0) },
     dialogue: null,
     prompt: null,
+    ...(marketGate && { marketGate: 'open' }),
+    ...(preview && { district: newDistrictVisit(preview) }),
     notice: null,
     life: createLife(),
     field: createField(),
@@ -56,7 +67,7 @@ export function createRoam(checkpoint: Checkpoint = 'settlement'): RoamSnapshot 
 
 function withMotion(world: RoamSnapshot, input: RoamInput): RoamSnapshot {
   const { ride } = world.player;
-  if (world.dialogue || world.magic.cast) return world;
+  if (world.dialogue || world.magic.cast || world.district?.opened || world.district?.discovery) return world;
   if (ride === 'horse' || ride === 'driver') {
     const key = ride === 'horse' ? 'horse' : 'cart';
     const queued = world.player.dismountQueued;
@@ -68,6 +79,7 @@ function withMotion(world: RoamSnapshot, input: RoamInput): RoamSnapshot {
   if (ride === 'flight') return { ...world, player: fly(world, input) };
   if (input.launch && world.player.swingTick === null) {
     if (world.life.delivery.helpOwner === 'player') return { ...world, notice: 'Set the supply crate down before unfolding the windframe.' };
+    if (districtClothWeight(world) === 2) return { ...world, notice: 'The reinforced cloth is too heavy for the windframe. Use the west ramp.' };
     const player = beginFlight(world);
     return player ? { ...world, player, notice: null } : { ...world, notice: 'Deploy the windframe on clear ground outdoors.' };
   }
@@ -86,7 +98,8 @@ export function stepRoam(previous: RoamSnapshot, input: RoamInput = EMPTY_INPUT)
   const player = swingExpired ? { ...previous.player, swingTick: null } : previous.player;
   const updated = allowDialogue({ ...previous, tick, player, vehicles: { ...previous.vehicles, shuttle: shuttleAt(tick) } });
   const next = selectSpell(expireCast(updated), input.selectSpell);
-  const acted = input.interact && !next.magic.cast ? handleInteract(next) : next;
+  const acted = input.districtChoice ? chooseDistrict(next, input.districtChoice)
+    : input.interact && !next.magic.cast ? handleInteract(next) : next;
   const moved = acted === next ? withMotion(acted, input) : acted;
   const local = moved.zone === previous.zone ? moved : clearSpellMotion(moved);
   const life = advanceLife(local, previous.vehicles.shuttle.stop);

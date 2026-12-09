@@ -97,7 +97,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           layer.scale.set(actualScale);
           layer.position.set(left, top);
           const terrain = scenery.draw(world.zone, x, z, altitude, center, width * .5 / actualScale, height * .65 / actualScale,
-            frame, requestedAtmosphere.overheadFace, player);
+            frame, requestedAtmosphere.overheadFace, player, world.district?.scenario.id);
           if (terrain.environmentReady) activeByZone[world.zone] = nextEnvironment;
           const activeEnvironment = activeByZone[world.zone] ?? nextEnvironment;
           materials.setStyle(activeEnvironment.textures);

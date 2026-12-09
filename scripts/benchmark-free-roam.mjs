@@ -28,7 +28,8 @@ try {
     }));
     localStorage.setItem('mukaeb-world:windscar-preferences:v1', JSON.stringify({ experimental, muted: true }));
   }, quality);
-  await page.goto(new URL('#/free-roam', origin).href);
+  const route = origin.hash === '#/free-roam/district' ? origin : new URL('#/free-roam', origin);
+  await page.goto(route.href);
   const world = page.getByRole('region', { name: 'Free Roam world' });
   const waitForView = () => page.locator('[data-graphics="ready"] canvas').waitFor({ timeout: 25_000 });
   await waitForView();

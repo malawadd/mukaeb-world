@@ -8,9 +8,11 @@ import { createSurface } from '../../playground/renderers/surface';
 import { createCreatureBaker, creatureFraming } from '../baker';
 import { creatureClip, speciesCatalog } from '../catalog';
 import { buildProp } from './props';
-import { paintEffects, paintFloor, paintGroundEffects, stageLayout, type Mount } from './stage';
+import { paintEffects, paintFloor, paintGroundEffects, stageLayout, type Mount, type StageRenderer } from './stage';
 import { makeWarden, poseWarden, wardenFraming } from '../../vfx/warden';
-import { resolveActorClip } from '../encounterModel';
+import { resolveActorClip, type StageActor } from '../encounterModel';
+import { dressTraveler, extendedTravelerView, travelerLook, travelerPose } from './traveler';
+import type { MukaebAppearance } from '../../character/appearance';
 
 function textures(canvas: HTMLCanvasElement) {
   const source = new CanvasSource({ resource: canvas, scaleMode: 'linear' });
@@ -21,12 +23,40 @@ function textures(canvas: HTMLCanvasElement) {
 
 const propView = { worldHeight: 3.5, targetY: .8 };
 const propFraming = creatureFraming(propView);
+const extendedFraming = creatureFraming(extendedTravelerView);
 
-export const mount: Mount = async (host, appearance, onUnavailable) => {
+type AtlasRenderer = ReturnType<typeof createAtlasRenderer>;
+type AtlasLease = { renderer: AtlasRenderer; release(): void };
+
+function privateAtlas(): AtlasLease {
+  const renderer = createAtlasRenderer();
+  return { renderer, release: renderer.destroy };
+}
+
+let sharedAtlas: { renderer: AtlasRenderer; users: number } | undefined;
+
+function comparisonAtlas(): AtlasLease {
+  const atlas = sharedAtlas ??= { renderer: createAtlasRenderer(), users: 0 };
+  atlas.users++;
+  return {
+    renderer: atlas.renderer,
+    release() {
+      if (--atlas.users === 0) {
+        sharedAtlas = undefined;
+        atlas.renderer.destroy();
+      }
+    },
+  };
+}
+
+async function mountStage(host: HTMLElement, appearance: MukaebAppearance, onUnavailable: () => void,
+  acquireAtlas: () => AtlasLease): Promise<StageRenderer> {
   const surface = await createSurface(host, { onUnavailable }, { background: 0, backgroundAlpha: 0 });
-  let atlas: ReturnType<typeof createAtlasRenderer> | undefined;
+  let atlas: AtlasLease | undefined;
+  let destroyed = false;
   let wildlife: ReturnType<typeof createCreatureBaker> | undefined;
   let traveler: ReturnType<typeof createAnimationBaker> | undefined;
+  const dressedTravelers = new Map<string, ReturnType<typeof createAnimationBaker>>();
   const pages = new Map<string, ReturnType<typeof textures>>();
   const sprites = new Map<string, Sprite>();
   const stage = new Container({ sortableChildren: true });
@@ -39,6 +69,22 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
     pages.delete(key);
     pages.set(key, page);
     return page;
+  }
+
+  function bakeTraveler(actor: StageActor, direction: number, renderer: ReturnType<typeof createAtlasRenderer>) {
+    const { key, look } = travelerLook(actor, appearance);
+    const poseKey = actor.poseKey ?? (actor.pose ? JSON.stringify(actor.pose) : '');
+    return getPage(`portrait/${key}/${actor.clip}/${actor.frame}/${direction}/${poseKey}`, () => {
+      const baker = dressedTravelers.get(key) ?? createAnimationBaker(look, renderer, (rig) => dressTraveler(rig, actor.wardrobe));
+      dressedTravelers.delete(key);
+      dressedTravelers.set(key, baker);
+      if (dressedTravelers.size > 4) {
+        const oldest = dressedTravelers.keys().next().value!;
+        dressedTravelers.get(oldest)?.destroy();
+        dressedTravelers.delete(oldest);
+      }
+      return baker.posePage(travelerPose(actor), [direction], extendedTravelerView);
+    });
   }
 
   function put(id: string, texture: Texture, at: { x: number; y: number; depth: number }, scale: number, pivot: typeof PIVOT) {
@@ -56,17 +102,24 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
   }
 
   function destroy() {
-    sprites.forEach((sprite) => { sprite.texture = Texture.EMPTY; });
-    pages.forEach((page) => page.destroy());
-    traveler?.destroy();
-    wildlife?.destroy();
-    atlas?.destroy();
-    if (warden) disposeTree(warden.root);
-    surface.destroy();
+    if (destroyed) return;
+    destroyed = true;
+    try {
+      sprites.forEach((sprite) => { sprite.texture = Texture.EMPTY; });
+      pages.forEach((page) => page.destroy());
+      traveler?.destroy();
+      dressedTravelers.forEach((baker) => baker.destroy());
+      wildlife?.destroy();
+      if (warden) disposeTree(warden.root);
+    } finally {
+      atlas?.release();
+      surface.destroy();
+    }
   }
 
   try {
-    const renderer = atlas = createAtlasRenderer();
+    atlas = acquireAtlas();
+    const { renderer } = atlas;
     const creatures = wildlife = createCreatureBaker(renderer);
     return {
       draw(frame) {
@@ -93,6 +146,14 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
           for (const actor of frame.actors) {
             const { species, clip: id, frame: time } = actor;
             const direction = (actor.direction + frame.direction) % 8;
+            const at = layout.project(actor.position);
+            const actorScale = (actor.scale ?? 1) * layout.units;
+            used.add(actor.id);
+            if (species === 'traveler' && (actor.pose || actor.wardrobe || actor.appearance)) {
+              const page = bakeTraveler(actor, direction, renderer);
+              put(actor.id, page.rows[0], at, extendedFraming.worldUnitsPerPixel * actorScale, extendedFraming.pivot);
+              continue;
+            }
             const playerClip = species === 'traveler' ? getClip(id) : undefined;
             if (species === 'traveler' && !playerClip) throw new Error(`Missing Traveler clip ${id}`);
             const clip = species === 'traveler' ? playerClip! : species === 'warden'
@@ -116,8 +177,7 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
             const framing = species === 'traveler'
               ? { pivot: PIVOT, worldUnitsPerPixel: CAMERA_WORLD_HEIGHT / CELL }
               : creatureFraming(species === 'warden' ? wardenFraming : speciesCatalog[species]);
-            put(actor.id, page.rows[row - first], layout.project(actor.position), framing.worldUnitsPerPixel * layout.units, framing.pivot);
-            used.add(actor.id);
+            put(actor.id, page.rows[row - first], at, framing.worldUnitsPerPixel * actorScale, framing.pivot);
           }
           for (const [id, sprite] of sprites) {
             if (used.has(id)) continue;
@@ -138,4 +198,7 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
     destroy();
     throw error;
   }
-};
+}
+
+export const mount: Mount = (...args) => mountStage(...args, privateAtlas);
+export const mountShared: Mount = (...args) => mountStage(...args, comparisonAtlas);

@@ -1,3 +1,4 @@
+import { waterlineGauge } from '../aqueductLayout';
 import { fieldPlace } from './places';
 import { SPINE_SITES } from './spineActivities';
 import type { FieldSite, FieldSiteStyle } from './types';
@@ -29,7 +30,7 @@ export const FIELD_SITES: readonly FieldSite[] = [
   site('western-watch', 'Western Watch', -117, -53, 'camp', 'A lean shelter still protects the keeper’s lantern and route book.'),
   site('long-shadow', 'Long Shadow Cairn', -133, -81, 'cairn', 'Surveyors stacked flat stones on a landing shelf above the wash.'),
   site('echo-step', 'Echo Chime Steps', 18, -31, 'shrine', 'Three chimes stand where the canyon returns a clear note.'),
-  site('cistern-waterline', 'The Waterline Mark', 39.8, -44.1, 'well', 'Iris is replacing the worn marks that record the cistern’s depth.'),
+  site('cistern-waterline', 'The Waterline Mark', waterlineGauge.x, waterlineGauge.z, 'well', 'Iris is replacing the worn marks that record the cistern’s depth.'),
   site('east-roost', 'High Fan Roost', 160, 3, 'nest', 'Feathers caught in the reed screen point towards the eastern escarpment.'),
   site('ridge-launch', 'Ridge Flight Station', 70, -74, 'vane', 'The launch board describes the windframe rings above the ridge.'),
   site('ridge-vane', 'The Storm Vane', 121, -124, 'vane', 'The old brass needle has stopped turning above the trail.'),

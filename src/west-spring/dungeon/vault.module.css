@@ -1,0 +1,29 @@
+.shell { background: #17252a; }
+.status {
+  width: min(24rem, 46vw);
+  border: 1px solid #678e8b;
+  border-radius: .45rem;
+  background: #142c32ef;
+  padding: .64rem .78rem;
+  color: #fff0d9;
+  font-size: .86rem;
+  line-height: 1.4;
+}
+.status[data-warning='true'] { border-color: #ffb167; }
+.status h2 { margin: 0 0 .28rem; font-size: 1.02rem; }
+.status p { margin: 0; }
+.combat { display: grid; gap: .21rem; margin-top: .48rem; }
+.combat meter { width: 100%; accent-color: #e39564; }
+.combat span { font-size: .76rem; }
+
+@media (max-width: 480px) {
+  .status { width: 46vw; padding: .5rem; font-size: .77rem; }
+  .status h2 { font-size: .88rem; }
+  .combat span { font-size: .7rem; }
+}
+.readings { color: #e8e2cd; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.sightLanding { margin-top: .48rem; pointer-events: auto; }
+.gorgeTravel > div { justify-content: flex-end; }
+@media (max-width: 650px) {
+  .gorgeTravel { max-width: calc(100% - 9.4rem); }
+}

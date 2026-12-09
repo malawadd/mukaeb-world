@@ -11,7 +11,7 @@ import { conversationCamera, shopPanelStacks } from './labConversationCamera';
 import { buildNeighborhoodPerspective } from './labNeighborhoodPerspective';
 import { workingClerk } from './labGuildWork';
 import { traceTiles } from './labScenery';
-import { createStationLabels, labArt, showDeskSign, stationFocused, type MountLabView } from './labRender';
+import { createStationLabels, labArt, showDeskSign, showLandmark, stationFocused, type MountLabView } from './labRender';
 import { clearRoamPosition, prepareRoamCamera } from './labRoamCamera';
 import { waymarks, type CourierRoute } from './labWorld';
 
@@ -173,7 +173,7 @@ export const mount: MountLabView = async (host, appearance, callbacks, art = lab
           }
           activeNeighborhood?.draw(state, frame, camera.position, speakingTo);
           landmarks.forEach((site, index) => {
-            const visible = !state.open && player.z > site.z - 1.35 && Math.hypot(player.x - site.x, player.z - site.z) < 19;
+            const visible = showLandmark(site, state);
             signs.place(index, visible ? view.worldToScreen({ x: site.x, y: site.height, z: site.z }) : null);
           });
           if (waypointMarker) {

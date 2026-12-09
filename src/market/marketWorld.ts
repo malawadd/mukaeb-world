@@ -32,10 +32,10 @@ export const allMarketPlaces: readonly MarketPlace[] = [...marketPlaces, ...guil
 const reach = 2.15;
 const speed = 6.1;
 
-export type MarketWorld = {
+export type MarketWorld<Station extends string = MarketWorldStation> = {
   player: GroundPoint & { yaw: number; walking: boolean };
-  nearby: MarketWorldStation | null;
-  open: MarketWorldStation | null;
+  nearby: Station | null;
+  open: Station | null;
   waypoint?: MarketWaypoint | null;
 };
 
@@ -43,7 +43,7 @@ export function marketPlace(id: MarketWorldStation | null) {
   return allMarketPlaces.find((place) => place.id === id);
 }
 
-export function createMarketWorld(): MarketWorld {
+export function createMarketWorld<Station extends string = MarketWorldStation>(): MarketWorld<Station> {
   return {
     player: { ...marketSpawn, yaw: Math.PI, walking: false },
     nearby: null, open: null,
@@ -51,6 +51,14 @@ export function createMarketWorld(): MarketWorld {
 }
 
 export function stepMarket(world: MarketWorld, input: WorldInput, dt: number): MarketWorld {
+  return stepMarketWithTargets(world, input, dt, allMarketPlaces);
+}
+
+type MarketTarget<Station extends string> = GroundPoint & { id: Station };
+
+export function stepMarketWithTargets<Station extends string>(
+  world: MarketWorld<Station>, input: WorldInput, dt: number, targets: readonly MarketTarget<Station>[],
+): MarketWorld<Station> {
   if (world.open) return input.interact ? { ...world, open: null } : world;
   const magnitude = Math.hypot(input.x, input.z);
   if (!magnitude && !world.player.walking && !input.interact) return world;
@@ -64,9 +72,9 @@ export function stepMarket(world: MarketWorld, input: WorldInput, dt: number): M
     yaw: magnitude ? Math.atan2(input.x, input.z) : world.player.yaw,
     walking: x !== world.player.x || z !== world.player.z,
   };
-  let nearest: MarketPlace | undefined;
+  let nearest: MarketTarget<Station> | undefined;
   let distance = reach;
-  for (const place of allMarketPlaces) {
+  for (const place of targets) {
     const gap = Math.hypot(place.x - x, place.z - z);
     if (gap < distance) { nearest = place; distance = gap; }
   }

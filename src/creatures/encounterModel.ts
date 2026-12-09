@@ -1,4 +1,6 @@
 import { getClip } from '../character/animations/catalog';
+import type { ResolvedPose } from '../character/animations/model';
+import type { MukaebAppearance } from '../character/appearance';
 import { creatureClip, type SpeciesId } from './catalog';
 import { clipFrame, type Clip, type Vec3 } from './model';
 import type { Primitive } from '../vfx/model';
@@ -23,7 +25,19 @@ export type Encounter = {
   props: readonly Prop[];
   cues: readonly EffectCue[];
 };
-export type StageActor = { id: string; species: Actor; clip: string; frame: number; position: Vec3; direction: number };
+export type StageActor = {
+  id: string;
+  species: Actor;
+  clip: string;
+  frame: number;
+  position: Vec3;
+  direction: number;
+  pose?: ResolvedPose;
+  poseKey?: string;
+  appearance?: MukaebAppearance;
+  wardrobe?: 'father';
+  scale?: number;
+};
 export type StageEffect = { kind: EffectKind; position: Vec3; age: number };
 export type StageFrame = {
   actors: readonly StageActor[];

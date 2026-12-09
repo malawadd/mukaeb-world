@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import { createCameraControls, useCameraInput } from '../free-roam/cameraInput';
-import { createTutorialPresentation } from './conversation';
+import { createTutorialPresentation, type MentorLines } from './conversation';
 import { useTutorialControls } from './controls';
 import type { TutorialRenderer } from './render';
 import { tutorialMove, type TutorialView } from './render/camera';
@@ -13,7 +13,7 @@ const demoSeconds = .55;
 type GraphicsStatus = 'loading' | 'ready' | 'unavailable';
 
 export function useTutorialRuntime(appearance: MukaebAppearance, lesson: TutorialLesson | 'complete', reduced: boolean,
-  suspended: boolean, dialogueLine: number) {
+  suspended: boolean, dialogueLine: number, mentorLines: MentorLines) {
   const host = useRef<HTMLDivElement>(null);
   const cameraPad = useRef<HTMLDivElement>(null);
   const camera = useMemo(createCameraControls, []);
@@ -37,7 +37,7 @@ export function useTutorialRuntime(appearance: MukaebAppearance, lesson: Tutoria
   const appearanceStamp = appearanceKey(appearance);
   const reducedRef = useRef(reduced);
   const suspendedRef = useRef(suspended);
-  const lineRef = useRef(dialogueLine);
+  const dialogueRef = useRef({ index: dialogueLine, lines: mentorLines });
   const presentation = useMemo(createTutorialPresentation, []);
   const handoffUntil = useRef(0);
   const demonstration = useRef<{ started: number; blocks: boolean } | undefined>(undefined);
@@ -50,7 +50,7 @@ export function useTutorialRuntime(appearance: MukaebAppearance, lesson: Tutoria
   useLayoutEffect(() => { savedAppearance.current = appearance; }, [appearance]);
   useLayoutEffect(() => { reducedRef.current = reduced; }, [reduced]);
   useLayoutEffect(() => { suspendedRef.current = suspended; }, [suspended]);
-  useLayoutEffect(() => { lineRef.current = dialogueLine; }, [dialogueLine]);
+  useLayoutEffect(() => { dialogueRef.current = { index: dialogueLine, lines: mentorLines }; }, [dialogueLine, mentorLines]);
 
   const replace = useCallback((next: TutorialState, handoff = false) => {
     controls.clear();
@@ -140,7 +140,8 @@ export function useTutorialRuntime(appearance: MukaebAppearance, lesson: Tutoria
         setWorld(next);
       }
       const animated = !document.hidden && !suspendedRef.current && !presentationResume;
-      const animation = presentation.advance(animated ? elapsed / 1000 : 0, next.lesson, next.stage, lineRef.current);
+      const { index, lines } = dialogueRef.current;
+      const animation = presentation.advance(animated ? elapsed / 1000 : 0, next.lesson, next.stage, index, lines);
       presentationResume = false;
       const demo = demonstration.current;
       const demoTime = demo && animation.seconds - demo.started;

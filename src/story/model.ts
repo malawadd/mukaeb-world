@@ -5,7 +5,7 @@ export const storySlotIds = [1, 2, 3] as const;
 export type StorySlotId = typeof storySlotIds[number];
 
 export const storyManifest = {
-  version: 1,
+  version: 2,
   steps: [
     { id: 'creation', chapter: 'origin', kind: 'creation', next: 'opening' },
     { id: 'opening', chapter: 'origin', kind: 'cinematic', next: 'birth-certificate' },
@@ -13,7 +13,8 @@ export const storyManifest = {
     { id: 'years-later', chapter: 'origin', kind: 'cinematic', next: 'prologue-ready' },
     { id: 'prologue-ready', chapter: 'prologue', kind: 'tutorial', next: 'sword-trained' },
     { id: 'sword-trained', chapter: 'prologue', kind: 'tutorial', next: 'tutorial-complete' },
-    { id: 'tutorial-complete', chapter: 'prologue', kind: 'handoff', next: null },
+    { id: 'tutorial-complete', chapter: 'prologue', kind: 'market-tour', next: 'open-world' },
+    { id: 'open-world', chapter: 'windscar', kind: 'free-roam', next: null },
   ],
 } as const;
 const legacyCheckpoints = ['childhood', 'complete'] as const;
@@ -78,14 +79,15 @@ export function isStoryCheckpoint(value: unknown): value is StoryCheckpoint {
 
 export function advanceSlotCheckpoint(current: StoryCheckpoint, target: StoryCheckpoint): StoryCheckpoint {
   if (current === target) return current;
-  if (current === 'tutorial-complete' && target === 'sword-trained') return current;
+  if ((current === 'tutorial-complete' || current === 'open-world') && target === 'sword-trained') return current;
+  if (current === 'open-world' && target === 'tutorial-complete') return current;
   const step = storyManifest.steps.find(({ id }) => id === current);
   if ((step && step.kind !== 'certificate' && step.next === target) || (current === 'childhood' && target === 'complete')) return target;
   throw new Error('This story checkpoint is unavailable.');
 }
 
 export function checkpointRequiresCertificate(stage: StoryCheckpoint) {
-  return stage === 'prologue-ready' || stage === 'sword-trained' || stage === 'tutorial-complete' || stage === 'complete';
+  return stage === 'prologue-ready' || stage === 'sword-trained' || stage === 'tutorial-complete' || stage === 'open-world' || stage === 'complete';
 }
 
 export function checkpointAfterCertificate(current: StoryCheckpoint): StoryCheckpoint {

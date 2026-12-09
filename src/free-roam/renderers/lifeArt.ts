@@ -1,6 +1,7 @@
 import { sampleConversation } from '../../character/animations/conversation';
 import type { ResolvedPose } from '../../character/animations/model';
 import type { RoamFrame } from '../sceneTypes';
+import { replacesDistrictResident } from '../districts/simulation';
 import { cargoPosition, cisternServiceSupply } from '../sim/life';
 import { onGround, SUPPLY_POINTS } from '../sim/lifeLayout';
 import type { CargoOwner, LiveNpc } from '../sim/lifeTypes';
@@ -121,6 +122,7 @@ export function collectLivingArt(world: RoamSnapshot, frame: RoamFrame, within: 
   const groups: PropGroup[] = [];
   let actors = 0, blocks = 0;
   for (const [index, npc] of world.life.npcs.entries()) {
+    if (replacesDistrictResident(world, npc.name)) continue;
     if (npc.zone !== world.zone || !within(npc.x, npc.z, 2.3, npc.y)) continue;
     const pieces: CubeArt[] = [];
     const dialogue = world.dialogue?.npcId === npc.id ? world.dialogue : undefined;

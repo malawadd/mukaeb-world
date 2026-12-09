@@ -7,9 +7,9 @@ const signature = { displayName: ' سلمى  من الساحة ', label: ' Salma
 
 describe('the opening story contract', () => {
   it('uses stable stage IDs and leaves the certificate transition to signing', () => {
-    expect(storyManifest.version).toBe(1);
+    expect(storyManifest.version).toBe(2);
     expect(storyManifest.steps.map(({ id }) => id)).toEqual([
-      'creation', 'opening', 'birth-certificate', 'years-later', 'prologue-ready', 'sword-trained', 'tutorial-complete',
+      'creation', 'opening', 'birth-certificate', 'years-later', 'prologue-ready', 'sword-trained', 'tutorial-complete', 'open-world',
     ]);
     expect(isStoryCheckpoint('creation')).toBe(false);
     expect(advanceSlotCheckpoint('opening', 'birth-certificate')).toBe('birth-certificate');
@@ -30,6 +30,16 @@ describe('the opening story contract', () => {
     expect(advanceSlotCheckpoint('sword-trained', 'tutorial-complete')).toBe('tutorial-complete');
     expect(advanceSlotCheckpoint('tutorial-complete', 'sword-trained')).toBe('tutorial-complete');
     expect(advanceSlotCheckpoint('tutorial-complete', 'tutorial-complete')).toBe('tutorial-complete');
+  });
+
+  it('unlocks Windscar after the market and preserves progress across late saves', () => {
+    expect(checkpointRequiresCertificate('open-world')).toBe(true);
+    expect(() => advanceSlotCheckpoint('sword-trained', 'open-world')).toThrow(/checkpoint/);
+    expect(() => advanceSlotCheckpoint('complete', 'open-world')).toThrow(/checkpoint/);
+    expect(advanceSlotCheckpoint('tutorial-complete', 'open-world')).toBe('open-world');
+    for (const stage of ['sword-trained', 'tutorial-complete', 'open-world'] as const) {
+      expect(advanceSlotCheckpoint('open-world', stage)).toBe('open-world');
+    }
   });
 
   it('separates the display name from the normalized ENS label', () => {

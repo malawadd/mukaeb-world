@@ -3,8 +3,9 @@ import { blocked, canLand } from '../collision';
 import { groundHeight } from '../terrain';
 import type { Player, Position, RoamSnapshot } from '../types';
 import { createRoam, EMPTY_INPUT, stepRoam } from '../world';
-import { advanceActivity } from './activityRuntime';
+import { advanceActivity, startActivityAction } from './activityRuntime';
 import { fieldInteraction } from './field';
+import { fieldSitesById } from './sites';
 import { SPINE_ACTIVITIES, SPINE_SITES, spineCarriedToken, spineCompleted, type SpineActivityId } from './spineActivities';
 
 function moveTo(world: RoamSnapshot, point: Position, ride: Player['ride'] = 'foot'): RoamSnapshot {
@@ -16,6 +17,16 @@ function interact(world: RoamSnapshot) {
 }
 
 describe('Windscar district activities', () => {
+  it('keeps old starts in the original basin and suppresses the two duplicate salt prompts in the preview', () => {
+    for (const [activity, station] of [['deema-salt-sort', 'salt-frames'], ['glasswind-salt-load', 'glasswind-salt-load']]) {
+      const site = fieldSitesById.get(station)!;
+      const preview = { id: 'flats', variant: 0, changed: false } as const;
+      expect(startActivityAction(moveTo(createRoam(), site))?.id).toBe(`start-${activity}`);
+      const world = moveTo(createRoam('settlement', { preview }), site);
+      expect(startActivityAction(world)?.id).not.toBe(`start-${activity}`);
+    }
+  });
+
   it('places all interaction stations on clear supported surfaces', () => {
     const world = createRoam();
     for (const site of SPINE_SITES) expect(canLand(world, site), site.name).toBe(true);

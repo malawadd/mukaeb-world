@@ -3,7 +3,7 @@ import type { Direction, GameControls } from '../playground/controls';
 import type { LabView } from '../integration-lab/useLabScene';
 import { MarketMap } from './MarketMap';
 import { guildMapDestination } from './marketMapDestinations';
-import { MarketIcon, marketStationIcon } from './marketHudIcons';
+import { MarketIcon, marketStationIcon, type HudIcon } from './marketHudIcons';
 import { marketObjective } from './marketObjective';
 import type { MarketPlace } from './marketWorld';
 import type { MarketRoute } from './marketRoute';
@@ -101,7 +101,10 @@ const prompt = {
   stall: 'Visit the caravan stall', rack: 'Talk to the freight keeper', faucet: 'Visit the Caravan Mint',
 };
 const verb = { bank: 'Exchange', stall: 'Visit stall', faucet: 'Claim credit' } as const;
-export function MarketMovement({ controls, nearby, ready }: { controls: GameControls; nearby?: MarketPlace; ready: boolean }) {
+export function MarketMovement({ controls, nearby, ready, interaction }: {
+  controls: GameControls; nearby?: MarketPlace; ready: boolean;
+  interaction?: { label: string; text: string; icon: HudIcon };
+}) {
   const [hint, setHint] = useState(true);
   useEffect(() => {
     if (!ready) return;
@@ -109,6 +112,11 @@ export function MarketMovement({ controls, nearby, ready }: { controls: GameCont
     return () => window.clearTimeout(timeout);
   }, [ready]);
   if (!ready) return null;
+  const action = interaction ?? (nearby && {
+    label: nearby.kind === 'guild' ? `Visit ${nearby.service}` : prompt[nearby.id],
+    text: nearby.kind === 'guild' ? nearby.service : verb[nearby.id as keyof typeof verb] ?? 'Talk',
+    icon: marketStationIcon(nearby.id),
+  });
   return <>
     <div className={styles.dpad} role="group" aria-label="Movement controls">
       {directions.map((direction) => <button key={direction} type="button" data-direction={direction}
@@ -123,10 +131,10 @@ export function MarketMovement({ controls, nearby, ready }: { controls: GameCont
       </button>)}
     </div>
     {hint && <div className={styles.hint} aria-label="Movement keys"><kbd>WASD</kbd><span>Move</span></div>}
-    {nearby && <button type="button" aria-label={nearby.kind === 'guild' ? `Visit ${nearby.service}` : prompt[nearby.id]}
+    {action && <button type="button" aria-label={action.label}
       className={styles.interact} onClick={controls.interact}>
-      <kbd aria-hidden="true">E</kbd><MarketIcon name={marketStationIcon(nearby.id)} />
-      <span>{nearby.kind === 'guild' ? nearby.service : verb[nearby.id as keyof typeof verb] ?? 'Talk'}</span>
+      <kbd aria-hidden="true">E</kbd><MarketIcon name={action.icon} />
+      <span>{action.text}</span>
     </button>}
   </>;
 }

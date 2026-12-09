@@ -1,7 +1,12 @@
 import { ZONE_BLOCKS } from './layout';
+import { courtWings } from './aqueductCourtLayout';
+import { aqueductSolids } from './aqueductLayout';
 import { spineStructureSolids } from './spineStructures';
 import { CHUNK_SIZE } from './terrain';
 import type { Monument, Zone } from './types';
+import { springLowerOasisSolids } from './springLowerOasisLayout';
+import { springEntrySolids, springFlumeSolids } from './westSpringGateway';
+import { westSpringSolids } from './westSpringLayout';
 
 type Buckets = ReadonlyMap<number, readonly Monument[]>;
 const empty: readonly Monument[] = [];
@@ -24,7 +29,9 @@ function index(blocks: readonly Monument[]): Buckets {
 }
 
 const solids: Record<Zone, Buckets> = {
-  basin: index([...ZONE_BLOCKS.basin, ...spineStructureSolids]), cistern: index(ZONE_BLOCKS.cistern),
+  basin: index([...ZONE_BLOCKS.basin, ...spineStructureSolids, ...aqueductSolids, ...courtWings,
+    ...westSpringSolids, ...springEntrySolids, ...springFlumeSolids, ...springLowerOasisSolids]),
+  cistern: index(ZONE_BLOCKS.cistern),
 };
 
 export function solidsInArea(zone: Zone, left: number, back: number, right: number, front: number): readonly Monument[] {

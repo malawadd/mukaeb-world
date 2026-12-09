@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
 import { cameraRelative, createCameraControls } from './cameraInput';
+import { districtStart } from './districts/designs';
+import { resetJoinedJob, resumeFreight } from './districts/freightResume';
+import type { DistrictPreview } from './districts/model';
 import { environmentKey, type EnvironmentAppearance } from './environment';
 import type { RoamControls } from './input';
 import type { BenchmarkMode } from './performance/benchRoutes';
@@ -10,6 +13,7 @@ import type { BasinPreferences } from './preferences';
 import type { LoadPreset, RoamRenderer, RoamView } from './sceneTypes';
 import type { RoamSnapshot } from './sim/types';
 import { createRoam, EMPTY_INPUT, ROAM_STEP, stepRoam } from './sim/world';
+import { parkBasinVisit, type StoryBasinVisit } from './storyBasinVisit';
 
 type GraphicsStatus = 'loading' | 'ready' | 'unavailable';
 const loaders = {
@@ -24,14 +28,16 @@ function visibleChange(before: RoamSnapshot, after: RoamSnapshot) {
     || before.notice !== after.notice || before.sound.nextId !== after.sound.nextId
     || before.field !== after.field || before.magic.selected !== after.magic.selected
     || before.magic.focus !== after.magic.focus || before.magic.cast !== after.magic.cast
-    || before.frontier.engaged !== after.frontier.engaged;
+    || before.frontier.engaged !== after.frontier.engaged || before.district !== after.district;
 }
 
-export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPreferences, environment: EnvironmentAppearance) {
+export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPreferences, environment: EnvironmentAppearance,
+  storyVisit?: StoryBasinVisit, onEnterMarket?: (view: RoamView) => void, preview?: DistrictPreview) {
   const host = useRef<HTMLDivElement>(null);
   const [playerAppearance] = useState(appearance);
-  const [snapshot, setSnapshot] = useState(createRoam);
-  const [request, setRequest] = useState({ view: 'perspective' as RoamView });
+  const [snapshot, setSnapshot] = useState(() => storyVisit?.snapshot ?? createRoam('settlement', { preview }));
+  const initialView = storyVisit?.view ?? 'perspective';
+  const [request, setRequest] = useState({ view: initialView });
   const [status, setStatus] = useState<GraphicsStatus>('loading');
   const [preset, setPreset] = useState<LoadPreset>('baseline');
   const [report, setReport] = useState<ComparisonReport | null>(null);
@@ -39,17 +45,28 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
   const [presentedEnvironment, setPresentedEnvironment] = useState<{ key: string; duration: number }>();
   const world = useRef(snapshot);
   const hud = useRef(snapshot);
-  const playerView = useRef<RoamView>('perspective');
+  const playerView = useRef<RoamView>(initialView);
   const activePreset = useRef<LoadPreset>('baseline');
   const controls = useRef<RoamControls | null>(null);
   const comparison = useRef<ReturnType<typeof createComparison> | null>(null);
-  const camera = useMemo(createCameraControls, []);
+  const [camera] = useState(() => {
+    if (storyVisit) return storyVisit.camera;
+    const startingCamera = createCameraControls();
+    if (preview) startingCamera.rotate((districtStart(preview).yaw ?? Math.PI) - Math.PI, 0);
+    return startingCamera;
+  });
+  const pendingChoice = useRef<string | undefined>(undefined);
+  const districtPin = useRef(false);
+  const freight = useRef({ loaded: false, transferred: false });
+  const enterMarket = useRef(onEnterMarket);
   const options = useRef({ ...preferences, environment });
   useEffect(() => { options.current = { ...preferences, environment }; }, [environment, preferences]);
+  useEffect(() => { enterMarket.current = onEnterMarket; }, [onEnterMarket]);
 
   const attach = useCallback((next: RoamControls) => { controls.current = next; }, []);
-  const mountView = useCallback((view: RoamView) => {
-    controls.current?.clear();
+  const mountView = useCallback((view: RoamView, preserveHeld = false) => {
+    if (preserveHeld) controls.current?.prepareViewSwitch();
+    else controls.current?.clear();
     camera.setView(view);
     setPresentedEnvironment(undefined);
     setStatus('loading');
@@ -131,11 +148,22 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
         lastQuality = options.current.experimental;
         meter.begin(now);
       }
-      accumulator += last === undefined ? 0 : Math.min(.10, (now - last) / 1000);
+      accumulator += last !== undefined && (ready || run) ? Math.min(.10, (now - last) / 1000) : 0;
       last = now;
       while (accumulator >= ROAM_STEP) {
         if (run) run.step();
-        else world.current = stepRoam(world.current, cameraRelative(controls.current?.read() ?? EMPTY_INPUT, camera.read().yaw));
+        else {
+          const input = cameraRelative(controls.current?.read() ?? EMPTY_INPUT, camera.read().yaw);
+          const choice = pendingChoice.current;
+          pendingChoice.current = undefined;
+          world.current = stepRoam(world.current, choice ? { ...input, districtChoice: choice } : input);
+          if (storyVisit && world.current.marketGate === 'requested' && enterMarket.current) {
+            controls.current?.clear();
+            parkBasinVisit(storyVisit, world.current, playerView.current);
+            enterMarket.current(playerView.current);
+            return;
+          }
+        }
         accumulator -= ROAM_STEP;
       }
       const current = run?.world ?? world.current;
@@ -155,6 +183,8 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
         const counts = renderer.draw(current, {
           elapsed: current.tick * ROAM_STEP, reducedMotion: options.current.reduced || motion.matches, load: activePreset.current,
           camera: run?.camera ?? camera.read(), experimental: options.current.experimental, environment,
+          districtPin: districtPin.current && !run,
+          districtCargoLoaded: freight.current.loaded && !run, districtCargoTransferred: freight.current.transferred && !run,
         });
         if (failed) return;
         const presentedAt = performance.now();
@@ -215,16 +245,24 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
       disposeRenderer();
       container.remove();
     };
-  }, [camera, finishComparison, mountView, playerAppearance, request]);
+  }, [camera, finishComparison, mountView, playerAppearance, request, storyVisit]);
 
   return {
     host, status, snapshot, view: request.view, preset, live, report, attach, camera,
     comparing: comparison.current !== null,
+    chooseWork(id: string) { pendingChoice.current = id; },
+    pinDistrict(enabled: boolean) { districtPin.current = enabled; },
+    markFreight(loaded: boolean, received: boolean) { freight.current = { loaded, transferred: loaded || received }; },
+    resumeFreight(stage: 'packed' | 'weighed') {
+      world.current = resumeFreight(world.current, stage);
+      camera.center();
+    },
+    reopenHarvest() { world.current = resetJoinedJob(world.current, 'flats'); },
     retry() { mountView(request.view); },
     chooseView(view: RoamView) {
       if (comparison.current || view === request.view) return;
       playerView.current = view;
-      mountView(view);
+      mountView(view, true);
     },
     choosePreset(next: LoadPreset) {
       if (comparison.current) return;
@@ -234,13 +272,14 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
     reset() {
       if (comparison.current) return;
       controls.current?.clear();
-      world.current = createRoam();
+      pendingChoice.current = undefined;
+      world.current = createRoam('settlement', { marketGate: !!storyVisit, preview });
       hud.current = world.current;
       setSnapshot(world.current);
     },
     compare(mode: BenchmarkMode) {
       if (comparison.current || status !== 'ready') return;
-      const run = createComparison(activePreset.current, performance.now(), mode, options.current.experimental, options.current.environment);
+      const run = createComparison(activePreset.current, performance.now(), mode, options.current.experimental, options.current.environment, preview);
       comparison.current = run;
       setReport(run.report());
       mountView(run.view);

@@ -1,0 +1,9 @@
+.notice[data-mothglass-status] {
+  bottom: 6.1rem;
+}
+
+@media (pointer: coarse), (max-width: 650px) {
+  .notice[data-mothglass-status] {
+    bottom: 9.6rem;
+  }
+}

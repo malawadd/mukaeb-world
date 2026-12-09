@@ -2,7 +2,13 @@ import { groundHeight } from '../sim/terrain';
 import type { Position } from '../sim/types';
 import { box, finish, hash, shade, type CubeArt, type Finish, type Silhouette } from './cubeArt';
 
-export type PropGroup = Position & { id: string; boxes: readonly CubeArt[]; roof?: boolean; cutaway?: { width: number; depth: number; bottom: number } };
+export type PropGroup = Position & {
+  id: string;
+  boxes: readonly CubeArt[];
+  roof?: boolean;
+  groundEffect?: boolean;
+  cutaway?: { width: number; depth: number; bottom: number };
+};
 
 export const colors = {
   sandstone: 0xc48a66, terra: 0xae694e, pale: 0xe6b58b, grout: 0x88624f,

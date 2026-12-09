@@ -13,7 +13,7 @@ import { avatarPose, avatarScale } from './avatarPose';
 import { avatarFacing } from './conversation';
 import { makeMeshBatches } from './meshBatches';
 import { makeMeshTerrain } from './meshTerrain';
-import { followOrbit } from './orbitCamera';
+import { followOrbit, frameShot } from './orbitCamera';
 import { appearanceLightKey, collectWeather, storybookAtmosphere } from './storybookAtmosphere';
 
 const sky = 0x8eb3c3;
@@ -120,12 +120,13 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
             lastLightKey = lightKey;
             zone = world.zone;
           }
-          const coverage = trackCamera(world, frame, surface.size.width / surface.size.height);
+          const aspect = surface.size.width / surface.size.height;
+          const coverage = frame.shotCamera ? frameShot(camera, frame.shotCamera, aspect) : trackCamera(world, frame, aspect);
           if (skySun && sunShape.visible) {
             const { x, y, z } = coverage.position;
             sunShape.position.set(x + skySun[0], y + skySun[1], z + skySun[2]);
           }
-          const terrain = scenery.draw(world.zone, player, frame, coverage);
+          const terrain = scenery.draw(world.zone, player, frame, coverage, world.district?.scenario.id);
           view.worldToScreen(player);
           const onScreen = (x: number, z: number, radius = 0, y = 0) => {
             const screen = view.worldToScreen({ x, y: y + 1, z }, undefined, true);

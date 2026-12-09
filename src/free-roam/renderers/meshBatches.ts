@@ -2,31 +2,42 @@ import { BatchedMesh3D, Container3D, CubeGeometry, Geometry3D, Matrix4, Mesh3D, 
 import type { EnvironmentStyle } from '../environment';
 import { buildArtGeometry } from './artGeometry';
 import { artFinishes, makeArtCanvas, makeArtTexture, paintArtTexture, type ArtTexture } from './artTextures';
-import type { Tile } from './groundArt';
+import { terrainVertexColor, type Tile } from './groundArt';
 import type { CubeArt, Finish } from './cubeArt';
+import { writeTerrainNormal } from './terrainShading';
 
-function tileGeometry(tiles: readonly Tile[]) {
+type TerrainSample = (x: number, z: number) => number;
+
+function tileGeometry(tiles: readonly Tile[], heightAt?: TerrainSample) {
   const positions = new Float32Array(tiles.length * 18);
   const normals = new Float32Array(positions.length);
   const colors = new Uint8Array(tiles.length * 24);
   const uvs = new Float32Array(tiles.length * 12);
   const indices = [0, 1, 2, 0, 2, 3] as const;
   let vertex = 0;
-  for (const { corners, color } of tiles) {
-    for (let triangle = 0; triangle < 2; triangle++) {
-      const base = triangle * 3;
-      const [a, b, c] = [corners[indices[base]], corners[indices[base + 1]], corners[indices[base + 2]]];
-      const ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z;
-      const fx = c.x - a.x, fy = c.y - a.y, fz = c.z - a.z;
-      const nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx;
-      const length = Math.hypot(nx, ny, nz) || 1;
-      for (const point of [a, b, c]) {
-        positions.set([point.x, point.y, point.z], vertex * 3);
-        normals.set([nx / length, ny / length, nz / length], vertex * 3);
-        colors.set([color >> 16 & 255, color >> 8 & 255, color & 255, 255], vertex * 4);
-        uvs.set([point.x / 4, point.z / 4], vertex * 2);
-        vertex++;
-      }
+  for (const { corners, color, terrainShade } of tiles) {
+    for (const index of indices) {
+      const { x, y, z } = corners[index], xyz = vertex * 3, rgba = vertex * 4, uv = vertex * 2;
+      const pigment = heightAt || terrainShade === undefined ? color : terrainVertexColor(x, z);
+      positions[xyz] = x;
+      positions[xyz + 1] = y;
+      positions[xyz + 2] = z;
+      if (heightAt) {
+        const east = heightAt(x - .22, z) - heightAt(x + .22, z);
+        const south = heightAt(x, z - .22) - heightAt(x, z + .22);
+        const length = Math.hypot(east, .44, south);
+        normals[xyz] = east / length;
+        normals[xyz + 1] = .44 / length;
+        normals[xyz + 2] = south / length;
+      } else if (terrainShade === undefined) normals[xyz + 1] = 1;
+      else writeTerrainNormal(normals, xyz, x, z);
+      colors[rgba] = pigment >> 16 & 255;
+      colors[rgba + 1] = pigment >> 8 & 255;
+      colors[rgba + 2] = pigment & 255;
+      colors[rgba + 3] = 255;
+      uvs[uv] = x / 4;
+      uvs[uv + 1] = z / 4;
+      vertex++;
     }
   }
   return new Geometry3D({ positions, normals, colors, uvs });
@@ -38,7 +49,7 @@ function alphaBand(cube: CubeArt, layerAlpha = 1) {
   return Math.round(Math.max(.1, Math.min(1, (cube.alpha ?? 1) * layerAlpha)) * 10) / 10;
 }
 
-export function makeMeshBatches() {
+export function makeMeshBatches(createTexture = makeArtTexture) {
   const geometry = new CubeGeometry();
   const dressed = buildArtGeometry('dressed');
   const outcrop = buildArtGeometry('outcrop');
@@ -54,7 +65,7 @@ export function makeMeshBatches() {
     if (!finish || finish === 'lamp') return undefined;
     const cached = textures.get(finish);
     if (cached) return cached;
-    const created = makeArtTexture(finish, textureStyle);
+    const created = createTexture(finish, textureStyle);
     if (created) textures.set(finish, created);
     return created;
   }
@@ -91,9 +102,9 @@ export function makeMeshBatches() {
 
   const terrainMaterial = new PhongMaterial({ vertexColors: true, baseColorTexture: textureFor('sand'), specularStrength: 0 });
 
-  function materialFor(cube: CubeArt, alpha: number) {
+  function materialFor(cube: CubeArt, alpha: number, blend: boolean) {
     const { color, finish } = cube;
-    const key = !finish && alpha === 1 ? color : `${color}:${finish ?? ''}:${alpha}`;
+    const key = !finish && alpha === 1 && !blend ? color : `${color}:${finish ?? ''}:${alpha}:${blend}`;
     let material = materials.get(key);
     if (!material) {
       material = new PhongMaterial({
@@ -102,7 +113,7 @@ export function makeMeshBatches() {
         specularStrength: finish === 'tile' ? .21 : finish === 'water' ? .34 : .012,
         shininess: finish === 'water' ? 62 : 28,
         emissive: finish === 'lamp' ? { color, strength: .65 } : undefined,
-        alphaMode: alpha < 1 ? 'blend' : 'opaque', alpha,
+        alphaMode: blend ? 'blend' : 'opaque', alpha,
       });
       materials.set(key, material);
     }
@@ -113,9 +124,10 @@ export function makeMeshBatches() {
     return cube.shape === 'outcrop' ? outcrop : cube.shape === 'dressed' ? dressed : geometry;
   }
 
-  function applyMaterial(batch: BatchedMesh3D, cube: CubeArt, index: number, alpha: number) {
-    batch.setMaterialAt(index, materialFor(cube, alpha));
-    batch.setPassesAt(index, alpha < 1 ? RenderPassBit.TRANSPARENT : RenderPassBit.OPAQUE);
+  function applyMaterial(batch: BatchedMesh3D, cube: CubeArt, index: number, alpha: number, keepBlend = false) {
+    const blend = keepBlend || alpha < 1;
+    batch.setMaterialAt(index, materialFor(cube, alpha, blend));
+    batch.setPassesAt(index, blend ? RenderPassBit.TRANSPARENT : RenderPassBit.OPAQUE);
   }
 
   function updatePlacement(batch: BatchedMesh3D, current: CubeArt, index: number) {
@@ -129,19 +141,20 @@ export function makeMeshBatches() {
     batch.setMatrixAt(index, matrix);
   }
 
-  function tileMesh(parent: Container3D, tiles: readonly Tile[]) {
-    const geometry = tileGeometry(tiles);
-    const mesh = new Mesh3D({ geometry, material: terrainMaterial, castShadow: false, receiveShadow: false });
+  function tileMesh(parent: Container3D, tiles: readonly Tile[], heightAt?: TerrainSample, receiveShadow = false) {
+    const geometry = tileGeometry(tiles, heightAt);
+    const mesh = new Mesh3D({ geometry, material: terrainMaterial, castShadow: false, receiveShadow });
     parent.addChild(mesh);
     return () => { mesh.destroy(); geometry.destroy(); };
   }
 
-  function staticCubes(parent: Container3D, boxes: readonly CubeArt[], fade = false): Cleanup {
+  function staticCubes(parent: Container3D, boxes: readonly CubeArt[], fade: boolean | 'blend' = false): Cleanup {
     if (!boxes.length) return Object.assign(() => {}, { opacity() {} });
     const batch = new BatchedMesh3D({ size: boxes.length, cull: 'off' });
+    const keepBlend = fade === 'blend';
     boxes.forEach((cube, index) => {
       batch.setGeometryAt(index, shapeFor(cube));
-      applyMaterial(batch, cube, index, alphaBand(cube));
+      applyMaterial(batch, cube, index, alphaBand(cube), keepBlend);
       updatePlacement(batch, cube, index);
     });
     parent.addChild(batch);
@@ -153,7 +166,7 @@ export function makeMeshBatches() {
         const next = Math.round(opacity * 10) / 10;
         if (!batch.visible || next === applied) return;
         applied = next;
-        for (const [index, cube] of boxes.entries()) applyMaterial(batch, cube, index, alphaBand(cube, next));
+        for (const [index, cube] of boxes.entries()) applyMaterial(batch, cube, index, alphaBand(cube, next), keepBlend);
       },
     });
   }

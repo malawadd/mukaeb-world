@@ -4,7 +4,7 @@ import { SPINE_GRADED_PATHS } from '../sim/spineTerrain';
 import { groundHeight, OUTER_ROAD, RIDGE_TRAIL } from '../sim/terrain';
 import type { Point } from '../sim/types';
 import { hash, type CubeArt } from './cubeArt';
-import { lantern, packedGoods, plantedBank, pool, shadeCanopy, windTower } from './spineKit';
+import { lantern, packedGoods, pool, shadeCanopy, windTower } from './spineKit';
 import { colors as c, craft, masonryBands, type PropGroup } from './storybookKit';
 
 function at(id: string, x: number, z: number, parts: (y: number) => CubeArt[], y = groundHeight(x, z)): PropGroup {
@@ -79,23 +79,22 @@ function east(): PropGroup[] {
 
 function flats(): PropGroup[] {
   const result: PropGroup[] = [at('spine-glasswind-salt-racks', 76.2, 123.6, (y) => shadeCanopy(76.2, y, 123.6, 2.8, 1.6, c.blueCloth), 4.8)];
-  for (let index = 0; index < 6; index++) {
-    const x = 55 + index % 3 * 8.4, z = 110 + Math.floor(index / 3) * 6.75;
-    result.push(at(`spine-salt-pan-${index}`, x, z, (y) => pool(x, y, z, 7.25, 5.73, true)));
+  const bedTones = [0x57a9aa, 0xce9c9b, 0x9cb9b1, 0xebd0ad, 0x73a9a0, 0xa59cae, 0x9dcbbb, 0xd7b796, 0xd7c4ce];
+  for (let index = 0; index < bedTones.length; index++) {
+    const row = Math.floor(index / 3), x = 55 + index % 3 * 8.4 - (row === 2 ? 7.1 : 0), z = 110 + row * 6.75;
+    result.push(at(`spine-salt-pan-${index}`, x, z, (y) => [
+      ...pool(x, y, z, 7.25, 5.73, true).map((piece) => piece.finish === 'water' ? { ...piece, color: bedTones[index] } : piece),
+      craft(x - 3.55, y + .095, z, .20, .20, 5.75, c.salt, 'salt'),
+      craft(x + 3.55, y + .095, z, .20, .20, 5.75, c.salt, 'salt'),
+      craft(x - .54, y + .14, z + .36, 3.58, .021, .08, 0xcbded4, 'water'),
+    ]));
   }
   result.push(at('spine-salt-road-marker', 93, 144, (y) => [...shadeCanopy(93, y, 144, 6, 3.4, c.blueCloth), ...packedGoods(91.8, y, 144, c.salt)]));
   return result;
 }
 
 function spring(): PropGroup[] {
-  const result = [at('spine-spring-upper-shade', -130, 89.25, (y) => shadeCanopy(-130, y, 89.25, 2.9, 1.8), 27.2),
-    at('spine-spring-walk', -119, 102, (y) => [...shadeCanopy(-119, y, 102, 5.2, 3.2, c.blueCloth), ...packedGoods(-120.7, y, 102)]),
-    at('spine-spring-basin', -106, 111, (y) => pool(-106, y, 111, 7.5, 4.2))];
-  for (let index = 0; index < 8; index++) {
-    const x = -111 - index * 1.95, z = 94 + hash(index, 47) * 10;
-    result.push(at(`spine-spring-reeds-${index}`, x, z, () => plantedBank(x, z, index)));
-  }
-  return result;
+  return [at('spine-spring-upper-shade', -130, 89.25, (y) => shadeCanopy(-130, y, 89.25, 2.9, 1.8), 27.2)];
 }
 
 function waymarks(id: string, points: readonly Point[], spacing: number, offset: number): PropGroup[] {

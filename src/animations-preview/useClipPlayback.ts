@@ -40,7 +40,7 @@ export function useClipPlayback(clip: Timeline) {
   return { playing, setPlaying, frame, setFrame, position, reset, seek, toggle };
 }
 
-export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useClipPlayback>, ready: boolean) {
+export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useClipPlayback>, ready: boolean, speed = 1) {
   const { playing, setPlaying, setFrame, position } = playback;
   useEffect(() => {
     if (!ready || !playing || clip.frames === 0) return;
@@ -49,7 +49,7 @@ export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useC
     function tick(now: number) {
       const elapsed = previous === undefined ? 0 : Math.min(.1, (now - previous) / 1_000);
       previous = now;
-      const next = position.current + elapsed * FPS;
+      const next = position.current + elapsed * FPS * speed;
       position.current = clip.playback === 'loop' ? next % clip.frames : Math.min(clip.frames, next);
       setFrame(Math.floor(position.current));
       if (clip.playback !== 'loop' && next >= clip.frames) {
@@ -60,5 +60,5 @@ export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useC
     }
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [clip, playing, position, ready, setFrame, setPlaying]);
+  }, [clip, playing, position, ready, setFrame, setPlaying, speed]);
 }

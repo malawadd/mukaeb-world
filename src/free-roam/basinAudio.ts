@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { makeBasinSfx } from './basinSfx';
 import { worldWind } from './basinWind';
+import { aqueductWaterfall } from './sim/aqueductLayout';
 import type { RoamSnapshot } from './sim/types';
 
 type Layer = { source: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode };
@@ -36,6 +37,7 @@ function makeLayer(context: AudioContext, output: GainNode, buffer: AudioBuffer,
 type SoundPoint = { x: number; z: number };
 const water = { x: 43, z: -50 };
 const court = { x: -3, z: 12 };
+const spring = { x: -123, z: 86.0, y: 13 };
 
 function makeAmbience() {
   const context = new AudioContext();
@@ -47,6 +49,8 @@ function makeAmbience() {
   const buffer = makeNoise(context);
   const air = makeLayer(context, output, buffer, 195, .45, .1);
   const spillway = makeLayer(context, output, buffer, 750, .65, .9);
+  const forebay = makeLayer(context, output, buffer, 940, .51, 1.25);
+  const springFalls = makeLayer(context, output, buffer, 1250, .60, 2.74);
   const market = makeLayer(context, output, buffer, 390, 3.7, 1.6);
   const wheels = makeLayer(context, output, buffer, 230, 1.3, 2.3);
   const rattle = context.createOscillator();
@@ -82,6 +86,10 @@ function makeAmbience() {
       air.gain.gain.setTargetAtTime((interior ? .11 : player.y > 10 ? .29 : .22) * wind.strength, context.currentTime, .22);
       air.pan.pan.setTargetAtTime(interior ? 0 : Math.sin(wind.yaw - yaw) * .36, context.currentTime, .3);
       locate(spillway, interior ? { x: 0, z: -2 } : water, player, interior ? 47 : 42, .41, yaw);
+      const waterHeight = Math.max(0, 1 - Math.abs(player.y - aqueductWaterfall.y * .5) / 19);
+      locate(forebay, aqueductWaterfall, player, 30, interior ? 0 : waterHeight * .27, yaw);
+      const springHeight = Math.max(0, 1 - Math.abs(player.y - spring.y) / 31);
+      locate(springFalls, spring, player, 43, interior ? 0 : springHeight * .27, yaw);
       locate(market, court, player, 26, interior ? 0 : (.16 + Math.sin(tick / 58) * .04) * daylight, yaw);
       const wheelFalloff = locate(wheels, movingCart.speed ? movingCart : player, player, 22, interior ? 0 : Math.min(.26, movingCart.speed * .027), yaw);
       rattle.frequency.setTargetAtTime(Math.max(2, movingCart.speed * .9), context.currentTime, .18);
@@ -89,7 +97,7 @@ function makeAmbience() {
     },
     dispose() {
       effects.dispose();
-      for (const layer of [air, spillway, market, wheels]) layer.source.stop();
+      for (const layer of [air, spillway, forebay, springFalls, market, wheels]) layer.source.stop();
       rattle.stop();
       void context.close().catch(() => {});
     },

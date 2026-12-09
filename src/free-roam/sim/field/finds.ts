@@ -35,7 +35,7 @@ export const FIELD_FINDS: readonly FieldFind[] = [
   find('watch-primer', 'Watch Primer', -118, -51.3, 'letter', 'The first instruction says to light the lamp before opening the book.'),
   find('shadow-shard', 'Shadow Shelf Shard', -134, -79, 'glass', 'A sharp edge catches the low sun beyond the cairn.'),
   find('pitch-tile', 'Chime Pitch Tile', 20.2, -33.1, 'tile', 'Three kiln marks correspond to notes across the stone steps.'),
-  find('waterline-token', 'Waterline Token', 40.5, -43, 'relic', 'A bored hole once held it at the end of a measuring cord.'),
+  find('waterline-token', 'Waterline Token', 38.55, -42.9, 'relic', 'A bored hole once held it at the end of a measuring cord.'),
   find('brass-gauge', 'Inner Cistern Gauge', 7.3, 12.2, 'hardware', 'The numbered scale is worn where the water used to rise.', 'cistern'),
   find('fan-feather', 'High Fan Feather', 159, 1.4, 'relic', 'The tan feather has a narrow band of deep blue.'),
   find('ridge-gear', 'Windframe Practice Gear', 70, -73.2, 'hardware', 'A spare gear from the flight station. Its teeth have been filed smooth.'),

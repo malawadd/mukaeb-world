@@ -174,13 +174,19 @@ test('isolates story slots and blocks skipped checkpoints with the deployed sign
   const reconnected = await connect(first.token);
   expect(slots(reconnected.conn)[0]).toEqual({ ...signed, stage: 'prologue-ready' });
   await expect(reconnected.conn.reducers.advanceStorySlot({ slot: 2, targetStage: 'tutorial-complete' })).rejects.toThrow(/checkpoint/);
+  await expect(reconnected.conn.reducers.advanceStorySlot({ slot: 2, targetStage: 'open-world' })).rejects.toThrow(/checkpoint/);
   await expect(second.conn.reducers.advanceStorySlot({ slot: 2, targetStage: 'sword-trained' })).rejects.toThrow(/checkpoint/);
   await reconnected.conn.reducers.advanceStorySlot({ slot: 2, targetStage: 'sword-trained' });
   await vi.waitFor(() => expect(slots(first.conn)[0]).toEqual({ ...signed, stage: 'sword-trained' }));
   await reconnected.conn.reducers.advanceStorySlot({ slot: 2, targetStage: 'tutorial-complete' });
   await reconnected.conn.reducers.advanceStorySlot({ slot: 2, targetStage: 'sword-trained' });
+  await vi.waitFor(() => expect(slots(first.conn)[0]).toEqual({ ...signed, stage: 'tutorial-complete' }));
+  for (const targetStage of ['open-world', 'open-world', 'tutorial-complete', 'sword-trained']) {
+    await reconnected.conn.reducers.advanceStorySlot({ slot: 2, targetStage });
+  }
   const finished = await connect(first.token);
-  expect(slots(finished.conn)[0]).toEqual({ ...signed, stage: 'tutorial-complete' });
+  expect(slots(finished.conn)[0]).toEqual({ ...signed, stage: 'open-world' });
+  expect(slots(finished.conn)[1].stage).toBe('opening');
   expect(slots(second.conn)[0]).toMatchObject({ stage: 'birth-certificate', certificate: undefined });
 }, 15_000);
 

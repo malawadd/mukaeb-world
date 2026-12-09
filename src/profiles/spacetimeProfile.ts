@@ -10,7 +10,10 @@ import { isStoryStage, type StoryMilestone } from './storyProgress';
 import type { Profile, ProfileState } from './types';
 
 const storageWarning = 'Browser storage is unavailable. Your guest profile is available until you reload this page.';
-const connectionError = 'Could not connect to SpacetimeDB. Start the local database and retry.';
+const publicStoryOrigin = import.meta.env.VITE_SPACETIME_PUBLIC_ORIGIN?.trim();
+const usePublicEndpoint = !import.meta.env.DEV && !!publicStoryOrigin && window.location.origin === publicStoryOrigin;
+const connectionError = usePublicEndpoint ? 'Could not connect to the game server. Try again in a moment.'
+  : 'Could not connect to SpacetimeDB. Start the local database and retry.';
 const initialState: ProfileState & Pick<Profile, 'storySlots' | 'certificatePolicy'> & { previewState: typeof emptySealPreview } = {
   appearance: null, story: null, ready: false, error: null, storageWarning: null, storySlots: [], certificatePolicy: null,
   previewState: emptySealPreview,
@@ -63,7 +66,8 @@ export function useSpacetimeProfile(): Profile {
     setState((current) => ({ ...current, ready: false, error: null }));
 
     async function connect() {
-      const host = import.meta.env.VITE_SPACETIME_HOST?.trim();
+      const localHost = import.meta.env.VITE_SPACETIME_HOST?.trim();
+      const host = usePublicEndpoint ? window.location.origin : localHost;
       const database = import.meta.env.VITE_SPACETIME_DATABASE?.trim();
       if (!host || !database) {
         fail('Set the SpacetimeDB host and database name, then retry.');
@@ -74,6 +78,9 @@ export function useSpacetimeProfile(): Profile {
       let token: string | undefined;
       try {
         token = readGuestToken(key);
+        if (!token && usePublicEndpoint && localHost && localHost !== host) {
+          token = readGuestToken(guestTokenKey(localHost, database));
+        }
       } catch {
         setState((current) => ({ ...current, storageWarning }));
       }

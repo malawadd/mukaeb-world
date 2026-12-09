@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import { useBasinPreferences } from '../free-roam/preferences';
 import { useTutorialAudio } from './audio';
-import { debriefLines, mentorLines } from './conversation';
+import { debriefLines, mentorLinesFor } from './conversation';
 import { TutorialDialog } from './TutorialDialog';
 import { TutorialHud, TutorialViews } from './TutorialHud';
 import { advanceTutorial, createTutorial, interactTutorial, leaveTutorial, practiceTutorial, resetTutorial, retryTutorial,
@@ -12,6 +12,7 @@ import { useTutorialRuntime } from './useTutorialRuntime';
 
 type Props = {
   appearance: MukaebAppearance;
+  displayName?: string;
   lesson: TutorialLesson | 'complete';
   onBack: () => void;
   onComplete?: (lesson: TutorialLesson) => Promise<void>;
@@ -26,12 +27,13 @@ function startNearPrevious(previous: TutorialState, lesson: TutorialLesson) {
     enteredTick: previous.tick, events: previous.events, nextEventId: previous.nextEventId };
 }
 
-export function CourtyardTutorial({ appearance, lesson, onBack, onComplete, transitioning = false, onReady }: Props) {
+export function CourtyardTutorial({ appearance, displayName, lesson, onBack, onComplete, transitioning = false, onReady }: Props) {
   const prefs = useBasinPreferences();
   const [systemReduced, setSystemReduced] = useState(() => matchMedia(motionQuery).matches);
   const reduced = systemReduced || prefs.value.reduced;
   const [line, setLine] = useState(0);
-  const runtime = useTutorialRuntime(appearance, lesson, reduced, transitioning, line);
+  const mentorLines = useMemo(() => mentorLinesFor(displayName), [displayName]);
+  const runtime = useTutorialRuntime(appearance, lesson, reduced, transitioning, line, mentorLines);
   const { world, current, replace, status, view, chooseView, handingOff, watching, controls } = runtime;
   const [touchRun, setTouchRun] = useState(false);
   const [save, setSave] = useState<'idle' | 'saving' | 'failed'>('idle');
@@ -172,7 +174,8 @@ export function CourtyardTutorial({ appearance, lesson, onBack, onComplete, tran
         <button type="button" className={styles.plainButton} onClick={closeConversation}>Leave</button>
       </> : debrief ? <>
         <button type="button" className={styles.mainButton} data-primary disabled={save === 'saving'} onClick={() => void finishLesson()}>
-          {save === 'saving' ? 'Saving…' : save === 'failed' ? 'Retry save' : 'Finish lesson'}
+          {save === 'saving' ? 'Saving…' : save === 'failed' ? 'Retry save'
+            : onComplete && lesson === 'magic' ? 'Continue to market' : 'Finish lesson'}
         </button>
         <button type="button" className={styles.plainButton} disabled={save === 'saving'} onClick={tryAgain}>Practise again</button>
       </> : world.defeated ? <>

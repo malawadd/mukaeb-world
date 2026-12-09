@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { worldPreviewProxy } from './server/worldPreviewProxy.ts';
 
 const labBackend = process.env.MUKAEB_LAB_BACKEND_URL;
 const labKey = process.env.MUKAEB_LAB_PROXY_KEY;
@@ -22,6 +23,7 @@ export default defineConfig(({ command, isPreview }) => ({
   plugins: [react()],
   define: command === 'serve' && !isPreview ? localSealPreviewEnv() : undefined,
   optimizeDeps: { include: ['pixi.js', '@pixi/3d', '@pixi/3d/webgl', 'three', 'spacetimedb'] },
+  preview: { allowedHosts: ['world-eth.mukaeb.com'], proxy: worldPreviewProxy },
   server: {
     fs: { deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/.evidence/**', '**/.social-exports/**', '**/.integration-lab/**',
       '**/.story-worker/**', '**/server/integrations/**', '**/server/market/**', '**/server/story/**'] },

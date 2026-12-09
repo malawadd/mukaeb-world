@@ -1,8 +1,10 @@
+import { districtPrompt, openDistrict, replacesDistrictResident } from '../districts/simulation';
 import { blocked, dismountPoint, distance } from './collision';
 import { activeRouteInteraction, fieldInteraction, handleFieldAction } from './field/field';
 import { POINTS } from './layout';
 import { rackWithinReach } from './life';
 import { onGround } from './lifeLayout';
+import { marketGate } from './marketGate';
 import { attachRider } from './movement';
 import { heightAt } from './terrain';
 import type { Player, Point, Prompt, RoamSnapshot, Zone } from './types';
@@ -12,9 +14,10 @@ function candidateAction(world: RoamSnapshot): Prompt | null {
   if (player.swingTick !== null || world.magic.cast || player.ride === 'flight') return null;
   if (world.dialogue) return { kind: 'close', label: 'Close conversation' };
   if (player.dismountQueued) return null;
+  const district = districtPrompt(world);
 
   if (player.ride === 'horse') return { kind: 'dismount', label: 'Dismount horse' };
-  if (player.ride === 'driver') return { kind: 'dismount', label: 'Leave the reins' };
+  if (player.ride === 'driver') return district ?? { kind: 'dismount', label: 'Leave the reins' };
   if (player.ride === 'passenger') {
     return vehicles.shuttle.stop === null ? null : { kind: 'dismount', label: 'Get off the cart' };
   }
@@ -23,16 +26,21 @@ function candidateAction(world: RoamSnapshot): Prompt | null {
   if (zone === 'basin' && cargo.helpOwner === 'player') {
     return { kind: 'cargo-drop', label: rackWithinReach(player) ? 'Load the supply rack' : 'Set down supply crate' };
   }
+  if (district) return district;
   const route = activeRouteInteraction(world);
   if (route) return route;
 
   const options: Array<{ point: Point & { y?: number }; range: number; prompt: Prompt }> = [];
   for (const npc of world.life.npcs) {
+    if (replacesDistrictResident(world, npc.name)) continue;
     if (npc.zone !== zone || npc.activity === 'drive' || npc.role === 'driver' && vehicles.shuttle.stop === null) continue;
     options.push({ point: npc, range: 2.25, prompt: { kind: 'talk', label: `Talk to ${npc.name.split(' · ')[0]}`, id: npc.id } });
   }
 
   if (zone === 'basin') {
+    if (world.marketGate === 'open') options.push({
+      point: marketGate, range: marketGate.range, prompt: { kind: 'market', label: 'Enter Caravan Exchange' },
+    });
     options.push(
       { point: vehicles.horse, range: 2.35, prompt: { kind: 'horse', label: 'Mount horse' } },
       { point: vehicles.cart, range: 2.75, prompt: { kind: 'drive', label: 'Drive cart' } },
@@ -55,7 +63,7 @@ function candidateAction(world: RoamSnapshot): Prompt | null {
     action = prompt;
     closest = near;
   }
-  return action ?? fieldInteraction(world);
+  return action ?? districtPrompt(world, true) ?? fieldInteraction(world);
 }
 
 function changeZone(world: RoamSnapshot, zone: Zone, spawn: Point, yaw: number): RoamSnapshot {
@@ -94,6 +102,7 @@ export function handleInteract(world: RoamSnapshot): RoamSnapshot {
     return notice === world.notice ? world : { ...world, notice };
   }
   switch (action.kind) {
+    case 'district': return openDistrict(world, action.id);
     case 'field': return handleFieldAction(world, action.id);
     case 'close': return { ...world, dialogue: null };
     case 'talk': {
@@ -108,6 +117,7 @@ export function handleInteract(world: RoamSnapshot): RoamSnapshot {
     case 'dismount': return dismount(world);
     case 'enter': return changeZone(world, 'cistern', POINTS.dungeonSpawn, Math.PI);
     case 'exit': return changeZone(world, 'basin', POINTS.portalReturn, 0);
+    case 'market': return { ...world, marketGate: 'requested', notice: null };
     case 'cargo-pickup': return {
       ...world, life: { ...world.life, delivery: { ...world.life.delivery, helpOwner: 'player', helpTick: world.tick } },
       notice: 'Carry the crate to the loading rack beside the shuttle.',

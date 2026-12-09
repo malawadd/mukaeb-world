@@ -89,7 +89,7 @@ export function PerformancePanel({ live, report, preset, onPresetChange, onStart
           )}
         </div>
         <p className={styles.population}>
-          {preset === 'baseline' ? 'World population only' : `${workloadPreset.actors} extra actors · ${workloadPreset.carts} carts · ${workloadPreset.blocks.toLocaleString()} blocks`}
+          {preset === 'baseline' ? 'World population only' : `${workloadPreset.actors} district workers · ${workloadPreset.carts} freight carts · ${workloadPreset.blocks.toLocaleString()} yard blocks`}
         </p>
         <dl className={styles.readings}>
           <div><dt>FPS</dt><dd>{number(live.fps, 1)}</dd></div>

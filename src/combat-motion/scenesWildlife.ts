@@ -1,0 +1,85 @@
+import { action as a, mark as m, move as p, prop, track as t } from '../creatures/encounterModel';
+import { combatScene, strike } from './sceneModel';
+
+const trail = { width: 10.8, height: 6.1, targetY: 1.25 };
+const ridge = { width: 11.6, height: 7.0, targetY: 1.75 };
+
+export const wildlifeScenes = [
+  combatScene({
+    id: 'hound-lunge', label: 'Silt Hound · Sidestep and counter', frames: 115, view: trail,
+    description: 'Watch the Hound load its forepaws. Leave the bite lane, then close along its exposed side with a running cut.',
+    roles: { player: 'player', hound: 'creature' },
+    props: [prop('scrub', 2.15, 0, 1.9), prop('scree', -2.7, 0, 3.15)],
+    tracks: [
+      t('player', 'traveler', [p(0, 0, 0, 0, 0), p(42, 0, 0, 0, 0), p(51, -1.40, 0, 0, 0), p(65, -1.46, 0, 0, 0),
+        p(66, -1.46, 0, 0, 1), p(76, -1.14, 0, .34, 1), p(94, -1.09, 0, .45, 1)],
+        [a(0, 'sword-ready'), a(40, 'dodge-left'), a(58, 'sword-ready'), a(67, 'sword-running-cut'), a(92, 'guard-raise')]),
+      t('hound', 'silt-hound', [p(0, 0, 0, 3.96, 4), p(43, 0, 0, 3.96, 4), p(49, 0, 0, 1.92, 4), p(56, 0, 0, 1.87, 4)],
+        [a(0, 'alert'), a(18, 'lunge-wind-up'), a(40, 'jaw-snap'), a(59, 'attack-recovery'), a(89, 'alert')]),
+    ],
+    cues: [m(25, 'Hound loads forepaws'), m(40, 'Sidestep'), m(49, 'Jaw contact test'), m(54, 'Forepaws land'),
+      m(59, 'Hound recovers'), m(75, 'Running cut contact test'), m(92, 'Recover to guard')],
+    strikes: [strike('hound', 'player', 49, { kind: 'natural', radius: .24, defense: 'dodge', reaction: 'flinch' }),
+      strike('player', 'hound', 75, { active: [73, 79], reaction: 'heavy-stagger' })],
+    effects: [{ actor: 'hound', start: 38, study: 'silt-hound-lunge', variant: 'evaded', target: 'player' }],
+  }),
+  combatScene({
+    id: 'shardback-roll', label: 'Shardback · Roll and punish', frames: 156, view: trail,
+    description: 'Read the lifted shell, roll across the charge lane, and deliver an overhead cut during the shell’s recovery.',
+    roles: { player: 'player', shardback: 'creature' },
+    props: [prop('ledge', -2.82, 0, 2.69), prop('scree', 3.4, 0, .55)],
+    tracks: [
+      t('player', 'traveler', [p(0, 0, 0, 0, 0), p(47, 0, 0, 0, 0), p(48, 0, 0, 0, 2), p(57, 1.24, 0, 0, 2),
+        p(64, 2.10, 0, 0, 2), p(75, 2.15, 0, 0, 2), p(79, 2.15, 0, 0, 7), p(108, 1.95, 0, -.31, 7)],
+        [a(0, 'sword-ready'), a(48, 'dodge-forward-roll'), a(78, 'sword-draw'),
+          a(102, 'sword-heavy-overhead'), a(138, 'sword-ready')]),
+      t('shardback', 'shardback', [p(0, 0, 0, 4.54, 4), p(41, 0, 0, 4.54, 4), p(50, 0, 0, 3.67, 4),
+        p(61, 0, 0, 1.53, 4), p(65, 0, 0, 1.32, 4), p(73, 0, 0, 1.49, 4)],
+        [a(0, 'alert'), a(12, 'shell-raise'), a(41, 'charge'), a(61, 'impact'), a(81, 'charge-recovery'), a(128, 'alert')]),
+    ],
+    cues: [m(26, 'Shell warning'), m(45, 'Charge releases'), m(56, 'Roll clears lane'),
+      m(65, 'Shell impact test'), m(81, 'Shell recovery'), m(119, 'Overhead poised'), m(123, 'Overhead contact test')],
+    strikes: [strike('shardback', 'player', 65, { kind: 'natural', radius: .42, defense: 'dodge', reaction: 'knockback' }),
+      strike('player', 'shardback', 123, { active: [122, 124], reaction: 'flinch' })],
+    effects: [{ actor: 'shardback', start: 49, study: 'shardback-charge', variant: 'evaded', target: 'player' }],
+  }),
+  combatScene({
+    id: 'kite-swoop', label: 'Ridge Kite · Ward and blink', frames: 111, view: ridge,
+    description: 'Raise a ward as a Kite skims the lane. Fold inward and blink to the opposite side while its wings carry it onward.',
+    roles: { player: 'player', kite: 'creature' },
+    props: [prop('ledge', -2.9, 0, .15), prop('scree', 2.82, 0, 2.22), prop('scrub', -.9, 0, 2.68)],
+    tracks: [
+      t('player', 'traveler', [p(0, 0, 0, 0, 0), p(65, 0, 0, 0, 0), p(66, -2.18, 0, 1.23, 2)],
+        [a(0, 'idle'), a(9, 'cast-ward'), a(45, 'idle'), a(51, 'cast-blink-out'), a(74, 'cast-blink-in'), a(98, 'idle')]),
+      t('kite', 'ridge-kite', [p(0, 0, 1.15, 4.2, 4), p(10, 0, 1.12, 3.67, 4),
+        p(26, .02, .71, 2.23, 4), p(32, .1, .34, 1.64, 4), p(47, .19, .93, -.65, 4),
+        p(64, .65, 1.3, -2.31, 3), p(83, 2.12, 1.37, -2.69, 2), p(111, 4.1, 1.4, -2.45, 2)],
+        [a(0, 'glide'), a(10, 'warning-swoop'), a(47, 'thermal-bank-left'), a(85, 'glide')]),
+    ],
+    cues: [m(9, 'Gather ward'), m(24, 'Ward opens'), m(32, 'Kite warning pass'), m(51, 'Fold inward'),
+      m(66, 'Vanish'), m(81, 'Reappear'), m(86, 'Plant after landing')],
+    strikes: [],
+    effects: [{ actor: 'player', start: 9, study: 'ward' }, { actor: 'kite', start: 10, study: 'ridge-kite-warning-swoop', point: [.1, .03, 1.64] },
+      { actor: 'player', start: 51, study: 'blink', variant: 'departure', point: [0, 0, 0] },
+      { actor: 'player', start: 74, study: 'blink', variant: 'arrival' }],
+  }),
+  combatScene({
+    id: 'warden-sweep', label: 'Cistern Warden · Sweep and recovery', frames: 102, view: trail,
+    description: 'Wait out the stone Warden’s sweeping strike, then step into the return path as its arm settles.',
+    roles: { player: 'player', warden: 'creature' },
+    props: [prop('wall', -4.15, 0, 3.5, 1), prop('lantern', -2.4, 0, 2.38), prop('scree', 2.6, 0, 3.59)],
+    tracks: [
+      t('player', 'traveler', [p(0, 0, 0, 0, 0), p(25, 0, 0, 0, 0), p(31, -1.67, 0, -.07, 0),
+        p(36, -1.74, 0, -.09, 0), p(47, -1.74, 0, -.09, 0), p(70, -1.38, 0, .35, 0)],
+        [a(0, 'guard-raise'), a(16, 'guard-hold'), a(23, 'dodge-left'), a(44, 'sword-ready'),
+          a(48, 'sword-riposte'), a(69, 'sword-ready')]),
+      t('warden', 'warden', [p(0, 0, 0, 2.58, 4), p(29, 0, 0, 2.58, 3), p(31, 0, 0, 2.58, 2),
+        p(44, 0, 0, 2.58, 3), p(51, 0, 0, 2.58, 4)], [a(0, 'idle'), a(23, 'sweep'), a(76, 'idle')]),
+    ],
+    cues: [m(23, 'Sweep tell and sidestep'), m(33, 'Sweep contact test'),
+      m(48, 'Recovery opening'), m(56, 'Counter contact test'), m(76, 'Warden resets')],
+    strikes: [strike('warden', 'player', 33, { kind: 'natural', radius: .42, defense: 'dodge', reaction: 'stagger' }),
+      strike('player', 'warden', 56, { reaction: 'flinch' })],
+    effects: [{ actor: 'warden', start: 25, study: 'cistern-warden-sweep', variant: 'evaded', target: 'player' }],
+  }),
+];

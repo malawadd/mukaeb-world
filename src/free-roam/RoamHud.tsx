@@ -1,6 +1,9 @@
-import type { ButtonHTMLAttributes, PointerEvent } from 'react';
+import type { ButtonHTMLAttributes, PointerEvent, Ref } from 'react';
 import type { HoldAction, RoamControls } from './input';
+import type { RoamView } from './sceneTypes';
 import { BASIN_LANDMARKS } from './sim/layout';
+import { districtNames } from './districts/model';
+import { hasMarketGate, marketGate } from './sim/marketGate';
 import { spineAtlas } from './sim/spineAtlas';
 import { supportBelow } from './sim/spineSurfaces';
 import type { RoamSnapshot } from './sim/types';
@@ -13,6 +16,19 @@ const directions = [
   { action: 'down', label: 'Move down', symbol: '▼' },
   { action: 'right', label: 'Move right', symbol: '▶' },
 ] as const;
+
+export function RoamHeader({ view, chooseView, disabled, onBack, heading, story }: {
+  view: RoamView; chooseView: (view: RoamView) => void; disabled: boolean; onBack: () => void; heading?: Ref<HTMLHeadingElement>; story?: boolean;
+}) {
+  return <header className={styles.header}>
+    <button type="button" className={styles.button} onClick={onBack}>{story ? 'Return to save slots' : 'Title menu'}</button>
+    <h1 tabIndex={-1} ref={heading}>Windscar Basin</h1>
+    <div className={styles.views} role="group" aria-label="Free Roam view">
+      <button type="button" aria-pressed={view === 'overhead'} disabled={disabled} onClick={() => chooseView('overhead')}>2.5D</button>
+      <button type="button" aria-pressed={view === 'perspective'} disabled={disabled} onClick={() => chooseView('perspective')}>3D <small>Beta</small></button>
+    </div>
+  </header>;
+}
 
 function holdHandlers(controls: RoamControls, action: HoldAction): ButtonHTMLAttributes<HTMLButtonElement> {
   const release = (event: PointerEvent<HTMLButtonElement>) => controls.release(event.pointerId);
@@ -39,12 +55,16 @@ function holdHandlers(controls: RoamControls, action: HoldAction): ButtonHTMLAtt
 const travelNames = { foot: 'On foot', horse: 'Horseback', driver: 'Driving cart', passenger: 'Cart passenger', flight: 'In flight' };
 const neighborhoodNames = [...BASIN_LANDMARKS, ...spineAtlas.filter(({ id }) => id === 'northwatch' || id === 'spring'),
   { id: 'ridge-high-roost', name: 'Ridge High Perch', x: 140, z: -148 }];
+const storyNeighborhoods = [...neighborhoodNames, marketGate];
 
-function landmarkLabel({ player, zone }: RoamSnapshot) {
+function landmarkLabel(world: RoamSnapshot) {
+  const { player, zone } = world;
   if (zone === 'cistern') return 'Amber Cistern';
+  const district = world.district?.scenario.id;
+  if (district && district !== 'joined') return districtNames[district];
   let bestDistance = 30;
   let location = 'Open basin';
-  for (const landmark of neighborhoodNames) {
+  for (const landmark of hasMarketGate(world) ? storyNeighborhoods : neighborhoodNames) {
     const distance = Math.hypot(landmark.x - player.x, landmark.z - player.z);
     if (distance >= bestDistance) continue;
     bestDistance = distance;
@@ -101,6 +121,7 @@ export function RoamControlsHud({ snapshot, controls, reset }: {
             <summary>Controls &amp; landmarks</summary>
             <div className={styles.guideContent}>
               <p>The horses and carts are by the settlement. Head northeast through Canyon Crossing for Amber Cistern. The switchbacks beyond the entrance lead up Windscar Ridge.</p>
+              {snapshot.marketGate && <p>Follow the teal gate just south of Caravan Court to visit Caravan Exchange on foot.</p>}
               <dl>
                 <div><dt>Move</dt><dd>WASD / arrow keys</dd></div>
                 <div><dt>Run or gallop</dt><dd>Shift</dd></div>

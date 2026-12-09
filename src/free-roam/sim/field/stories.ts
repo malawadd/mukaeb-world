@@ -1,3 +1,4 @@
+import { waterlineGauge } from '../aqueductLayout';
 import type { SpellId } from '../spells/types';
 import type { Zone } from '../types';
 import { fieldPlace } from './places';
@@ -72,10 +73,10 @@ export const FIELD_STORIES: readonly FieldStory[] = [
   {
     id: 'waterline', name: 'Where the Lamp Oil Went', siteId: 'cistern-waterline', effect: 'salt',
     steps: [
-      step(39.8, -44.1, 'Inspect Iris’s unlit lamp', 'The lamp has run dry. A dark oil ring leads from the stand to a cracked supply crate near the wall.'),
+      step(waterlineGauge.x, waterlineGauge.z, 'Inspect Iris’s unlit lamp', 'The lamp has run dry. A dark oil ring leads from the stand to a cracked supply crate near the wall.'),
       step(36.9, -44, 'Follow the spilled oil', 'Only one jar broke. Iris carried the spare inside to keep it out of the sun. She left it beside the first pillar at the old water mark.'),
       step(7.5, 13, 'Collect the spare oil jar', 'The wax seal is intact. Beside it, the deepest cut marks the height that leaves the south steps dry.', 'cistern'),
-      step(39.8, -44.1, 'Refill the cistern lamp', 'The wick lights and shines across the deepest mark. Iris has enough light to check the water level from the entrance again.'),
+      step(waterlineGauge.x, waterlineGauge.z, 'Refill the cistern lamp', 'The wick lights and shines across the deepest mark. Iris has enough light to check the water level from the entrance again.'),
     ],
   },
 ];

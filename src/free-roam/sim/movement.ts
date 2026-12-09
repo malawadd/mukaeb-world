@@ -1,3 +1,4 @@
+import { districtCargoWeight, districtClothWeight, ridgeGust } from '../districts/travel';
 import { advanceFoot, blocked, canLand, distance, fitsVehicle } from './collision';
 import { supportBelow } from './spineSurfaces';
 import { clamp, FLIGHT_CEILING, heightAt } from './terrain';
@@ -27,7 +28,8 @@ export function moveFoot(world: RoamSnapshot, input: RoamInput): Player {
   const player = world.player;
   const aim = direction(input);
   if (!aim || player.swingTick !== null) return { ...player, speed: 0, gait: 'idle' };
-  const stride = ROAM_STEP * (input.run ? RUN_SPEED : WALK_SPEED);
+  const cloth = districtClothWeight(world);
+  const stride = ROAM_STEP * (input.run ? RUN_SPEED : WALK_SPEED) * (cloth === 2 ? .82 : 1);
   const position = advanceFoot(world, player, aim.x * stride, aim.z * stride);
   const speed = distance(position, player) / ROAM_STEP;
   return { ...player, ...position, speed, yaw: aim.yaw, gait: speed < .03 ? 'idle' : input.run ? 'run' : 'walk' };
@@ -51,7 +53,7 @@ export function fly(world: RoamSnapshot, input: RoamInput): Player {
   let position: Position = { x: player.x, y: player.y, z: player.z };
   const stride = FLIGHT_SPEED * ROAM_STEP;
   if (aim) {
-    const x = { ...position, x: position.x + aim.x * stride };
+    const x = { ...position, x: position.x + aim.x * stride + ridgeGust(world) };
     if (clearFlight(world, x)) position = x;
     const z = { ...position, z: position.z + aim.z * stride };
     if (clearFlight(world, z)) position = z;
@@ -72,11 +74,12 @@ export function moveVehicle(world: RoamSnapshot, input: RoamInput, kind: 'horse'
   const vehicle = world.vehicles[kind];
   const aim = direction(input);
   const horse = kind === 'horse';
+  const weight = horse ? 0 : districtCargoWeight(world);
   const angle = aim ? Math.atan2(Math.sin(aim.yaw - vehicle.yaw), Math.cos(aim.yaw - vehicle.yaw)) : 0;
-  const maxTurn = (horse ? 5.8 : 2.25) * ROAM_STEP;
+  const maxTurn = (horse ? 5.8 : 2.25 - weight * .14) * ROAM_STEP;
   const turned = { ...vehicle, yaw: vehicle.yaw + clamp(angle, -maxTurn, maxTurn) };
   const pose = fitsVehicle(world, turned, kind) ? turned : vehicle;
-  const maxSpeed = horse ? (input.run ? 16 : 9.8) : CART_SPEED;
+  const maxSpeed = horse ? (input.run ? 16 : 9.8) : CART_SPEED - weight * .42;
   const target = aim ? maxSpeed * Math.max(0, Math.cos(angle)) : 0;
   const speed = toward(vehicle.speed, target, (aim ? (horse ? 20 : 11) : 22) * ROAM_STEP);
   const x = pose.x + Math.sin(pose.yaw) * speed * ROAM_STEP;

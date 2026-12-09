@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+import { appearanceKey, defaultAppearance } from '../src/character/appearance';
+import { walkWestSpring } from './westSpringWalk';
+
+const profile = `mukaeb-west-spring-charter-v1:${appearanceKey(defaultAppearance)}`;
+
+test('takes the new harvest order from a prior charter save, prepares an orchard lot and signs the tally', async ({ page }) => {
+  test.setTimeout(260_000);
+  await page.addInitScript(key => {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, JSON.stringify({ tracked: 'common-draw', marks: 404, progress: { 'common-draw': 'done' },
+      flags: { commonDrawAccepted: true, commonDrawCleared: true, commonDrawResolved: true, commonDrawRefill: true } }));
+  }, profile);
+  await page.goto('/#/west-spring');
+  const spring = page.getByRole('region', { name: 'West Spring world' });
+  const house = page.getByRole('region', { name: 'Mothglass House world' });
+  const ready = async (world: typeof house) => { await expect(world).toHaveAttribute('data-graphics', 'ready', { timeout: 35_000 }); };
+  const view = async (world: typeof house, name: '3D' | '2.5D') => { await page.getByRole('button', { name, exact: true }).click(); await ready(world); };
+  const walk = (axis: 'x' | 'z', value: number) => walkWestSpring(page, house, axis, value, true);
+  await ready(spring);
+  await expect(spring).toHaveAttribute('data-quest', 'mothglass-house');
+  await spring.getByRole('button', { name: /Talk to Laleh/ }).click();
+  await page.getByRole('button', { name: 'Take Laleh’s night harvest order' }).click();
+  await view(spring, '2.5D');
+  await walkWestSpring(page, spring, 'z', -10.66);
+  await spring.getByRole('button', { name: /Enter Mothglass House/ }).click();
+  await ready(house);
+  await house.getByRole('button', { name: /Slide in the blue glass/ }).click();
+  await expect(house).toHaveAttribute('data-lit', /nursery-west/, { timeout: 18_000 });
+  await walk('z', 8.5);
+  await house.getByRole('button', { name: /Turn the prism east/ }).click();
+  await walk('z', 12.5);
+  await house.getByRole('button', { name: /Slide in the amber glass/ }).click();
+  await expect(house).toHaveAttribute('data-phase', 'gallery', { timeout: 18_000 });
+  await view(house, '3D');
+  await expect(house).toHaveAttribute('data-lit', /nursery-west nursery-east/);
+  await view(house, '2.5D');
+  await walk('z', -6);
+  await house.getByRole('button', { name: /Turn the prism east/ }).click();
+  await expect(house).toHaveAttribute('data-lit', /east-near/, { timeout: 20_000 });
+  await walk('z', -2);
+  await house.getByRole('button', { name: /Slide in the amber glass/ }).click();
+  await expect(house).toHaveAttribute('data-lit', /east-far/, { timeout: 23_000 });
+  await walk('z', -22);
+  await walk('x', 8);
+  await house.getByRole('button', { name: /Lift the east|Lift the orchard lot/ }).click();
+  await expect(house).toHaveAttribute('data-tray', 'carried');
+  await page.reload();
+  await ready(spring);
+  await spring.getByRole('button', { name: /Enter Mothglass House/ }).click();
+  await view(house, '2.5D');
+  await expect(house).toHaveAttribute('data-tray', 'ready');
+  await house.getByRole('button', { name: /Lift the sealed seed tray/ }).click();
+  await walk('x', 0);
+  await walk('z', 12);
+  await walk('x', -3.15);
+  await house.getByRole('button', { name: /Set the seed tray/ }).click();
+  await expect(house).toHaveAttribute('data-phase', 'clear');
+  await house.getByRole('button', { name: /Return to West Spring/ }).click();
+  await ready(spring);
+  await walkWestSpring(page, spring, 'z', -8.27);
+  await spring.getByRole('button', { name: /Talk to Laleh/ }).click();
+  await page.getByRole('button', { name: 'Issue seed to the orchard' }).click();
+  await expect(spring).toHaveAttribute('data-marks', '460');
+});

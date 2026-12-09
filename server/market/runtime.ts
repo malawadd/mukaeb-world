@@ -10,6 +10,7 @@ import { MerchantDialogue } from './merchant-model';
 import { MarketSettlements } from './settlements';
 import type { MarketStore } from './store';
 import { MarketWorker } from './worker';
+import { freightSnapshot, updateWindscarFreight } from './windscar-freight';
 
 type Session = ReturnType<MarketStore['session']>['session'];
 type Readiness = Awaited<ReturnType<typeof bankReadiness>>;
@@ -69,6 +70,7 @@ export class MarketRuntime {
   }
 
   async handle(session: Session, mode: MarketMode, command: MarketCommand): Promise<MarketResponse> {
+    if (command.type === 'windscar-freight' && mode !== 'fixture') throw new MarketError('Windscar freight is available in Practice.');
     if (mode === 'testnet' && !this.options.testnet) throw new MarketError('The market is in fixture mode.');
     let result: Reply = {};
     if (command.type === 'challenge') {
@@ -92,6 +94,13 @@ export class MarketRuntime {
   private async command(mode: MarketMode, owner: string, command: MarketCommand): Promise<Reply> {
     switch (command.type) {
       case 'guild': return this.#guild.command(mode, owner, command.action);
+      case 'windscar-freight': {
+        const action = command.action;
+        const windscarFreight = action.type === 'status'
+          ? this.store.read('fixture', (book) => freightSnapshot(book, owner))
+          : this.store.change('fixture', (book) => updateWindscarFreight(book, owner, action));
+        return { windscarFreight };
+      }
       case 'restock': return { settlement: await this.#worker.restock(mode, owner, command.id) };
       case 'claim-credit': return { settlement: await this.#credit.claim(mode, owner, command.id) };
       case 'quote': return { quote: await this.#settlements.quote(mode, owner, command.pool, command.from, command.amount) };

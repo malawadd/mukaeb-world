@@ -1,0 +1,83 @@
+import type { QuestDefinition, QuestSite } from './questTypes';
+
+export const shadeSites = [
+  { id: 'shade-loom', label: 'Sabiha’s loom', x: -24, z: 43, person: 'Sabiha · Reed weaver', tone: 0x845b93, outfit: 'artisan' },
+  { id: 'shade-frame', label: 'Guest room shade frame', x: -20.9, z: 38, person: 'Layla · Guesthouse keeper', tone: 0xb77487, outfit: 'keeper' },
+  { id: 'reed-grading', label: 'Reedmere grading rack', x: -57, z: 55, person: 'Hessa · Reed grader', tone: 0x798b4a, outfit: 'artisan' },
+  { id: 'reed-block', label: 'Reedmere bending block', x: -68, z: 58 },
+  { id: 'reed-offcut', label: 'Reedmere trimming bench', x: -61, z: 65 },
+  { id: 'shade-buyer', label: 'Nadir’s freight counter', x: 20.4, z: 39, person: 'Nadir · Freight broker' },
+] satisfies readonly QuestSite[];
+
+export const shadeOnCredit: QuestDefinition = {
+  id: 'shade-credit',
+  title: 'Shade on Credit',
+  summary: 'Make a reed screen for the guest court and decide who can afford to wait for payment.',
+  requires: ['firstWelcome'],
+  entry: 'brief',
+  nodes: {
+    brief: {
+      objective: 'Talk to Sabiha at the loom on the west side of the caravan road.',
+      visits: [{ site: 'shade-loom',
+        detail: 'Layla pinned a sack over the guest room window. It catches the glare for an hour, then drops on the bed. Nadir is offering marks for any screen that fits his freight rack. Measure Layla’s frame before we promise him anything.',
+        choices: [{ id: 'help', label: 'Ask about the guest room frame', next: 'measure',
+          notice: 'Layla is at the north room of the guest court, past the loom.' }] }],
+    },
+    measure: {
+      objective: 'Inspect Layla’s shade frame in the north guest room.',
+      visits: [{ site: 'shade-frame',
+        detail: 'The upper rail is sound. The bottom rail has bowed in the heat. Layla has marked a wider span in chalk so a screen will hang from the pins without resting on the plaster.',
+        choices: [{ id: 'measure', label: 'Copy the distance between the upper pins', next: 'grade',
+          notice: 'Take the measurement west to the first grading rack in Reedmere. Follow the low reed fence out of the guest court.' }] }],
+    },
+    grade: {
+      objective: 'Choose a reed bundle at the first rack beyond the Reedmere fence.',
+      visits: [{ site: 'reed-grading',
+        detail: 'The tan reeds bend over their peg without whitening. The greener bundle shines with sap and pulls apart at a sample knot. Hessa says the finer reeds are cheap this morning because they came off the marsh early.',
+        choices: [{ id: 'cured', label: 'Carry the cured tan reeds', next: 'bend',
+          take: { id: 'cured-shade-reeds', label: 'Cured reed bundle', color: 0xc4a15d },
+          notice: 'The bending block is farther west, where the split reeds are tied to two posts.' },
+        { id: 'green', label: 'Try the cheaper green reeds', next: 'bend',
+          take: { id: 'green-shade-reeds', label: 'Green reed bundle', color: 0x8a9544 },
+          notice: 'The bending block is farther west. Check whether the green reeds can take a taut knot.' }] }],
+    },
+    bend: {
+      objective: 'Use the bending block beside the two split-reed posts.',
+      visits: [{ site: 'reed-block',
+        detail: 'Two pegs are set to the guest-room measurement. Twist a strand between them. A sound strand bends and stays whole when the cord pulls against it.',
+        choices: [{ id: 'bend-cured', label: 'Tension-test the cured reeds', deliver: 'cured-shade-reeds', next: 'trim',
+          notice: 'The cured reeds hold. Hessa sends them to the trimming bench beside the southern offcuts.' },
+        { id: 'bend-green', label: 'Tension-test the green reeds', deliver: 'green-shade-reeds', next: 'recover',
+          notice: 'The wet knot slides and splits. The trimming bench keeps cured offcuts. Hessa will lend you the long pieces.' }] }],
+    },
+    recover: {
+      objective: 'Recover usable offcuts at the bench south of the grading rack.',
+      visits: [{ site: 'reed-offcut',
+        detail: 'The cracked green strands go in the soaking bin for basket patches. Long cured offcuts make sound bands if their joins sit above one another along the upper rail.',
+        choices: [{ id: 'recover', label: 'Stagger the joins and take the cured offcuts', next: 'bend',
+          take: { id: 'cured-shade-reeds', label: 'Cured reed offcuts', color: 0xc4a15d },
+          notice: 'The spare strands are long enough. Retest the whole span at the bending block.' }] }],
+    },
+    trim: {
+      objective: 'Lash and trim the sound reeds at the Reedmere bench.',
+      visits: [{ site: 'reed-offcut',
+        detail: 'The usual pattern leaves the lower rail bearing the weight. Lashed loops along the chalked upper edge will let the screen hang free. Nadir’s freight rack has the same pin spacing.',
+        choices: [{ id: 'finish', label: 'Lash the upper loops and carry the screen', next: 'place',
+          take: { id: 'fitted-shade-screen', label: 'Fitted reed screen', color: 0xd2b578 },
+          notice: 'Return to Layla’s guest room or cross the caravan road to sell the screen at Nadir’s counter.' }] }],
+    },
+    place: {
+      objective: 'Bring the finished screen to Layla’s north room or Nadir’s freight counter.',
+      visits: [{ site: 'shade-frame',
+        detail: 'The chalk marks line up. Layla will debit the guesthouse and pay two marks now. She can also reserve dry space under Tariq’s wagon cover for West Spring cargo.',
+        choices: [{ id: 'hang', label: 'Hang it for Layla · 2 marks', deliver: 'fitted-shade-screen', next: 'done',
+          sets: ['shadeResolved', 'shadeHung'], reward: 2,
+          notice: 'The last patch of sunlight falls short of the bed. Layla reserves dry space on the wagon.' }] },
+      { site: 'shade-buyer',
+        detail: 'Nadir checks the loops against two nails on his counter. He can pay four marks and send the screen with his bulk reed order. Layla will need another screen from the next batch.',
+        choices: [{ id: 'sell', label: 'Sell it to Nadir · 4 marks', deliver: 'fitted-shade-screen', next: 'done',
+          sets: ['shadeResolved', 'shadeSold'], reward: 4,
+          notice: 'Nadir tags the screen for his outbound rack. Sabiha has money for the next batch of reeds.' }] }],
+    },
+  },
+};

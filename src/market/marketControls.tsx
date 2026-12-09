@@ -56,6 +56,7 @@ const labels = {
   restock: 'Procurement',
   credit: 'Travel credit',
   guild: 'Guild settlement',
+  freight: 'Salt shipment',
 } as const;
 
 const statuses = { ready: 'Ready for signature', pending: 'Awaiting receipt', confirmed: 'Confirmed', held: 'Held', failed: 'Declined' } as const;
@@ -65,9 +66,11 @@ const fieldLabels = {
   restock: 'Freight order',
   credit: 'Travel credit',
   guild: 'Guild',
+  freight: 'Salt shipment',
 } as const;
 const fieldConfirmed = {
   exchange: 'Coins exchanged', checkout: 'Item purchased', restock: 'Crate unloaded', credit: 'Marks delivered', guild: 'Guild order confirmed',
+  freight: 'Crate received',
 } as const;
 
 function explorerHref(value: string) {

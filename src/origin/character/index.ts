@@ -43,22 +43,30 @@ function castResources() {
   };
 }
 
-export function makeOriginCharacters(appearance: MukaebAppearance) {
+export function makeOriginCharacters(appearance: MukaebAppearance, grown = false) {
   const resources = castResources();
   try {
     const mother = resources.add(makePerformer('mother', appearance));
     const father = resources.add(makePerformer('father', appearance));
     const newborn = resources.add(makeNewborn(appearance));
     const child = resources.add(makeChildAvatar(appearance));
+    const adult = grown ? resources.add(makePerformer('adult', appearance)) : null;
     return {
-      objects: [mother.root, father.root, newborn.root, child.root],
+      objects: [mother.root, father.root, newborn.root, child.root, ...(adult ? [adult.root] : [])],
       draw(seconds: number, reducedMotion = false) {
         const childhood = seconds >= childhoodCut;
         mother.root.visible = !childhood;
         father.root.visible = seconds >= fatherReveal && !childhood;
         newborn.root.visible = seconds >= babyReveal && !childhood;
-        child.root.visible = childhood;
+        child.root.visible = childhood && !adult;
+        if (adult) adult.root.visible = childhood;
         if (childhood) {
+          if (adult) {
+            const mark = { ...childMark, scale: 1 };
+            const elapsed = reducedMotion ? 0 : seconds - childhoodCut;
+            adult.draw(mark, childPose(mark, false, true, elapsed));
+            return localToWorld(mark, lanternAnchor);
+          }
           child.draw({ x: childMark.point[0], z: childMark.point[2], yaw: childMark.yaw, moving: false, holding: false,
             elapsed: seconds - childhoodCut, reducedMotion });
           return;

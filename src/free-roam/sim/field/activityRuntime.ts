@@ -1,9 +1,13 @@
 import { emitSound } from '../sound';
+import { spineAtlas, type SpineDistrict } from '../spineAtlas';
 import type { RoamSnapshot } from '../types';
 import { fieldAction, nearer, type FieldAction } from './actions';
 import { FIELD_ACTIVITIES, fieldActivitiesById } from './activities';
 import { fieldSitesById } from './sites';
 import type { FieldActivity, FieldChoice, FieldState, FieldTravel } from './types';
+
+const districtReplacements = new Map<string, SpineDistrict>(spineAtlas.map(({ activity, id }) => [activity, id]));
+districtReplacements.set('deema-salt-sort', 'flats');
 
 function activitySize(activity: FieldActivity) {
   if ('gates' in activity) return activity.gates.length;
@@ -129,6 +133,8 @@ export function activeActivityAction(world: RoamSnapshot): FieldAction | null {
 export function startActivityAction(world: RoamSnapshot): FieldAction | null {
   let found: FieldAction | null = null;
   for (const activity of FIELD_ACTIVITIES) {
+    const replacement = districtReplacements.get(activity.id);
+    if (replacement && world.district?.runs[replacement] && !world.district.allowLegacyTrials) continue;
     const site = fieldSitesById.get(activity.siteId);
     if (!site) continue;
     const active = world.field.activeTrial;

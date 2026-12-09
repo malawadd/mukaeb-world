@@ -46,13 +46,17 @@ export function avatarPlayback(world: RoamSnapshot, frame: RoamFrame): { clip: C
     return { clip, at: frame.reducedMotion ? 0 : roamLineSeconds(world.dialogue, frame.elapsed) * FPS % clip.frames };
   }
   if (player.ride === 'flight') return { clip: glide, at: frame.reducedMotion ? 0 : frame.elapsed * 24 % glide.frames };
-  if (player.ride !== 'foot') return { clip: ride, at: frame.reducedMotion || player.speed < .25 ? 0 : frame.elapsed * (player.speed > 9 ? 28 : 17) % ride.frames };
+  if (player.ride !== 'foot') return ridingPlayback(player.speed, frame);
   if (world.life.delivery.helpOwner === 'player') {
     const clip = player.gait === 'idle' ? carry : carryWalk;
     return { clip, at: frame.reducedMotion ? 0 : frame.elapsed * (clip === carry ? 18 : 15 + player.speed * 2.1) % clip.frames };
   }
   const clip = player.gait === 'run' ? run : player.gait === 'walk' ? walk : idle;
   return { clip, at: frame.reducedMotion ? 0 : frame.elapsed * (clip === idle ? 24 : 20 + player.speed * 2.3) % clip.frames };
+}
+
+export function ridingPlayback(speed: number, frame: RoamFrame) {
+  return { clip: ride, at: frame.reducedMotion || speed < .25 ? 0 : frame.elapsed * (speed > 9 ? 28 : 17) % ride.frames };
 }
 
 export function avatarPose(world: RoamSnapshot, frame: RoamFrame) {

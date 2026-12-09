@@ -22,12 +22,21 @@ function dialogueHistory(value: unknown) {
     && text(turn.text, marketDialogueLimits.text));
 }
 
+function windscarFreightAction(value: unknown) {
+  if (!record(value)) return false;
+  if (value.type === 'status') return keys(value, 'type');
+  if (value.type === 'accept') return keys(value, 'type') || keys(value, 'type', 'after') && matches(value.after, uuid);
+  return (value.type === 'pack' || value.type === 'weigh' || value.type === 'receive' || value.type === 'cancel')
+    && keys(value, 'type', 'id') && matches(value.id, uuid);
+}
+
 function valid(command: Record<string, unknown>) {
   const { type } = command;
   if (typeof type !== 'string') return false;
   if (simples.includes(type)) return keys(command, 'type');
   switch (type) {
     case 'guild': return keys(command, 'type', 'action') && validGuildCommand(command.action);
+    case 'windscar-freight': return keys(command, 'type', 'action') && windscarFreightAction(command.action);
     case 'talk':
       return (keys(command, 'type', 'station', 'message')
         || keys(command, 'type', 'station', 'message', 'history') && dialogueHistory(command.history))

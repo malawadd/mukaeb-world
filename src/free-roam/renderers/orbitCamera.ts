@@ -1,5 +1,6 @@
 import type { Camera3D } from '@pixi/3d';
-import type { RoamFrame } from '../sceneTypes';
+import type { RoamFrame, ShotCamera } from '../sceneTypes';
+import { hasMarketGate, marketGateSolids } from '../sim/marketGate';
 import { solidsInArea } from '../sim/solidIndex';
 import { spineSurfaceBlocked, supportBelow } from '../sim/spineSurfaces';
 import { BASIN_HALF, CISTERN_HALF_DEPTH, CISTERN_HALF_WIDTH, clamp, heightAt } from '../sim/terrain';
@@ -9,6 +10,19 @@ import { cameraProfiles } from './cameraProfiles';
 export type CameraCoverage = { position: Position; yaw: number; halfFov: number; lookDown: number };
 const radius = .24;
 const axes = ['x', 'y', 'z'] as const;
+
+export function frameShot(camera: Camera3D, shot: ShotCamera, aspect: number): CameraCoverage {
+  const { position, target, fov } = shot;
+  const x = position.x - target.x, z = position.z - target.z;
+  camera.fov = fov;
+  camera.far = 340;
+  camera.position.set(position.x, position.y, position.z);
+  camera.lookAt(target);
+  return {
+    position, yaw: Math.atan2(x, z), lookDown: Math.atan2(position.y - target.y, Math.hypot(x, z)),
+    halfFov: Math.atan(Math.tan(fov * Math.PI / 360) * aspect),
+  };
+}
 
 type Block = Position & { w: number; h: number; d: number; yaw?: number };
 
@@ -56,6 +70,9 @@ export function clearBoom(world: RoamSnapshot, from: Position, to: Position) {
   }
   for (const block of cameraProfiles(world.zone, from, between(from, to, free), radius)) {
     free = Math.min(free, intersectBox(from, to, block));
+  }
+  if (hasMarketGate(world)) {
+    for (const block of marketGateSolids) free = Math.min(free, intersectBox(from, to, block));
   }
   if (world.zone === 'cistern') {
     for (const block of world.breakables) if (!block.broken) free = Math.min(free, intersectBox(from, to, block));

@@ -52,6 +52,7 @@ export type EffectContext = {
   origin: Vec3;
   target: Vec3;
   anchors: Anchors;
+  projectileContactFrame?: number;
   atFrame(frame: number): Anchors;
   emit(primitive: Primitive): void;
 };

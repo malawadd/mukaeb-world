@@ -6,7 +6,9 @@ test('a production title exposes only Play Game and guards direct development ro
 
   const play = page.getByRole('link', { name: 'Play Game', exact: true });
   for (const hash of ['', 'create', 'playground', 'free-roam', 'animations', 'animations/creatures', 'animations/vfx',
-    'integration-lab', 'seal-preview', 'origin', 'origin/replay', 'origin-preview', 'childhood', 'tutorial/sword', 'tutorial/magic']) {
+    'animations/combat',
+    'integration-lab', 'seal-preview', 'origin', 'origin/replay', 'origin-preview', 'childhood', 'tutorial/sword', 'tutorial/magic',
+    'trailer/origin', 'trailer/sword', 'trailer/magic', 'trailer/world']) {
     await page.goto(`/#/${hash}`);
     await expect(page.getByRole('heading', { name: 'Mukaeb World', exact: true })).toBeVisible();
     await expect(play).toBeVisible();

@@ -5,9 +5,10 @@ import { createRoam } from '../sim/world';
 import { terrainColor } from './artPalette';
 import { box, finish, shade, solidOutline, topScale } from './cubeArt';
 import { createDetailStream, DETAIL_BUILDS_PER_FRAME, perspectiveDetails } from './detailStream';
-import { basinCells, groundColor, groundPages, groundTiles } from './groundArt';
+import { basinCells, groundColor, groundPages, groundTiles, terrainVertexColor } from './groundArt';
 import { clearBoom, followOrbit } from './orbitCamera';
 import { makeOverheadProjector } from './overheadFaces';
+import { writeTerrainNormal } from './terrainShading';
 
 describe('Basin terrain residency', () => {
   it('uses one fixed floor covering all original cells and never makes a detached road mesh', () => {
@@ -27,8 +28,13 @@ describe('Basin terrain residency', () => {
     expect(coarseTiles).toHaveLength(64);
     expect(fineTiles).toHaveLength(64);
     const edge = (tiles: typeof coarseTiles) => Object.fromEntries(tiles.flatMap(({ corners }) => corners)
-      .filter(({ z }) => z === -176).map((vertex) => [vertex.x, vertex.y]));
-    expect(new Set(Object.values(edge(coarseTiles))).size).toBeGreaterThan(3);
+      .filter(({ z }) => z === -176).map(({ x, y, z }) => {
+        const normal = new Float32Array(3);
+        writeTerrainNormal(normal, 0, x, z);
+        expect(Math.hypot(...normal)).toBeCloseTo(1, 6);
+        return [x, { y, normal, color: terrainVertexColor(x, z) }];
+      }));
+    expect(new Set(Object.values(edge(coarseTiles)).map(({ y }) => y)).size).toBeGreaterThan(3);
     expect(edge(coarseTiles)).toEqual(edge(fineTiles));
   });
 

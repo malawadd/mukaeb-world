@@ -1,4 +1,6 @@
 import { classicAppearance, type EnvironmentAppearance } from '../environment';
+import type { DistrictPreview } from '../districts/model';
+import { newDistrictVisit } from '../districts/simulation';
 import type { ExperimentalLevel, LoadPreset, RoamView, VisibleCounts } from '../sceneTypes';
 import { stepRoam } from '../sim/world';
 import type { Position } from '../sim/types';
@@ -32,6 +34,7 @@ export type ComparisonReport = {
   view: RoamView;
   trace: Trace;
   rows: readonly ComparisonRow[];
+  district?: 'joined';
 };
 
 const views: readonly RoamView[] = ['perspective', 'overhead'];
@@ -40,7 +43,12 @@ const slowRunLimitMs = 2_400;
 const frameStallMs = 2_500;
 
 export function createComparison(preset: LoadPreset, now: number, mode: BenchmarkMode = 'comparison',
-  experimental: ExperimentalLevel = 0, environment: EnvironmentAppearance = classicAppearance) {
+  experimental: ExperimentalLevel = 0, environment: EnvironmentAppearance = classicAppearance, preview?: DistrictPreview) {
+  const joined = preview?.id === 'joined' ? preview : undefined;
+  function startTrace(trace: Trace) {
+    const initial = traceStart(trace);
+    return joined ? { ...initial, district: { ...newDistrictVisit(joined), allowLegacyTrials: trace === 'vertical' || trace === 'field' } } : initial;
+  }
   const traces = traceOrder[mode];
   const samples = mode === 'endurance' ? 24_000 : 5_000;
   let status: Status = 'running';
@@ -53,7 +61,7 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
   let landings: Position[] = [];
   let previousFrame: number | undefined;
   let slowRun = 0;
-  let world = traceStart(traces[traceIndex]);
+  let world = startTrace(traces[traceIndex]);
   let meter = createPerformanceMeter(samples);
   meter.begin(now);
   const rows: ComparisonRow[] = [];
@@ -82,7 +90,7 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
     if (nextView) viewIndex++;
     traceIndex = nextView ? 0 : traceIndex + 1;
     traceTick = 0;
-    world = traceStart(traces[traceIndex]);
+    world = startTrace(traces[traceIndex]);
     distance = 0;
     spellsCast = 0;
     maximumY = 0;
@@ -101,7 +109,8 @@ export function createComparison(preset: LoadPreset, now: number, mode: Benchmar
     get camera() { return traceCamera(traces[traceIndex], traceTick); },
     get active() { return status === 'running'; },
     report(): ComparisonReport {
-      return { preset, mode, experimental, environment, status, view: views[viewIndex], trace: traces[traceIndex], rows: [...rows] };
+      return { preset, mode, experimental, environment, status, view: views[viewIndex], trace: traces[traceIndex], rows: [...rows],
+        ...(joined && { district: 'joined' as const }) };
     },
     step() {
       const trace = traces[traceIndex];

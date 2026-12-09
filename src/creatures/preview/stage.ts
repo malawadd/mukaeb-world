@@ -38,7 +38,7 @@ export function paintFloor(ground: Graphics, frame: StageFrame, layout: Layout) 
   for (const actor of frame.actors) {
     const [ax, ay, az] = actor.position;
     const floor = project([ax, 0, az]);
-    const radius = (actor.species === 'traveler' ? .65 : .43) * units;
+    const radius = (actor.species === 'traveler' ? .65 : .43) * units * (actor.scale ?? 1);
     ground.ellipse(floor.x, floor.y, radius, radius * .43)
       .fill({ color: 0x301e19, alpha: .23 / (1 + Math.max(0, ay) * .65) });
   }

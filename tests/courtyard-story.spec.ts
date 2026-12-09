@@ -6,6 +6,7 @@ import { tutorialMove } from '../src/tutorial/render/camera';
 import { tutorialLayout } from '../src/tutorial/sim/layout';
 
 const storageKey = 'mukaeb-world:story-slots:v3';
+const registeredName = 'Zokad';
 const courtyard = (page: Page) => page.locator('[data-courtyard]');
 const stage = (page: Page, value: string) => expect(courtyard(page)).toHaveAttribute('data-stage', value);
 const checkpoint = (page: Page, value: string) => expect(page.locator('[data-story-checkpoint]'))
@@ -83,6 +84,9 @@ async function mentorPractice(page: Page, mentor: 'Dad' | 'Mom') {
   await page.keyboard.press('e');
   const conversation = page.getByRole('dialog', { name: mentor, exact: true });
   await expect(conversation.getByRole('button', { name: 'Continue', exact: true })).toBeFocused();
+  const greeting = conversation.locator('[aria-live="polite"] p');
+  await expect(greeting).toContainText(new RegExp(`\\b${registeredName}\\b`));
+  await expect(greeting).not.toContainText(/\bMukaeb\b/);
   const before = await courtyard(page).evaluate((element) => {
     const { playerX, playerZ } = (element as HTMLElement).dataset;
     return { playerX, playerZ };
@@ -110,7 +114,7 @@ async function beginStory(page: Page) {
   await button(page, 'Save appearance').click();
   await button(page, 'Skip opening').click();
   const certificate = page.getByRole('dialog', { name: 'Birth certificate', exact: true });
-  await certificate.getByLabel('Character name').fill('Pine Lantern');
+  await certificate.getByLabel('Character name').fill(registeredName);
   await certificate.getByRole('checkbox').check();
   await certificate.getByRole('button', { name: 'Sign birth certificate', exact: true }).click();
   await expect(certificate.locator('[data-certificate-signed]')).toBeVisible();
@@ -134,7 +138,7 @@ async function beginStory(page: Page) {
   await expect(ending).toHaveCount(0);
   await page.unroute(courtyardUrl);
   const [saved] = await getSlots(page);
-  expect(saved).toMatchObject({ stage: 'prologue-ready', appearance: { skinToneId: 'mint' }, certificate: { displayName: 'Pine Lantern' } });
+  expect(saved).toMatchObject({ stage: 'prologue-ready', appearance: { skinToneId: 'mint' }, certificate: { displayName: registeredName } });
   return saved;
 }
 
@@ -249,17 +253,17 @@ test('the adult courtyard saves the completed lessons in order and resumes the s
   await expect(courtyard(page)).toHaveAttribute('data-appearance-key', appearanceKey(saved.appearance));
   await expect(page.getByRole('heading', { name: 'Talk to Mom', exact: true })).toBeVisible();
   await finishMagicDrills(page);
-  await button(page, 'Finish lesson').click();
+  await button(page, 'Continue to market').click();
   await checkpoint(page, 'tutorial-complete');
-  await expect(page.getByRole('dialog', { name: 'Prologue Complete' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Caravan Exchange', exact: true })).toBeVisible();
+  await expect(courtyard(page)).toHaveCount(0);
   expect(await getSlots(page)).toEqual([{ ...saved, stage: 'tutorial-complete' }]);
 
   await page.reload();
   await checkpoint(page, 'tutorial-complete');
-  await expect(page.getByRole('dialog', { name: 'Prologue Complete' })).toBeVisible();
-  await expect(courtyard(page)).toHaveAttribute('data-lantern', 'true');
+  await expect(page.getByRole('heading', { name: 'Caravan Exchange', exact: true })).toBeVisible();
   await button(page, 'Return to save slots').click();
   const slot = page.getByRole('article', { name: 'Slot 1', exact: true });
-  await expect(slot).toContainText('Pine Lantern');
-  await expect(slot).toContainText('Prologue Complete');
+  await expect(slot).toContainText(registeredName);
+  await expect(slot).toContainText('Market Tour');
 });

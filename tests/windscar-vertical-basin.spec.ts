@@ -58,6 +58,7 @@ async function launch(page: Page) {
 
 test('reaches the court roof on foot and keeps the upper route after switching renderers', async ({ page }) => {
   await open(page);
+  await move(page, 'x', -9);
   await move(page, 'z', 24);
   await move(page, 'x', roof.x);
   await move(page, 'z', roof.z);
@@ -89,11 +90,46 @@ test('walks under the canyon bridge and lands above the same area in the other r
   await launch(page);
   await move(page, 'y', bridge.y + 8);
   await move(page, 'x', bridge.x);
-  await move(page, 'z', bridge.z, .15);
+  // Release the flight key on the near half of the deck to allow for HUD sampling latency.
+  await move(page, 'z', bridge.z, .85);
   await land(page);
   await expect.poll(() => position(page, 'y')).toBeCloseTo(bridge.y, 1);
   await view(page, '3D Beta');
   await expect.poll(() => position(page, 'y')).toBeCloseTo(bridge.y, 1);
+});
+
+test('keeps the roof tender reachable and retains the conversation under Dense load', async ({ page }) => {
+  await open(page);
+  const performance = page.locator('summary[aria-label="Performance"]');
+  const visible = page.getByText(/^Visible \d+ cells/);
+  const actors = async () => Number((await visible.innerText()).match(/(\d+) actors/)?.[1] ?? 0);
+  await performance.click();
+  await expect.poll(actors).toBeGreaterThan(0);
+  const baseline = await actors();
+  await page.getByLabel('Stress load').selectOption('dense');
+  await expect.poll(actors).toBeGreaterThan(baseline);
+  await performance.click();
+
+  await launch(page);
+  await move(page, 'y', 18);
+  await move(page, 'x', roof.x, .85);
+  await move(page, 'z', roof.z, .85);
+  await land(page);
+  await expect.poll(() => position(page, 'y')).toBeCloseTo(roof.y, 1);
+  await move(page, 'x', roof.x);
+  await move(page, 'z', roof.z + 2.4);
+  const talk = page.getByRole('button', { name: 'Talk to Layla', exact: true });
+  await expect(talk).toBeEnabled({ timeout: 14_000 });
+  await talk.click();
+  const response = page.getByText('Dyers send orders by ribbon spool.', { exact: false });
+  await expect(response).toBeVisible();
+  await view(page, '2.5D');
+  await expect(response).toBeVisible();
+  await expect.poll(() => position(page, 'y')).toBeCloseTo(roof.y, 1);
+  await page.getByRole('button', { name: 'Close conversation', exact: true }).click();
+  await expect(response).toBeHidden();
+  await performance.click();
+  await expect(page.getByLabel('Stress load')).toHaveValue('dense');
 });
 
 test.describe('phone flight controls', () => {

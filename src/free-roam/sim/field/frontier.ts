@@ -1,3 +1,4 @@
+import { districtRecovery } from '../../districts/simulation';
 import { advanceFoot, blocked, distance } from '../collision';
 import { BASIN_SWORD, FRONTIER_ATTACKS } from '../attackTiming';
 import { ATTACK_CONTACT_TICK, MAX_HEALTH } from '../combat';
@@ -169,6 +170,7 @@ export function advanceFrontier(world: RoamSnapshot): RoamSnapshot {
   const player = { ...next.player, health, hitTick: world.tick };
   if (health > 0) return { ...next, player };
   const recovery = pocketById.get(attacker.pocket)?.shelter ?? POINTS.spawn;
-  return { ...next, player: { ...player, ...onGround(recovery), health: MAX_HEALTH, swingTick: null, speed: 0, gait: 'idle' },
+  return { ...next, player: { ...player, ...districtRecovery(next, onGround(recovery)), health: MAX_HEALTH, swingTick: null, speed: 0, gait: 'idle' },
+    ...(next.district && { district: { ...next.district, opened: null, discovery: null } }),
     notice: 'You recovered at the nearest safe camp.' };
 }

@@ -12,7 +12,7 @@ const fadeTimeout = 320;
 type Props = {
   profile: Profile;
   saved: StorySlot;
-  stage: Exclude<StoryCheckpoint, 'childhood' | 'complete'>;
+  stage: Exclude<StoryCheckpoint, 'childhood' | 'complete' | 'tutorial-complete' | 'open-world'>;
   onBack: () => void;
 };
 
@@ -26,7 +26,7 @@ export function StoryPrologue({ profile, saved, stage, onBack }: Props) {
   const [cover, setCover] = useState<'holding' | 'fading' | 'released'>(() => inOpening ? 'holding' : 'released');
   const [retired, setRetired] = useState(() => !inOpening);
   const still = useRef<HTMLCanvasElement | null>(null);
-  const lesson = inOpening ? null : stage === 'prologue-ready' ? 'sword' : stage === 'sword-trained' ? 'magic' : 'complete';
+  const lesson = inOpening ? null : stage === 'sword-trained' ? 'magic' : 'sword';
   const transitioning = lesson !== null && cover !== 'released';
   const reveal = useCallback(() => setCover((current) => current === 'holding' ? 'fading' : current), []);
   const release = useCallback(() => { still.current = null; setCover('released'); }, []);
@@ -66,7 +66,8 @@ export function StoryPrologue({ profile, saved, stage, onBack }: Props) {
   return <div className={styles.prologue} data-prologue-handoff={transitioning ? cover : undefined}>
     {lesson && <div className={styles.prologueLayer} data-story-checkpoint={stage}>
       {retired && <Suspense fallback={transitioning ? null : <main className="screen-loading" role="status">Opening the courtyard…</main>}>
-        <CourtyardTutorial appearance={appearance} lesson={lesson} onReady={reveal} transitioning={transitioning} onBack={onBack}
+        <CourtyardTutorial appearance={appearance} displayName={certificate?.displayName} lesson={lesson}
+          onReady={reveal} transitioning={transitioning} onBack={onBack}
           onComplete={(completed) => profile.advanceSlot(slot, completed === 'sword' ? 'sword-trained' : 'tutorial-complete')} />
       </Suspense>}
     </div>}

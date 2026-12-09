@@ -40,6 +40,12 @@ const residentDefinitions = [
     jobs: [work(56.5, 122.1, 'tend', 6), work(54.3, 117.0, 'well', 4), work(50.4, 120.2, 'rest', 5)], rest: work(50.4, 120.2, 'lantern', 8) },
   { id: 'road-guide', name: 'Rafi · Trail guide', lines: 'Loaded wagons stay on the wide road. The cut through the canyon is better on foot.',
     jobs: [work(0.2, -2.3, 'rest', 4), work(3.3, -7.7, 'market', 4), work(5, -10.7, 'rest', 3)], rest: work(0.2, -2.3, 'lantern', 8) },
+  { id: 'spring-basin-keeper', name: 'Bisan · Basin keeper', lines: 'The high spring feeds this basin through the flume over the wagon road. The spillway steps wind back up to the growers’ yard.',
+    jobs: [work(-102.4, 93.48, 'well', 8), work(-101.8, 94.5, 'tend', 6), work(-102.15, 95.02, 'rest', 5)],
+    rest: work(-102.15, 95.02, 'lantern', 9) },
+  { id: 'spring-reed-weaver', name: 'Zeina · Reed weaver', lines: 'I lay clean screens here before taking them uphill. Take the southern path if you’re looking for Skitterbank.',
+    jobs: [work(-101.8, 98.95, 'tend', 7), work(-101.04, 99.1, 'market', 6), work(-101.68, 96.9, 'rest', 4)],
+    rest: work(-101.68, 96.9, 'lantern', 8) },
 ] as const;
 
 export const RESIDENT_JOBS = new Map(residentDefinitions.map(({ id, jobs, rest }) => [id as string, { jobs, rest }]));

@@ -1,7 +1,7 @@
 import { Group, type Object3D } from 'three';
 import type { FaceReaction } from '../faceDrawing';
 import type { createMukaeb } from '../rig/character';
-import { jointChannels, type Face, type Joint, type JointChannel, type ResolvedPose, type Vec3 } from './model';
+import { jointChannels, unitScale, type Face, type Joint, type JointChannel, type ResolvedPose, type Vec3 } from './model';
 import { makeItem, makeShield, makeSword } from './props';
 
 const nodeNames: Record<JointChannel, string> = {
@@ -23,6 +23,16 @@ function applyJoint(node: Object3D, rest: Vec3, joint: Joint) {
   const [x, y, z] = joint.position;
   node.position.set(rest[0] + x, rest[1] + y, rest[2] + z);
   node.rotation.set(...joint.rotation);
+}
+
+function scaleableVisual(id: JointChannel, node: Object3D) {
+  if (id === 'leftFoot' || id === 'rightFoot') return { node, size: node.scale.toArray() };
+  if (id !== 'leftHand' && id !== 'rightHand') return undefined;
+  const visual = new Group();
+  visual.name = 'hand-visual';
+  visual.add(...[...node.children]);
+  node.add(visual);
+  return { node: visual, size: unitScale };
 }
 
 function attachEquipment(actor: Group, getNode: (id: JointChannel) => Object3D) {
@@ -71,13 +81,23 @@ export function attachAnimationRig(rig: ReturnType<typeof createMukaeb>, options
     if (!target) throw new Error(`Missing character animation joint ${id}`);
     return target;
   }
-  const joints = jointChannels.map((id) => ({ id, node: getNode(id), rest: animationJointRests[id] }));
+  const joints = jointChannels.map((id) => {
+    const node = getNode(id);
+    return { id, node, rest: animationJointRests[id], visual: scaleableVisual(id, node) };
+  });
   const equipment = options.equipment !== false ? attachEquipment(actor, getNode) : undefined;
   return {
     apply(pose: ResolvedPose) {
       actor.rotation.y = pose.turn;
       actor.visible = !pose.hidden;
-      for (const { id, node, rest } of joints) applyJoint(node, rest, pose[id]);
+      for (const { id, node, rest, visual } of joints) {
+        const joint = pose[id];
+        applyJoint(node, rest, joint);
+        if (visual) {
+          const [x, y, z] = joint.meshScale ?? unitScale;
+          visual.node.scale.set(visual.size[0] * x, visual.size[1] * y, visual.size[2] * z);
+        }
+      }
       equipment?.(pose);
       if (pose.faceReaction) rig.setFaceReaction(`face:${JSON.stringify(pose.faceReaction)}`, pose.faceReaction);
       else rig.setFaceReaction(`animation:${pose.face}`, reactions[pose.face]);

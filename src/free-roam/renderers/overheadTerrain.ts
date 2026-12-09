@@ -1,5 +1,7 @@
 import { Container, Graphics, GraphicsContext } from 'pixi.js';
 import { depth, project } from '../../playground/renderers/projection';
+import { placeDistrictArt } from '../districts/districtArt';
+import type { DistrictMode } from '../districts/model';
 import { getRoamLoad } from '../performance/load';
 import type { RoamFrame } from '../sceneTypes';
 import { groundHeight } from '../sim/terrain';
@@ -15,7 +17,7 @@ type Painter = ReturnType<typeof makeLandscapePaint>;
 type Artwork = { art: Graphics; paint: (art: GraphicsContext, painter: Painter) => void };
 type Authored = { artwork: Artwork; minX: number; minY: number; maxX: number; maxY: number; count: number;
   cutaway?: NonNullable<PropGroup['cutaway']> & { x: number; z: number } };
-type Grounds = { floors: Container; pads: Container; solids: Container; authored: Authored[]; backdrop?: Artwork; lighting?: string };
+type Grounds = { floors: Container; pads: Container; authored: Authored[]; backdrop?: Artwork; lighting?: string };
 type Page = { center: { x: number; y: number }; floor: Artwork; rocks: Artwork; count: number };
 type LightingPass = {
   zone: Zone; revision: string; painter: Painter; floor: number; place: number; places: Artwork[];
@@ -23,27 +25,24 @@ type LightingPass = {
 };
 const revisionOf = ({ lift, tint, shade }: OverheadFaceLight) => `${lift}/${tint}/${shade}`;
 
-function sublayers(ground: Container, groundDetails: Container, objects: Container): Grounds {
+function sublayers(ground: Container, groundDetails: Container): Grounds {
   const floors = new Container({ sortableChildren: true });
   const pads = new Container();
-  const solids = new Container({ sortableChildren: true });
   ground.addChild(floors);
   groundDetails.addChild(pads);
-  objects.addChild(solids);
-  return { floors, pads, solids, authored: [] };
+  return { floors, pads, authored: [] };
 }
 
 function setVisible(set: Grounds, visible: boolean) {
   set.floors.visible = visible;
   set.pads.visible = visible;
-  set.solids.visible = visible;
   for (const { artwork } of set.authored) artwork.art.visible = visible;
 }
 
 export function makeOverheadTerrain(ground: Container, groundDetails: Container, objects: Container,
   materials: ReturnType<typeof makeOverheadMaterials>, prepare: (context: GraphicsContext) => void) {
-  const outside = sublayers(ground, groundDetails, objects);
-  const inside = sublayers(ground, groundDetails, objects);
+  const outside = sublayers(ground, groundDetails);
+  const inside = sublayers(ground, groundDetails);
   const stream = createDetailStream();
   const pages: Page[] = [];
   let pass: LightingPass | undefined;
@@ -97,10 +96,11 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
     return true;
   }
 
-  function authored(zone: Zone, set: Grounds, painter: Painter) {
-    const groups = placeArt(zone).filter(({ roof }) => !roof);
+  function authored(zone: Zone, set: Grounds, painter: Painter, mode?: DistrictMode) {
+    const groups = [...placeArt(zone, mode), ...placeDistrictArt(zone, mode)].filter(({ roof }) => !roof);
     for (const group of groups) {
-      const onGround = (piece: (typeof group.boxes)[number]) => piece.h <= .13 && piece.y < group.y + .18;
+      const onGround = (piece: (typeof group.boxes)[number]) => !group.cutaway && piece.h <= .13
+        && piece.y < group.y + .18 && piece.y <= groundHeight(piece.x, piece.z) + .2;
       const floor = group.boxes.filter(onGround);
       const above = group.boxes.filter((piece) => !onGround(piece));
       if (above.length) {
@@ -123,7 +123,7 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
     return groups.reduce((total, group) => total + group.boxes.length, 0);
   }
 
-  function openOutside(painter: Painter) {
+  function openOutside(painter: Painter, mode?: DistrictMode) {
     const horizon = horizonFloor();
     outside.backdrop = makeArt(painter, (g, colors) => paintGround(g, horizon, colors));
     outside.backdrop.art.zIndex = -10_000;
@@ -136,14 +136,14 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
       outside.pads.addChild(rocks.art);
       pages.push({ center: project(x, groundHeight(x, z) * .6, z), floor, rocks, count: base.length });
     }
-    return authored('basin', outside, painter);
+    return authored('basin', outside, painter, mode);
   }
 
-  function openInside(painter: Painter) {
+  function openInside(painter: Painter, mode?: DistrictMode) {
     const tiles = cisternFloor();
     inside.backdrop = makeArt(painter, (g, colors) => paintGround(g, tiles, colors, 'brick'));
     inside.floors.addChild(inside.backdrop.art);
-    return authored('cistern', inside, painter);
+    return authored('cistern', inside, painter, mode);
   }
 
   function authoredVisible(set: Grounds, center: { x: number; y: number }, extentX: number, extentY: number, player: Position) {
@@ -163,15 +163,15 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
   }
 
   function draw(zone: Zone, x: number, z: number, air: number, center: { x: number; y: number }, extentX: number, extentY: number,
-    frame: RoamFrame, light: OverheadFaceLight, player: Position) {
+    frame: RoamFrame, light: OverheadFaceLight, player: Position, mode?: DistrictMode) {
     const outdoors = zone === 'basin';
     const set = outdoors ? outside : inside;
     const revision = revisionOf(light);
     if (zone !== zoneBefore) {
       if (set.lighting === undefined) {
         const painter = makeLandscapePaint(light, materials);
-        if (outdoors) outsideAuthored = openOutside(painter);
-        else insideAuthored = openInside(painter);
+        if (outdoors) outsideAuthored = openOutside(painter, mode);
+        else insideAuthored = openInside(painter, mode);
         set.lighting = revision;
       }
       setVisible(outside, outdoors);
@@ -203,7 +203,7 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
       const art = new Graphics();
       const boxes = cellDecoration(cell, stress.get(cell.key) ?? [], true);
       paintSolids(art, boxes);
-      outside.solids.addChild(art);
+      outside.pads.addChild(art);
       return { boxes: boxes.length, setOpacity: (amount) => { art.alpha = amount; art.visible = amount > 0; }, destroy: () => art.destroy() };
     }, frame.reducedMotion);
     return { cells: detail.visibleCells, blocks: detail.blocks + baseCount + staticBlocks, builds: detail.builds,
@@ -218,7 +218,7 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
       for (const context of retired) context.destroy();
       for (const set of [outside, inside]) {
         for (const { artwork: { art } } of set.authored) if (art.parent === objects) art.destroy({ context: true });
-        for (const layer of [set.floors, set.pads, set.solids]) layer.destroy({ children: true, context: true });
+        for (const layer of [set.floors, set.pads]) layer.destroy({ children: true, context: true });
       }
     },
   };

@@ -31,10 +31,10 @@ async function setup(host: HTMLElement, onUnavailable: () => void) {
   }
 }
 
-export async function mountOrigin(host: HTMLElement, appearance: MukaebAppearance, onUnavailable: () => void, animatic: boolean) {
+export async function mountOrigin(host: HTMLElement, appearance: MukaebAppearance, onUnavailable: () => void, animatic: boolean, grewUp = false) {
   const stage = await setup(host, onUnavailable);
   const { surface, camera, view, scene, style } = stage;
-  let cast: ReturnType<typeof makeOriginCharacters> | undefined;
+  let cast: ReturnType<typeof makeOriginCharacters> | ReturnType<typeof makeOriginAnimatic> | undefined;
   let previousDaylight = -1;
 
   function destroy() {
@@ -44,19 +44,20 @@ export async function mountOrigin(host: HTMLElement, appearance: MukaebAppearanc
   }
 
   try {
-    cast = animatic ? makeOriginAnimatic() : makeOriginCharacters(appearance);
+    cast = animatic ? makeOriginAnimatic() : makeOriginCharacters(appearance, grewUp);
     for (const object of cast.objects) view.root.addChild(object);
     return {
       draw(seconds: number, reducedMotion: boolean) {
         surface.draw(() => {
-          const { eye, target, fov } = originCamera(seconds, surface.size.width / surface.size.height, reducedMotion);
+          const { eye, target, fov } = originCamera(seconds, surface.size.width / surface.size.height, reducedMotion, grewUp);
           camera.position.set(...eye);
           camera.lookAt({ x: target[0], y: target[1], z: target[2] });
           camera.fov = fov;
           const daylight = Number(seconds >= 55);
           if (daylight !== previousDaylight) { style(daylight); previousDaylight = daylight; }
-          scene.draw({ seconds, reducedMotion, daylight, lanternLit: false });
-          cast?.draw(seconds, reducedMotion);
+          const lantern = cast?.draw(seconds, reducedMotion);
+          const lanternPosition = lantern ? { x: lantern[0], y: lantern[1], z: lantern[2] } : undefined;
+          scene.draw({ seconds, reducedMotion, daylight, lanternLit: !!lantern, lanternPosition });
         });
       },
       destroy,

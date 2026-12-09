@@ -5,7 +5,7 @@ import { depth, diamond, groundOval, markerRect, paintStone, project } from '../
 import { avatarConversationRow, avatarRow, bakeGuildGuides, bakeSprites, guideConversationRow, spriteFloorAnchor, spriteUnitsPerPixel } from '../playground/renderers/spriteAtlas';
 import { createSurface } from '../playground/renderers/surface';
 import { traceTiles } from './labScenery';
-import { createStationLabels, labArt, showDeskSign, stationFocused, type MountLabView } from './labRender';
+import { createStationLabels, labArt, showDeskSign, showLandmark, stationFocused, type MountLabView } from './labRender';
 import { buildNeighborhoodOverhead } from './labNeighborhoodOverhead';
 import { shopPanelStacks, shopPanelWidth } from './labConversationCamera';
 import { workingClerk } from './labGuildWork';
@@ -117,7 +117,7 @@ export const mount: MountLabView = async (host, appearance, callbacks, art = lab
           drawNeighborhood?.(snapshot, frame, effects);
           landmarks.forEach((site, index) => {
             const point = project(site.x, site.height, site.z);
-            const visible = !snapshot.open && motion.z > site.z - 1.35 && Math.hypot(motion.x - site.x, motion.z - site.z) < 19;
+            const visible = showLandmark(site, snapshot);
             signs.place(index, visible ? { x: world.x + point.x * scale, y: world.y + point.y * scale } : null);
           });
           if (!neighborhood && frame.cargo) for (const crate of art.cargo ?? []) paintStone(effects, crate);

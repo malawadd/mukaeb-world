@@ -15,6 +15,8 @@ Opening a counter brings the merchant into an eye-level view with the menu along
 
 Practice mode keeps its own inventory and currency balances in the fixture book. It starts each visitor with 40 Windscar Marks. Testnet mode reads each wallet’s ERC-20 balances and projects verified receipts into its own inventory. The **Caravan Mint**, just east of the gate, offers repeatable **100 WIND** purses in both modes.
 
+Windscar’s Practice salt contract packs one crate at Glasswind, weighs it at East Waystation, and hands it to the provisioner at Caravan Court. A completed shipment adds one crate to the provisioner’s shelf and records a 3 WIND payout in the ledger. Each Practice instance funds eight shipments. The market session remembers one active shipment per browser, and cancelling releases its reservation. The contract uses the same Lab origin as the Practice market.
+
 The connected Testnet purse refreshes while the tab is visible and when you return to it. The market rechecks submitted bank and shop receipts even after you close the counter. Once it verifies a receipt, it reads both currencies at the same Sepolia block, at or after that receipt.
 
 Choose **Ask the merchant** at the Glasswind outfitter, the Windscar provisioner, or the original staffed stall. In Practice and Testnet, these sellers can answer open-ended questions with their own voice using the local Codex runner and the recent turns in that conversation. Prices, stock, payments, and bargaining replies use the market rules. At a licensed pitch, the clerk follows the owner's reviewed mandate. The market uses authored replies when Codex is unavailable or the preview starts with `--no-codex`.

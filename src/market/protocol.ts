@@ -37,9 +37,23 @@ export type MarketPool = 'standard' | 'guarded';
 export type MarketHex = `0x${string}`;
 export type MarketTransaction = { to: MarketHex; data: MarketHex; value: '0x0'; label: string };
 export type MarketReceipt = { url: string; reference: string };
+export type WindscarFreightStage = 'accepted' | 'packed' | 'weighed' | 'received' | 'cancelled';
+export type WindscarShipment = { id: string; stage: WindscarFreightStage };
+export type WindscarFreightAction =
+  | { type: 'status' }
+  | { type: 'accept'; after?: string }
+  | { type: 'pack' | 'weigh' | 'receive' | 'cancel'; id: string };
+export type WindscarFreightReceipt = { id: string; payout: 3; currency: 'WIND'; stockAdded: 1 };
+export type WindscarFreightSnapshot = {
+  shipment: WindscarShipment | null;
+  receipt: WindscarFreightReceipt | null;
+  available: number;
+  stock: number;
+  wind: string;
+};
 export type MarketSettlement = {
   id: string;
-  kind: 'exchange' | 'checkout' | 'restock' | 'credit' | 'guild';
+  kind: 'exchange' | 'checkout' | 'restock' | 'credit' | 'guild' | 'freight';
   status: 'ready' | 'pending' | 'confirmed' | 'held' | 'failed';
   message: string;
   expiresAt?: number;
@@ -72,6 +86,7 @@ export type MarketSnapshot = {
 };
 export type MarketCommand =
   | { type: 'guild'; action: GuildCommand }
+  | { type: 'windscar-freight'; action: WindscarFreightAction }
   | { type: 'snapshot' | 'claim-stall' | 'assign-clerk' | 'deliver' | 'disconnect' }
   | { type: 'talk'; station: MarketStation; message: string; history?: MarketDialogueTurn[] }
   | { type: 'restock'; id: string }
@@ -96,4 +111,5 @@ export type MarketResponse = {
   guildSalePlan?: GuildSalePlan;
   guildOrderPreview?: GuildOrderPreview;
   guildGoal?: GuildClerkGoal;
+  windscarFreight?: WindscarFreightSnapshot;
 };

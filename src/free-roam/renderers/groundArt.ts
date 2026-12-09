@@ -3,9 +3,11 @@ import { ROADS } from '../sim/layout';
 import { BASIN_HALF, CHUNK_SIZE, CISTERN_HALF_DEPTH, CISTERN_HALF_WIDTH, GROUND_TILE_SIZE, clamp, groundHeight, nearestSegment } from '../sim/terrain';
 import type { Point, Position, Road } from '../sim/types';
 import { blendColor, terrainColor } from './artPalette';
-import { box, hash, palette, shade, type CubeArt } from './cubeArt';
+import { hash, shade, type CubeArt } from './cubeArt';
+import { terrainDressing } from './terrainDressing';
+import { terrainGradient } from './terrainShading';
 
-export type Tile = { corners: [Position, Position, Position, Position]; color: number };
+export type Tile = { corners: [Position, Position, Position, Position]; color: number; terrainShade?: number };
 export type Cell = Point & { column: number; row: number; key: string };
 type Segment = { start: Point; end: Point; width: number; kind: Road['kind'] };
 type GroundPage = { x: number; z: number; tiles: readonly Tile[]; base: readonly CubeArt[] };
@@ -14,6 +16,8 @@ const halfCells = BASIN_HALF / CHUNK_SIZE;
 const roadsByCell = new Map<string, Segment[]>();
 const roadColors = { wagon: 0xd6ac80, canyon: 0xc49372, ridge: 0xdac29a };
 const pageWidth = CHUNK_SIZE * 4;
+const colorRow = BASIN_HALF * 2 / GROUND_TILE_SIZE + 1;
+const vertexColors = new Uint32Array(colorRow * colorRow);
 
 export const basinCells: readonly Cell[] = Array.from({ length: halfCells * 2 }, (_, rowIndex) => {
   const row = rowIndex - halfCells;
@@ -41,19 +45,41 @@ for (const road of ROADS) {
   }
 }
 
-export function groundColor(cell: Cell, x: number, z: number, y: number) {
-  const base = terrainColor(x, z, y);
-  let roadColor = base;
+function roadAt(cell: string, x: number, z: number) {
+  let color = 0;
   let weight = 0;
-  for (const road of roadsByCell.get(cell.key) ?? []) {
+  for (const road of roadsByCell.get(cell) ?? []) {
     const distance = nearestSegment(x, z, road.start, road.end).distance;
-    const blend = clamp((road.width * .5 + .85 - distance) / 1.22, 0, 1);
+    const blend = clamp((road.width * .5 + .95 - distance) / 1.37, 0, 1);
     if (blend > weight) {
-      roadColor = roadColors[road.kind];
+      const rut = road.kind === 'wagon' ? clamp(1 - Math.abs(distance - road.width * .225) / .92, 0, 1) * .12 : 0;
+      const edge = clamp((distance - road.width * .29) / road.width, 0, .23);
+      color = shade(roadColors[road.kind], 1 - rut + edge);
       weight = blend;
     }
   }
-  return blendColor(base, roadColor, .63 * weight);
+  return { color, weight };
+}
+
+function colorAt(cell: string, x: number, z: number, y: number, slope: number) {
+  const base = terrainColor(x, z, y, slope);
+  const road = roadAt(cell, x, z);
+  return blendColor(base, road.color, .68 * road.weight);
+}
+
+export function groundColor(cell: Cell, x: number, z: number, y: number, slope = 0) {
+  return colorAt(cell.key, x, z, y, slope);
+}
+
+export function terrainVertexColor(x: number, z: number) {
+  const index = (z + BASIN_HALF) / GROUND_TILE_SIZE * colorRow + (x + BASIN_HALF) / GROUND_TILE_SIZE;
+  if (!vertexColors[index]) {
+    const column = Math.min(halfCells - 1, Math.floor(x / CHUNK_SIZE));
+    const row = Math.min(halfCells - 1, Math.floor(z / CHUNK_SIZE));
+    const gradient = terrainGradient(x, z);
+    vertexColors[index] = colorAt(loadCellKey(column, row), x, z, groundHeight(x, z), Math.hypot(gradient.x, gradient.z));
+  }
+  return vertexColors[index];
 }
 
 export function groundTiles(cell: Cell): Tile[] {
@@ -66,7 +92,11 @@ export function groundTiles(cell: Cell): Tile[] {
   for (let z = back; z < front; z += step) for (let x = left; x < right; x += step) {
     const corners = [at(x, z), at(x, z + step), at(x + step, z + step), at(x + step, z)] satisfies Tile['corners'];
     const y = corners.reduce((sum, point) => sum + point.y, 0) * .25;
-    result.push({ corners, color: groundColor(cell, x + step * .5, z + step * .5, y) });
+    const centerX = x + step * .5, centerZ = z + step * .5;
+    const gradient = terrainGradient(centerX, centerZ);
+    const slope = Math.hypot(gradient.x, gradient.z);
+    const directional = (gradient.x * -.57 + gradient.z * .82) / Math.hypot(slope, 1);
+    result.push({ corners, color: groundColor(cell, centerX, centerZ, y, slope), terrainShade: .98 + directional * .19 });
   }
   return result;
 }
@@ -88,20 +118,8 @@ export function cisternFloor(): Tile[] {
 }
 
 export function cellDecoration(cell: Cell, stress: readonly LoadBlock[], fine: boolean) {
-  const art: CubeArt[] = [];
-  const left = cell.column * CHUNK_SIZE, back = cell.row * CHUNK_SIZE;
-  const settlement = Math.abs(left + 8) < 35 && Math.abs(back - 6) < 32;
-  for (let n = fine ? 3 : 0; n < (fine ? 10 : 3); n++) {
-    const x = left + hash(cell.column, cell.row, n * 7 + 1) * CHUNK_SIZE;
-    const z = back + hash(cell.column, cell.row, n * 7 + 2) * CHUNK_SIZE;
-    const y = groundHeight(x, z);
-    if (groundColor(cell, x, z, y) !== terrainColor(x, z, y)) continue;
-    const size = .14 + hash(cell.column, cell.row, n * 7 + 3) ** 2 * (settlement ? .55 : 1.2);
-    const plant = y < 3 && n === 2 && hash(cell.column, cell.row, n * 7 + 4) > .44;
-    art.push(box(x, y - .034, z, size, size * (plant ? .70 : .36), size * .82, plant ? palette.moss : shade(palette.shale, 1.23)));
-    if (plant) art.push(box(x + size * .16, y + size * .48, z, size * .48, size * .52, size * .47, 0x879268));
-  }
-  for (const part of stress) art.push({ ...part, y: groundHeight(part.x, part.z) });
+  const art = terrainDressing(cell, fine, (x, z) => roadAt(cell.key, x, z).weight < .10);
+  for (const part of stress) art.push({ ...part, y: groundHeight(part.x, part.z) + (part.lift ?? 0) });
   return art;
 }
 

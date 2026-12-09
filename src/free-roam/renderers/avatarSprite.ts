@@ -16,6 +16,7 @@ const maxBoundFrames = 64;
 const bakedFrames = new Map<string, HTMLCanvasElement>();
 const anchor = .5 + avatarTargetY * Math.cos(overheadElevation) / avatarWorldSpan;
 type FrameRequest = { clip: Clip; at: number; direction: number };
+type Playback = { clip: Clip; at: number };
 
 function touchEntry<T>(cache: Map<string, T>, key: string, value: T) {
   cache.delete(key);
@@ -111,18 +112,27 @@ export function makeAvatarSprite(appearance: MukaebAppearance) {
     });
   }
 
+  function show({ x, y, z }: { x: number; y: number; z: number }, yaw: number, { clip, at }: Playback) {
+    const direction = facing(yaw);
+    const frames = framesFor(clip);
+    const next = afterFrame(frames, at);
+    sprite.texture = getTexture({ clip, at: frames[Math.max(0, next - 1)], direction });
+    sprite.position.copyFrom(project(x, y, z));
+    return { clip, direction, frames, next };
+  }
+
   return {
     sprite,
     get residentTextures() { return boundFrames.size; },
     apply(world: RoamSnapshot, frame: RoamFrame) {
-      const { clip, at } = avatarPlayback(world, frame);
-      const { x, y, z } = world.player;
-      const direction = facing(avatarFacing(world));
-      const frames = framesFor(clip);
-      const next = afterFrame(frames, at);
-      sprite.texture = getTexture({ clip, at: frames[Math.max(0, next - 1)], direction });
-      sprite.position.copyFrom(project(x, y, z));
+      const { clip, direction, frames, next } = show(world.player, avatarFacing(world), avatarPlayback(world, frame));
       enqueueWarm(warmPlan(world, clip, frames, next, direction));
+    },
+    applyPlayback(position: Parameters<typeof show>[0], yaw: number, playback: Playback) {
+      const { clip, direction, frames, next } = show(position, yaw, playback);
+      const upcoming = frames.slice(next, next + 2);
+      if (clip.playback === 'loop' && next >= frames.length - 1) upcoming.push(frames[0]);
+      enqueueWarm(upcoming.map((at) => ({ clip, at, direction })));
     },
     destroy() {
       disposed = true;

@@ -1,4 +1,6 @@
 import { Container3D } from '@pixi/3d';
+import { placeDistrictArt } from '../districts/districtArt';
+import type { DistrictMode } from '../districts/model';
 import { getRoamLoad } from '../performance/load';
 import type { RoamFrame } from '../sceneTypes';
 import { heightAt } from '../sim/terrain';
@@ -13,9 +15,9 @@ import type { CameraCoverage } from './orbitCamera';
 type MeshFactory = ReturnType<typeof makeMeshBatches>;
 type Cluster = { root: Container3D; x: number; y: number; z: number; radius: number; count: number };
 
-function authoredClusters() {
+function authoredClusters(mode?: DistrictMode) {
   const districts = new Map<string, CubeArt[]>();
-  for (const group of placeArt('basin')) {
+  for (const group of [...placeArt('basin', mode), ...placeDistrictArt('basin', mode)]) {
     if (group.roof) continue;
     const key = `${Math.floor(group.x / 24)}:${Math.floor(group.z / 24)}`;
     const boxes = districts.get(key);
@@ -60,17 +62,17 @@ export function makeMeshTerrain(parent: Container3D, factory: MeshFactory) {
     return () => { release(); root.destroy(); };
   }
 
-  function buildOutside() {
+  function buildOutside(mode?: DistrictMode) {
     const release = [factory.tileMesh(outside, horizonFloor())];
     for (const { tiles, base } of groundPages()) {
       release.push(factory.tileMesh(outside, tiles), addCluster(base));
     }
-    for (const boxes of authoredClusters()) release.push(addCluster(boxes));
+    for (const boxes of authoredClusters(mode)) release.push(addCluster(boxes));
     return release;
   }
 
-  function buildInside() {
-    const art = placeArt('cistern').flatMap(({ boxes, roof }) => roof ? [] : boxes);
+  function buildInside(mode?: DistrictMode) {
+    const art = [...placeArt('cistern', mode), ...placeDistrictArt('cistern', mode)].flatMap(({ boxes, roof }) => roof ? [] : boxes);
     indoorBlocks = art.length;
     return [factory.tileMesh(inside, cisternFloor()), factory.staticCubes(inside, art)];
   }
@@ -92,16 +94,16 @@ export function makeMeshTerrain(parent: Container3D, factory: MeshFactory) {
     return blocks;
   }
 
-  function draw(zone: Zone, player: Player, frame: RoamFrame, coverage: CameraCoverage) {
+  function draw(zone: Zone, player: Player, frame: RoamFrame, coverage: CameraCoverage, mode?: DistrictMode) {
     const outdoors = zone === 'basin';
     outside.visible = outdoors;
     inside.visible = !outdoors;
     if (!outdoors) {
-      insideRelease ??= buildInside();
+      insideRelease ??= buildInside(mode);
       return { cells: 1, blocks: indoorBlocks, builds: 0, evictions: 0,
         residentCells: outsideRelease ? basinCells.length + 1 : 1, residentDetailCells: stream.residentCells };
     }
-    outsideRelease ??= buildOutside();
+    outsideRelease ??= buildOutside(mode);
     const outdoorBlocks = visibleClusters(coverage);
     if (loadBefore !== frame.load) {
       stream.clear();

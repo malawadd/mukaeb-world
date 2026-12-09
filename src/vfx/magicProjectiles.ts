@@ -38,6 +38,10 @@ function travelTicks(id: ProjectileSpell, distance: number) {
   return Math.ceil(distance / PROJECTILE_TRAVEL[id].stride);
 }
 
+export function projectileContactFrame(id: ProjectileSpell, distance: number) {
+  return frameAtTick(getSpell(id).release + travelTicks(id, distance));
+}
+
 function projectilePath(id: ProjectileSpell, from: Vec3, toward: Vec3, t: number): Vec3 {
   const base = mix(from, toward, t);
   if (id !== 'clay-orb') return base;
@@ -173,7 +177,7 @@ export function projectileStudy(id: ProjectileSpell) {
   const release = frameAtTick(releaseTick);
   const variants = outcomes[id].map(({ id: outcome, label: outcomeLabel, target }) => {
     const hitTick = releaseTick + travelTicks(id, Math.hypot(target[0], target[2]));
-    const contactFrame = frameAtTick(hitTick);
+    const contactFrame = projectileContactFrame(id, Math.hypot(target[0], target[2]));
     const finalLabel = outcome === 'expiry' ? 'Range expiry' : outcome === 'receiver' ? 'Receiver contact' : 'Contact';
     return {
       id: outcome, label: outcomeLabel, target, frames: contactFrame + 17,
@@ -192,7 +196,7 @@ export function projectileStudy(id: ProjectileSpell) {
     actor: { species: 'traveler', clip }, target: main.target,
     ...(id === 'clay-orb' ? { radius: claySplashRadius } : {}),
     draw(ctx) {
-      const impact = frameAtTick(releaseTick + travelTicks(id, Math.hypot(ctx.target[0], ctx.target[2])));
+      const impact = ctx.projectileContactFrame ?? projectileContactFrame(id, Math.hypot(ctx.target[0], ctx.target[2]));
       drawProjectile(id, ctx, release, impact);
     },
   });

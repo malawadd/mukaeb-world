@@ -1,28 +1,43 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { MukaebAppearance } from '../character/appearance';
+import type { ReactNode } from 'react';
+import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import { useBasinAudio } from './basinAudio';
 import { BasinSettings } from './BasinSettings';
 import { useCameraInput } from './cameraInput';
+import { DistrictPanel, DistrictStationPanel } from './districts/DistrictPanel';
+import { DistrictFreight } from './districts/DistrictFreight';
+import type { DistrictPreview } from './districts/model';
+import { useDistrictFreight } from './districts/useDistrictFreight';
 import { classicLook, type EnvironmentTime } from './environment';
 import { FieldActivityHud } from './FieldActivityHud';
 import { FieldJournal } from './FieldJournal';
 import { useRoamControls } from './input';
 import { PerformancePanel } from './performance/PerformancePanel';
 import { useBasinPreferences } from './preferences';
-import { RoamControlsHud, RoamLocation } from './RoamHud';
+import { RoamControlsHud, RoamHeader, RoamLocation } from './RoamHud';
+import type { RoamView } from './sceneTypes';
+import type { StoryBasinVisit } from './storyBasinVisit';
 import { useRoamScene } from './useRoamScene';
 import styles from './roam.module.css';
 
-export function FreeRoam({ appearance, onBack }: { appearance: MukaebAppearance; onBack: () => void }) {
+type Props = { appearance: MukaebAppearance; onBack: () => void; preview?: DistrictPreview; previewTools?: ReactNode } & (
+  { storyVisit: StoryBasinVisit; onEnterMarket: (view: RoamView) => void }
+  | { storyVisit?: never; onEnterMarket?: never }
+);
+
+export function FreeRoam({ appearance, onBack, storyVisit, onEnterMarket, preview, previewTools }: Props) {
   const preferences = useBasinPreferences();
   const [previewTime, setPreviewTime] = useState<EnvironmentTime>('live');
   const [showClassic, setShowClassic] = useState(false);
   const look = preferences.value.environment;
   const environment = useMemo(() => ({ ...(showClassic ? classicLook : look), time: previewTime }), [look, previewTime, showClassic]);
-  const scene = useRoamScene(appearance, preferences.value, environment);
+  const scene = useRoamScene(appearance, preferences.value, environment, storyVisit, onEnterMarket, preview);
   const { snapshot, comparing, status } = scene;
+  const freight = useDistrictFreight(snapshot, { enabled: status === 'ready' && !comparing,
+    onResume: scene.resumeFreight, onRepeat: scene.reopenHarvest });
+  scene.markFreight(freight.cartLoaded, freight.ledger?.shipment?.stage === 'received');
   const { player } = snapshot;
-  const controls = useRoamControls(status === 'ready' && !comparing, !!snapshot.dialogue, player.ride === 'flight');
+  const controls = useRoamControls(status !== 'unavailable' && !comparing, !!snapshot.dialogue, player.ride === 'flight', status === 'ready');
   const heading = useRef<HTMLHeadingElement>(null);
   const cameraPad = useRef<HTMLDivElement>(null);
   const { yaw, pitch, zoom } = scene.camera.read();
@@ -33,18 +48,13 @@ export function FreeRoam({ appearance, onBack }: { appearance: MukaebAppearance;
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <button type="button" className={styles.button} onClick={onBack}>Title menu</button>
-        <h1 tabIndex={-1} ref={heading}>Windscar Basin</h1>
-        <div className={styles.views} role="group" aria-label="Free Roam view">
-          <button type="button" aria-pressed={scene.view === 'overhead'} disabled={comparing} onClick={() => scene.chooseView('overhead')}>2.5D</button>
-          <button type="button" aria-pressed={scene.view === 'perspective'} disabled={comparing} onClick={() => scene.chooseView('perspective')}>3D <small>Beta</small></button>
-        </div>
-      </header>
+      <RoamHeader view={scene.view} chooseView={scene.chooseView} disabled={comparing} onBack={onBack} heading={heading} story={!!storyVisit} />
       <section className={styles.world} aria-label="Free Roam world" data-graphics={status}
+        data-appearance-key={appearanceKey(appearance)}
         data-environment={scene.presentedEnvironment?.key} data-environment-switch-ms={scene.presentedEnvironment?.duration}
         data-resident-textures={scene.live.visible.residentTextures ?? 0}
         data-zone={snapshot.zone} data-ride={player.ride} data-gait={player.gait}
+        data-district={snapshot.district?.scenario.id} data-district-focus={snapshot.district?.focus}
         data-camera-yaw={yaw.toFixed(3)} data-camera-pitch={pitch.toFixed(3)} data-camera-zoom={zoom.toFixed(3)}
         data-day-phase={snapshot.life.day.phase} data-deliveries={snapshot.life.delivery.completed}
         data-spell={snapshot.magic.selected} data-focus={snapshot.magic.focus} data-casting={snapshot.magic.cast?.id}
@@ -58,6 +68,10 @@ export function FreeRoam({ appearance, onBack }: { appearance: MukaebAppearance;
         <div className={styles.top}>
           <RoamLocation snapshot={snapshot} />
           <div className={styles.tools}>
+            {!comparing && previewTools}
+            {!comparing && snapshot.district
+              && <DistrictPanel visit={snapshot.district} pin={scene.pinDistrict} reset={scene.reset} player={player} />}
+            {!comparing && <DistrictFreight freight={freight} />}
             <PerformancePanel live={scene.live} report={scene.report} preset={scene.preset} onPresetChange={scene.choosePreset}
               onStart={scene.compare} onStop={scene.stop} ready={status === 'ready'} />
             <BasinSettings value={preferences.value} onChange={preferences.change} onCenter={scene.camera.center} disabled={comparing || status !== 'ready'}
@@ -74,6 +88,7 @@ export function FreeRoam({ appearance, onBack }: { appearance: MukaebAppearance;
           </div>
         )}
         {status === 'ready' && !comparing && <>
+          {snapshot.district && <DistrictStationPanel visit={snapshot.district} choose={scene.chooseWork} />}
           <FieldActivityHud snapshot={snapshot} />
           <RoamControlsHud snapshot={snapshot} controls={controls} reset={scene.reset} />
         </>}

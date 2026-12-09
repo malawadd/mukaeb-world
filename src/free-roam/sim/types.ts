@@ -1,5 +1,6 @@
 import type { LifeState } from './lifeTypes';
 import type { FieldState } from './field/types';
+import type { DistrictVisit } from '../districts/model';
 import type { FrontierState } from './field/frontier';
 import type { WildlifeState } from './field/wildlife';
 import type { SoundState } from './sound';
@@ -72,7 +73,7 @@ export type MonsterState = VehicleState & {
   slowUntil?: number;
 };
 
-export type PromptKind = 'talk' | 'close' | 'horse' | 'drive' | 'board' | 'dismount' | 'enter' | 'exit' | 'cargo-pickup' | 'cargo-drop' | 'field';
+export type PromptKind = 'talk' | 'close' | 'horse' | 'drive' | 'board' | 'dismount' | 'enter' | 'exit' | 'cargo-pickup' | 'cargo-drop' | 'field' | 'market' | 'district';
 export type Prompt = { kind: PromptKind; label: string; id?: string };
 export type Dialogue = { speaker: string; text: string; npcId?: string; startedTick?: number; inspectionPoint?: Position };
 
@@ -83,6 +84,8 @@ export type RoamSnapshot = {
   vehicles: { horse: VehicleState; cart: VehicleState; shuttle: ShuttleState };
   dialogue: Dialogue | null;
   prompt: Prompt | null;
+  marketGate?: 'open' | 'requested';
+  district?: DistrictVisit;
   notice: string | null;
   life: LifeState;
   field: FieldState;
@@ -103,5 +106,6 @@ export type RoamInput = Point & {
   attack: boolean;
   selectSpell?: SpellId;
   cast?: boolean;
+  districtChoice?: string;
 };
 

@@ -1,0 +1,82 @@
+import type { QuestDefinition, QuestSite } from './questTypes';
+
+export const rootsSites = [
+  { id: 'roots-nahla', label: 'Nahla’s cutting shelter', x: 45.3, z: 23.2, person: 'Nahla · Propagator', tone: 0x76994e, outfit: 'grower' },
+  { id: 'roots-ilyas', label: 'Upper orchard graft row', x: 26.3, z: -22.7, person: 'Ilyas · Orchard picker', tone: 0x9f6951, outfit: 'grower' },
+  { id: 'roots-omar', label: 'Omar’s sorting shelter', x: 47.45, z: 31.1, person: 'Omar · Orchard bundler', tone: 0x8d6a9d, outfit: 'grower' },
+  { id: 'roots-bench', label: 'Claybank potting bench', x: 75, z: 31 },
+  { id: 'roots-nursery', label: 'Claybank nursery beds', x: 83, z: 28 },
+  { id: 'roots-herbs', label: 'Claybank shared herb beds', x: 70, z: 35 },
+] satisfies readonly QuestSite[];
+
+export const secondRoots: QuestDefinition = {
+  id: 'second-roots',
+  title: 'Second Roots',
+  summary: 'Save viable lemon-thyme cuttings and decide whether the new stock should be held in reserve or shared.',
+  requires: ['firstWelcome'],
+  entry: 'brief',
+  nodes: {
+    brief: {
+      objective: 'Find Nahla under the southern cutting shelter in the lower orchard.',
+      visits: [{ site: 'roots-nahla',
+        detail: 'Half my leaf bundles dropped before they dried. The kitchen wants lemon-thyme by the next caravan. So does every family saving seed jars. Ilyas has kept a living strain between the high orchard’s graft rows. Ask him which growth survived last year’s dry draw.',
+        choices: [{ id: 'ask-ilyas', label: 'Trace the living strain', next: 'trace',
+          notice: 'Follow the orchard aisle uphill. Ilyas tends the top row past the headgate.' }] }],
+    },
+    trace: {
+      objective: 'Compare Ilyas’s high orchard shoots with last season’s established plants.',
+      visits: [{ site: 'roots-ilyas',
+        detail: 'A flush of pale growth reaches for light between the trees. The established plants have dull stems, pairs of leaf scars and a thumbnail of bark at the heel. Ilyas bundled both so Omar could separate cuttings from leaves for the kitchen.',
+        choices: [{ id: 'record-heel', label: 'Note the bark heel and paired scars', next: 'sort',
+          notice: 'Omar’s southern sorting shelter in the lower orchard has both bundles.' }] }],
+    },
+    sort: {
+      objective: 'Find the viable cuttings at Omar’s sorting shelter.',
+      visits: [{ site: 'roots-omar',
+        detail: 'The white cord holds fragrant loose tips. The rust cord holds slips from the woody base with little heels attached. These were all cut at dawn and need damp wrapping if you take them past the orchard.',
+        choices: [{ id: 'woody', label: 'Wrap the slips with bark heels', next: 'condition',
+          take: { id: 'rootstock-slips', label: 'Heel cuttings in damp cloth', color: 0x767f43 },
+          notice: 'Carry them into Claybank. The potting bench is beside the nearer clay beds.' },
+        { id: 'tips', label: 'Wrap the fragrant loose tips', next: 'condition',
+          take: { id: 'tip-clippings', label: 'Loose herb tips in damp cloth', color: 0x94a851 },
+          notice: 'Carry them to the Claybank bench and see how they sit against the wet grit.' }] }],
+    },
+    condition: {
+      objective: 'Test the cuttings at the Claybank potting bench beside the nearer beds.',
+      visits: [{ site: 'roots-bench',
+        detail: 'The bench has a slot of damp grit and a narrow wooden dibber. The heel needs contact with the grit. Leaves stay above the rim where they can dry.',
+        choices: [{ id: 'set-heel', label: 'Bed the heel cuttings in damp grit', deliver: 'rootstock-slips', next: 'drain',
+          notice: 'The cuttings stand without a tie. Let excess water drain before you take the tray.' },
+        { id: 'set-tips', label: 'Test the loose tips in damp grit', deliver: 'tip-clippings', next: 'recover',
+          notice: 'The bare tips collapse when the grit grips them. A covered reserve by the bench has slips with heels.' }] }],
+    },
+    recover: {
+      objective: 'Open the shaded reserve box by the potting bench.',
+      visits: [{ site: 'roots-bench',
+        detail: 'Nahla keeps one handful in the shade for failed starts. You can still send the loose tips to the kitchen. Under the damp cloth, the old cuttings still have heels.',
+        choices: [{ id: 'reserve', label: 'Use the spare heel cuttings', next: 'drain',
+          notice: 'The spares stay upright when pushed into the grit. The tray can drain.' }] }],
+    },
+    drain: {
+      objective: 'Finish the starter tray before you carry it to either plot.',
+      visits: [{ site: 'roots-bench',
+        detail: 'A pool still shines beneath the tray. Clay feet will lift it clear and let the water escape. The nursery has a shaded rail for keeping future stock. The shared bed has enough live plants to shelter new starts.',
+        choices: [{ id: 'raise-tray', label: 'Set the tray on feet and lift it when drained', next: 'plant',
+          take: { id: 'rootstock-tray', label: 'Drained tray of rooted starts', color: 0x708834 },
+          notice: 'Set the tray out in the farther nursery or the shared herb beds nearest the lower orchard.' }] }],
+    },
+    plant: {
+      objective: 'Choose the nursery or the shared herb beds for Nahla’s healthy starts.',
+      visits: [{ site: 'roots-nursery',
+        detail: 'The shaded nursery has space for a whole tray. Nahla can keep these as parent plants and issue future cuttings. The growers’ reserve will cover the next failed batch.',
+        choices: [{ id: 'keep', label: 'Plant a nursery reserve · 2 marks', deliver: 'rootstock-tray', next: 'done',
+          sets: ['rootsResolved', 'rootsNursery'], reward: 2,
+          notice: 'Nahla labels a row as mother stock. Future cuttings will come from the nursery bed.' }] },
+      { site: 'roots-herbs',
+        detail: 'A woven rail shelters the shared beds. Growers clip from the outside here and leave the center crowns alive. Nahla can pay from the kitchen’s fund when you plant in this row.',
+        choices: [{ id: 'share', label: 'Plant for the shared beds · 3 marks', deliver: 'rootstock-tray', next: 'done',
+          sets: ['rootsResolved', 'rootsHerbs'], reward: 3,
+          notice: 'Nahla spaces the starts along the shared row. Kitchen workers can collect herbs here as the plants establish.' }] }],
+    },
+  },
+};

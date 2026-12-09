@@ -16,12 +16,17 @@ function createControls() {
   const held = new Map<string | number, HoldAction>();
   const tapped = new Set<TapAction>();
   let selected: SpellId | undefined;
+  function clearActions() { tapped.clear(); selected = undefined; }
   return {
     hold: (id: string | number, action: HoldAction) => held.set(id, action),
     release: (id: string | number) => held.delete(id),
     tap: (action: TapAction) => tapped.add(action),
     selectSpell: (spell: SpellId) => { selected = spell; },
-    clear() { held.clear(); tapped.clear(); selected = undefined; },
+    prepareViewSwitch() {
+      for (const id of held.keys()) if (typeof id === 'number' || id.startsWith('button-')) held.delete(id);
+      clearActions();
+    },
+    clear() { held.clear(); clearActions(); },
     read(): RoamInput {
       const actions = new Set(held.values());
       const input = {
@@ -31,8 +36,7 @@ function createControls() {
         interact: tapped.has('interact'), launch: tapped.has('launch'), attack: tapped.has('attack'), cast: tapped.has('cast'),
         selectSpell: selected,
       };
-      tapped.clear();
-      selected = undefined;
+      clearActions();
       return input;
     },
   };
@@ -40,7 +44,7 @@ function createControls() {
 
 export type RoamControls = ReturnType<typeof createControls>;
 
-export function useRoamControls(enabled: boolean, dialogue: boolean, flying: boolean) {
+export function useRoamControls(enabled: boolean, dialogue: boolean, flying: boolean, ready = enabled) {
   const controls = useMemo(createControls, []);
 
   useEffect(() => {
@@ -49,7 +53,7 @@ export function useRoamControls(enabled: boolean, dialogue: boolean, flying: boo
     function keydown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLElement && event.target.matches('input, select, textarea, [contenteditable]')) return;
-      if (!event.repeat && /^Digit[1-6]$/.test(event.code)) {
+      if (ready && !event.repeat && /^Digit[1-6]$/.test(event.code)) {
         event.preventDefault();
         controls.selectSpell(SPELLS[Number(event.code.slice(5)) - 1].id);
         return;
@@ -60,7 +64,7 @@ export function useRoamControls(enabled: boolean, dialogue: boolean, flying: boo
         controls.hold(event.code, hold);
       }
       const tap = event.code === 'Escape' && dialogue ? 'interact' : tapKeys[event.code];
-      if (tap && !event.repeat) {
+      if (ready && tap && !event.repeat) {
         event.preventDefault();
         controls.tap(tap);
       }
@@ -77,7 +81,7 @@ export function useRoamControls(enabled: boolean, dialogue: boolean, flying: boo
       window.removeEventListener('blur', controls.clear);
       document.removeEventListener('visibilitychange', controls.clear);
     };
-  }, [controls, dialogue, enabled, flying]);
+  }, [controls, dialogue, enabled, flying, ready]);
 
   return controls;
 }

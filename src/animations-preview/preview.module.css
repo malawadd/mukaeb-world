@@ -28,6 +28,7 @@
 .back:hover { color: var(--accent); }
 .animationTabs {
   display: flex;
+  flex-wrap: wrap;
   gap: .4rem;
   width: min(100%, 77rem);
   margin: -.55rem auto 1.15rem;

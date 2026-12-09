@@ -1,25 +1,8 @@
+import { spineGeology } from './spineGeology';
 import { SPINE_SURFACES, surfaceTop } from './spineSurfaceLayout';
 import type { Point, Position } from './types';
-
-type Mesa = { x: number; z: number; rx: number; rz: number; top: number };
-
-const mesas: readonly Mesa[] = [
-  { x: -62, z: -10, rx: 34, rz: 28, top: 8.5 },
-  { x: -143, z: 4, rx: 39, rz: 55, top: 18 },
-  { x: -54, z: -98, rx: 53, rz: 56, top: 22 },
-  { x: 12, z: -128, rx: 39, rz: 49, top: 28 },
-  { x: 103, z: -39, rx: 47, rz: 34, top: 13 },
-  { x: 148, z: -47, rx: 36, rz: 47, top: 28 },
-  { x: 113, z: -145, rx: 38, rz: 32, top: 42 },
-  { x: 99, z: -146, rx: 11, rz: 12, top: 44.5 },
-  { x: 140, z: -148, rx: 20, rz: 19, top: 51.5 },
-  { x: -144, z: -102, rx: 29, rz: 33, top: 39 },
-  { x: -145, z: 110, rx: 39, rz: 47, top: 36 },
-  { x: -51, z: 70, rx: 32, rz: 27, top: 9.5 },
-  { x: 1, z: 85, rx: 37, rz: 38, top: 12 },
-  { x: 121, z: 90, rx: 29, rz: 38, top: 11 },
-  { x: 177, z: 55, rx: 21, rz: 39, top: 14 },
-];
+import { spillwayWalk } from './westSpringRoutes';
+import { springRoadApronHeight, westSpringHeight } from './westSpringTerrain';
 
 const approaches = [
   { x: -40, z: 19, y: 0 }, { x: 11.5, z: -57, y: 0 }, { x: 55.5, z: -37, y: 0 },
@@ -28,6 +11,7 @@ const approaches = [
   { x: 72, z: -100, y: 16.3 }, { x: 139, z: 86, y: 3 }, { x: 130, z: 110, y: 3 },
   { x: -116.9, z: -53, y: 2.8 }, { x: -133.5, z: -80, y: 25.8 },
   { x: -124, z: -89, y: 22.4 }, { x: -124, z: 98, y: 26.3 },
+  { x: 159.5, z: 2.2, y: 8.6 },
 ] as const;
 
 const freightStops = [
@@ -42,14 +26,17 @@ function graded(id: string, marks: readonly (readonly [x: number, z: number, y: 
   return { id, width: 3.4, points: marks.map(([x, z, y]): Position => ({ x, z, y })) };
 }
 
+export const northwatchRelayWalk = graded('northwatch-relay-walk', [[-128, -77, 22.4], [-125.8, -77.4, 22.4],
+  [-124, -80, 22.4], [-124, -87, 22.4], [-122.5, -92, 22.4]]);
+
 export const SPINE_GRADED_PATHS = [
   graded('ridge-weather-path', [[108, -128, 32], [104, -119, 30.8], [104, -109, 36.1], [112, -109, 38]]),
   graded('northwatch-lee-path', [[-116.5, -53, 2.8], [-112, -59, 5.8], [-114, -67, 10.8], [-119, -72, 15.4],
     [-122, -72, 17.4], [-125, -73, 20], [-128, -75, 22.4], [-128, -77, 22.4]]),
-  graded('northwatch-relay-walk', [[-128, -77, 22.4], [-125.8, -77.4, 22.4], [-124, -80, 22.4],
-    [-124, -87, 22.4], [-122.5, -92, 22.4]]),
+  northwatchRelayWalk,
   graded('west-spring-switchback', [[-111, 85, 0], [-123, 77, 4.5], [-139, 80, 12.6], [-146, 94, 19.4],
     [-140, 108, 24], [-137, 113, 26.3], [-128, 113, 26.3], [-128, 105.5, 26.3]]),
+  { id: 'west-spring-spillway-walk', width: 2.9, points: spillwayWalk },
 ] as const;
 
 function smooth(min: number, max: number, value: number) {
@@ -101,6 +88,7 @@ function gradeHeight(x: number, z: number, elevation: number) {
 
 export function defineSpineTerrain(outerRoad: readonly Point[], ridgeTrail: readonly Point[]) {
   const wagonProfile = carvePath(outerRoad, 5, 11);
+  const springCarriageway = carvePath(outerRoad, 5, 7.3);
   const ridgeProfile = carvePath(ridgeTrail, 3.05, 6.5);
   const canals = [
     ...carvePath(ridgeTrail, 4, 15), ...path(freightStops, 4, 12),
@@ -108,17 +96,8 @@ export function defineSpineTerrain(outerRoad: readonly Point[], ridgeTrail: read
     ...path(drywashSlalom, 6.5, 13),
   ];
   return (x: number, z: number, base: number) => {
-    let elevation = base;
-    for (const mesa of mesas) {
-      const u = (x - mesa.x) / mesa.rx, v = (z - mesa.z) / mesa.rz;
-      const distanceSquared = u * u + v * v;
-      if (distanceSquared >= 1) continue;
-      const rise = mesa.top * (1 - smooth(.16, 1, distanceSquared));
-      const step = 2.1, band = Math.floor(rise / step);
-      const terraced = step * (band + smooth(.16, .89, rise / step - band));
-      elevation = Math.max(elevation, terraced);
-    }
-    if (elevation > base) elevation = base + (elevation - base) * pathWeight(x, z, canals);
+    let elevation = base + (spineGeology(x, z, base) - base) * pathWeight(x, z, canals);
+    elevation = westSpringHeight(x, z, elevation);
     const gradedHeight = gradeHeight(x, z, elevation);
     if (gradedHeight !== elevation) elevation += (gradedHeight - elevation) * pathWeight(x, z, ridgeProfile);
     for (const surface of SPINE_SURFACES) {
@@ -133,6 +112,8 @@ export function defineSpineTerrain(outerRoad: readonly Point[], ridgeTrail: read
       const distance = Math.hypot(x - toe.x, z - toe.z);
       if (distance < 7) elevation += (toe.y - elevation) * (1 - smooth(3, 7, distance));
     }
-    return elevation > 0 ? elevation * pathWeight(x, z, wagonProfile) : elevation;
+    const road = x < -110 && x > -128 && z > 100 && z < 135 ? springCarriageway : wagonProfile;
+    const clipped = elevation > 0 ? elevation * pathWeight(x, z, road) : elevation;
+    return springRoadApronHeight(x, z, clipped);
   };
 }

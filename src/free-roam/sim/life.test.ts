@@ -101,7 +101,7 @@ describe('Windscar daily life and cargo', () => {
     expect(inTransit.vehicles.shuttle).toEqual(shuttleAt(inTransit.tick));
   });
 
-  it('keeps six residents walking and preserves work through cistern visits', () => {
+  it('keeps eight residents walking and preserves work through cistern visits', () => {
     const start = createRoam();
     const elsewhere = place(start, { x: POINTS.portal.x, z: POINTS.portal.z + 1 });
     const downstairs = run(elsewhere, 1, { interact: true });
@@ -118,8 +118,8 @@ describe('Windscar daily life and cargo', () => {
     expect(back.zone).toBe('basin');
     expect(supply(back).completed).toBe(1);
     const residents = back.life.npcs.filter(({ role }) => role === 'resident');
-    expect(residents).toHaveLength(6);
-    expect(walking.size).toBe(residents.length);
+    expect(residents).toHaveLength(8);
+    expect(walking).toEqual(new Set(residents.map(({ id }) => id)));
     expect(back.life.day).toEqual(dayAt(back.tick));
   });
 });

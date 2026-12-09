@@ -8,7 +8,7 @@ export const effectIds = [
 ] as const;
 export type EffectId = typeof effectIds[number];
 export type Vec3 = readonly [number, number, number];
-export type Joint = { position: Vec3; rotation: Vec3 };
+export type Joint = { position: Vec3; rotation: Vec3; meshScale?: Vec3 };
 export type Face = 'neutral' | 'focused' | 'hurt' | 'effort' | 'happy' | 'blink' | 'rest';
 export type Equipment = 'none' | 'hand' | 'back';
 export type Item = 'none' | 'cube' | 'bread' | 'bitten-bread' | 'bottle';
@@ -35,6 +35,7 @@ type ClipDefinition = {
 export type Clip = Required<ClipDefinition>;
 
 const zero: Vec3 = [0, 0, 0];
+export const unitScale: Vec3 = [1, 1, 1];
 const neutral: Joint = { position: zero, rotation: zero };
 
 export function joint(x = 0, y = 0, z = 0, pitch = 0, yaw = 0, roll = 0): Joint {
@@ -71,7 +72,10 @@ export function sampleClip(clip: Clip, frame: number): ResolvedPose {
     const a = start[id] ?? neutral;
     if (weight === 0) return a;
     const b = end[id] ?? neutral;
-    return { position: blend(a.position, b.position, weight), rotation: blend(a.rotation, b.rotation, weight) };
+    return {
+      position: blend(a.position, b.position, weight), rotation: blend(a.rotation, b.rotation, weight),
+      ...(a.meshScale || b.meshScale ? { meshScale: blend(a.meshScale ?? unitScale, b.meshScale ?? unitScale, weight) } : {}),
+    };
   }
   return {
     body: channel('body'), leftHand: channel('leftHand'), rightHand: channel('rightHand'),

@@ -12,6 +12,7 @@ import styles from './story.module.css';
 
 const Creator = lazy(() => import('../creator/Creator').then(({ Creator }) => ({ default: Creator })));
 const Childhood = lazy(() => import('../origin/Childhood').then(({ Childhood }) => ({ default: Childhood })));
+const StoryWorld = lazy(() => import('./StoryWorld').then(({ StoryWorld }) => ({ default: StoryWorld })));
 const openSlots = () => { window.location.hash = '/story'; };
 
 function SavedStory({ profile, saved, certificateRoute }: { profile: Profile; saved: StorySlot; certificateRoute: boolean }) {
@@ -32,6 +33,10 @@ function SavedStory({ profile, saved, certificateRoute }: { profile: Profile; sa
       }} />;
   }
 
+  if (stage === 'tutorial-complete' || stage === 'open-world') {
+    return <StoryWorld key={saved.saveId} appearance={appearance} stage={stage} onBack={openSlots}
+      onFinishTour={() => profile.advanceSlot(slot, 'open-world')} />;
+  }
   if (stage !== 'childhood' && stage !== 'complete') return <StoryPrologue profile={profile} saved={saved} stage={stage} onBack={openSlots} />;
 
   if (stage === 'childhood') {

@@ -3,6 +3,7 @@ import { marketDefinition, type MarketCoin, type MarketHex, type MarketItem, typ
   type MarketPool, type MarketQuote, type MarketSeller, type MarketSettlement, type MarketSnapshot } from '../../src/market/protocol';
 import type { CreditTransaction } from './credit-chain';
 import type { GuildJournal } from './guild-book';
+import type { WindscarProcurement } from './windscar-freight';
 
 type Player = { bag: Record<MarketItem, number>; coins: Record<MarketCoin, number>; delivered: boolean };
 type Stall = { owner: string; clerk: boolean; item: MarketItem | null; price: number | null };
@@ -24,6 +25,7 @@ export type MarketBook = {
   usedHashes: Record<string, string>;
   balanceBlocks?: Record<string, string>;
   guild?: GuildJournal;
+  windscarFreight?: WindscarProcurement;
   restock: { id: string; until: number } | null;
   workerAttempts: number[];
   pool: Record<MarketPool, { WIND: number; GLASS: number; netOutflow: number }>;

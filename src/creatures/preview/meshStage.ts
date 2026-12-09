@@ -2,20 +2,19 @@ import '@pixi/3d/webgl';
 import { Camera3D, DirectionalLight, View3D } from '@pixi/3d';
 import { Graphics } from 'pixi.js';
 import { attachAnimationRig } from '../../character/animations/rig';
-import { getClip } from '../../character/animations/catalog';
 import { CAMERA_ELEVATION, directionYaw } from '../../character/animations/framing';
-import { sampleClip as sampleMukaeb } from '../../character/animations/model';
 import { createNativeObject, createNativeRig } from '../../playground/renderers/pixiRig';
 import { createSurface } from '../../playground/renderers/surface';
 import { creatureClip, speciesCatalog } from '../catalog';
-import { stagePosition, type Actor, type StageActor } from '../encounterModel';
+import { stagePosition, type StageActor } from '../encounterModel';
 import { sampleClip } from '../model';
 import { buildProp } from './props';
 import { paintEffects, paintFloor, paintGroundEffects, stageLayout, type Mount } from './stage';
 import { makeWarden, poseWarden } from '../../vfx/warden';
+import { dressTraveler, travelerLook, travelerPose } from './traveler';
 
 type Native = ReturnType<typeof createNativeObject>;
-type ActorObject = Native & { pose(actor: StageActor): void; species: Actor };
+type ActorObject = Native & { pose(actor: StageActor): void; key: string };
 
 export const mount: Mount = async (host, appearance, onUnavailable) => {
   const surface = await createSurface(host, { onUnavailable }, { background: 0, backgroundAlpha: 0 });
@@ -23,23 +22,24 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
   const props = new Map<string, Native>();
   const floor = new Graphics(), groundEffects = new Graphics(), effects = new Graphics();
 
-  function buildActor(species: Actor): ActorObject {
+  function buildActor({ species, wardrobe }: StageActor, look: typeof appearance, key: string): ActorObject {
     if (species === 'traveler') {
       let animation: ReturnType<typeof attachAnimationRig> | undefined;
-      const native = createNativeRig(appearance, (rig) => { animation = attachAnimationRig(rig); });
-      return { ...native, species, pose(actor) {
-        const clip = getClip(actor.clip);
-        if (!clip) throw new Error(`Missing Traveler clip ${actor.clip}`);
-        animation!.apply(sampleMukaeb(clip, actor.frame));
+      const native = createNativeRig(look, (rig) => {
+        dressTraveler(rig, wardrobe);
+        animation = attachAnimationRig(rig);
+      });
+      return { ...native, key, pose(actor) {
+        animation!.apply(travelerPose(actor));
       } };
     }
     if (species === 'warden') {
       const rig = makeWarden();
-      return { ...createNativeObject(rig.root), species, pose(actor) { poseWarden(rig, actor.clip, actor.frame); } };
+      return { ...createNativeObject(rig.root), key, pose(actor) { poseWarden(rig, actor.clip, actor.frame); } };
     }
     const rig = speciesCatalog[species].createRig();
     const native = createNativeObject(rig.root);
-    return { ...native, species, pose(actor) { rig.apply(sampleClip(creatureClip(species, actor.clip), actor.frame)); } };
+    return { ...native, key, pose(actor) { rig.apply(sampleClip(creatureClip(species, actor.clip), actor.frame)); } };
   }
 
   function destroy() {
@@ -72,16 +72,19 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
           paintGroundEffects(groundEffects, frame, layout);
           const present = new Set<string>();
           for (const actor of frame.actors) {
+            const { key, look } = actor.species === 'traveler' ? travelerLook(actor, appearance)
+              : { key: actor.species, look: appearance };
             let mesh = actors.get(actor.id);
-            if (mesh?.species !== actor.species) {
+            if (mesh?.key !== key) {
               mesh?.destroy();
-              mesh = buildActor(actor.species);
+              mesh = buildActor(actor, look, key);
               actors.set(actor.id, mesh);
               view.root.addChild(mesh.root);
             }
             mesh.pose(actor);
             mesh.root.position.set(...stagePosition(actor.position, frame));
             mesh.root.rotation.y = directionYaw(actor.direction + frame.direction);
+            mesh.root.scale.set(actor.scale ?? 1);
             mesh.sync();
             present.add(actor.id);
           }

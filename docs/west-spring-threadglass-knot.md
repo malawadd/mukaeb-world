@@ -1,0 +1,9 @@
+# Threadglass latch ties
+
+Running chalk replays the recorded positions and timing. To give a worker more time at the latch, finish on the last plate and record a short dwell before releasing the Warden with J. Felt extends the recording capacity and the end-of-trail hold.
+
+Knot chalk lights a gold eye on the last plate of the current sequence. Press E while recording inside the eye to tie that actual footprint to the latch. The recorder can continue toward the handle or finish elsewhere. During a correct replay, the Warden stops at the tied footprint and the bright line leads to the handle. A worker who is still making their way to the latch has up to 5.5 simulation seconds to get in reach. When they arrive, the knot pulls taut and they have 1.5 simulation seconds to work the handle with E. Mina can still operate the latch after walking to it. A pin away from the gold eye adds the usual brief pause at the recorded footprint.
+
+The Warden must still follow the recorded trail through the arches and touch the plates in order. If the knot slips, the pending imprint stays open and the usable trail can be replayed with E at the ring once the Warden returns. J starts a fresh recording. Completed seals and the seed resin’s retained impression still use the existing checkpoint format.
+
+The clean campaign’s felt route recovered two short replays by extending the last approach and recording a dwell. The latch tie addresses a different timing problem. It leaves a correct moving trail intact when the operator is late. Jonathan Blow’s GDC account of Braid describes the value of faithfully reproducing a timeline before layering new rules onto it. Threadglass applies that principle by preserving the sampled path and only pausing its clock once the Warden physically reaches the tied footprint. [Jonathan Blow, The Implementation of Rewind in Braid](https://www.gdcvault.com/play/1012210/The-Implementation-of-Rewind-inJonathan)

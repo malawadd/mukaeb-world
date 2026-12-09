@@ -1,15 +1,19 @@
-import { getRoamLoad, sampleTraffic } from '../performance/load';
 import type { RoamFrame } from '../sceneTypes';
+import { collectDistrictActors } from '../districts/districtActors';
 import { POINTS } from '../sim/layout';
+import { hasMarketGate, marketGate } from '../sim/marketGate';
 import { spineCarriedToken } from '../sim/field/content';
+import { ROAM_STEP } from '../sim/movement';
 import { saltFreightPosition } from '../sim/saltFreight';
 import { groundHeight } from '../sim/terrain';
 import type { BreakableState, Position, RoamSnapshot } from '../sim/types';
 import { box, palette, placeBoxes, shade, type CubeArt } from './cubeArt';
 import type { PropGroup } from './layoutArt';
-import { collectLivingArt, paintCitizen } from './lifeArt';
+import { collectLivingArt } from './lifeArt';
 import { collectFieldActors } from './fieldActorArt';
+import { marketGateArt } from './marketGateArt';
 import { paintVehicle, paintWindframe } from './vehicleArt';
+import { collectWorkTraffic } from './workCrewArt';
 
 type ViewWindow = (x: number, z: number, radius?: number, y?: number) => boolean;
 const { amber, flame, ink, ivory, jade, rust, shale, teal, timber } = palette;
@@ -59,18 +63,32 @@ function markerParts(target: Position, frame: RoamFrame, height: number): CubeAr
 export function collectActors(world: RoamSnapshot, frame: RoamFrame, within: ViewWindow) {
   const living = collectLivingArt(world, frame, within, (point, height) => markerParts(point, frame, height));
   const field = collectFieldActors(world, frame, within);
-  const groups: PropGroup[] = [...living.groups, ...field.groups];
+  const district = collectDistrictActors(world, frame, within);
+  const groups: PropGroup[] = [...living.groups, ...field.groups, ...district.groups];
   const traffic: CubeArt[] = [];
-  let actors = 1 + living.actors + field.actors, carts = 0, blocks = living.blocks + field.blocks;
+  let actors = 1 + district.actors + living.actors + field.actors, carts = 0, blocks = living.blocks + field.blocks;
   const { zone, player, tick } = world;
   const visualTime = frame.elapsed;
   const append = (id: string, position: Position, pieces: CubeArt[]) => groups.push({ id, ...position, boxes: pieces });
   if (zone === 'basin') {
+    if (hasMarketGate(world) && within(marketGateArt.x, marketGateArt.z, 3.4, marketGateArt.y)) {
+      groups.push(marketGateArt);
+      blocks++;
+      if (world.prompt?.kind === 'market') {
+        const { x, y, z } = marketGate;
+        append('market-gate-marker', { x, y, z }, markerParts(marketGate, frame, 3.22));
+      }
+    }
     for (const type of ['horse', 'cart', 'shuttle'] as const) {
       const vehicle = world.vehicles[type];
       if (!within(vehicle.x, vehicle.z, 3.8, vehicle.y)) continue;
       const pieces: CubeArt[] = [];
       paintVehicle(pieces, vehicle, type, visualTime, frame.reducedMotion);
+      if (type === 'cart' && frame.districtCargoLoaded) {
+        placeBoxes(pieces, vehicle, [box(0, 1.08, -1.28, .88, .48, .78, timber),
+          box(0, 1.55, -1.28, .91, .09, .81, ivory),
+          box(0, 1.19, -1.28, .93, .07, .82, jade)]);
+      }
       const selected = world.prompt?.kind === (type === 'cart' ? 'drive' : type === 'shuttle' ? 'board' : 'horse');
       if (selected) pieces.push(...markerParts(vehicle, frame, type === 'shuttle' ? 2.83 : 2.66));
       append(type, vehicle, pieces);
@@ -112,22 +130,9 @@ export function collectActors(world: RoamSnapshot, frame: RoamFrame, within: Vie
       const position = { ...point, y: groundHeight(point.x, point.z) };
       append('portal', position, markerParts(position, frame, 2.85));
     }
-    const load = getRoamLoad(frame.load);
-    for (const unit of load.actors) {
-      const pose = sampleTraffic(unit, visualTime);
-      const y = groundHeight(pose.x, pose.z);
-      if (!within(pose.x, pose.z, 1.5, y)) continue;
-      paintCitizen(traffic, { ...pose, y }, unit.color, 0xb99171,
-        { stride: frame.reducedMotion ? 0 : Math.sin(visualTime * 6 + unit.phase), wave: 0 }, true);
-      actors++;
-    }
-    for (const unit of load.carts) {
-      const pose = sampleTraffic(unit, visualTime);
-      const y = groundHeight(pose.x, pose.z);
-      if (!within(pose.x, pose.z, 3.5, y)) continue;
-      paintVehicle(traffic, { ...pose, y, speed: 4 }, 'cart', visualTime + unit.phase, frame.reducedMotion, unit.color, true);
-      carts++;
-    }
+    const crews = collectWorkTraffic(traffic, player, tick * ROAM_STEP, frame, within);
+    actors += crews.actors;
+    carts += crews.carts;
   } else {
     for (const monster of world.monsters) {
       if (!within(monster.x, monster.z, 2.4, monster.y)) continue;

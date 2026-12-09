@@ -29,6 +29,12 @@ function decking(surface: Surface): PropGroup {
       }
       boxes.push(craft(x, y + .014, z + .1, .75, .018, .10, mark, 'tile'));
     }
+    if (id.includes('roost') || id === 'ridge-lookout') {
+      for (const side of [-1, 1]) {
+        boxes.push(craft(x, y + .005, z + side * (d * .43), w * .88, .018, .29, c.glaze, 'tile'),
+          craft(x + side * (w * .43), y + .006, z, .29, .018, d * .82, c.glaze, 'tile'));
+      }
+    }
   }
   const cutaway = !axis && (roof || id.includes('bridge') || id === 'east-hoist')
     ? { width: w, depth: d, bottom: y - thickness } : undefined;

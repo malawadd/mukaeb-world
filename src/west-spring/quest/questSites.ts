@@ -1,0 +1,25 @@
+import type { QuestSite } from './questTypes';
+
+export const charterSites: readonly QuestSite[] = [
+  { id: 'sana', label: 'Welcome desk', x: 2.42, z: 68.4, person: 'Sana · Route steward', tone: 0x2e698e, outfit: 'guide' },
+  { id: 'manifest-zahra', label: 'Order slates', x: -6.4, z: 66.0, person: 'Zahra · Provisioner', tone: 0xb76a47, outfit: 'courier' },
+  { id: 'manifest-kamal', label: 'Water reserve', x: 20.65, z: 69.0, person: 'Kamal · Jar keeper', tone: 0x44748f, outfit: 'keeper' },
+  { id: 'manifest-petition', label: 'Households’ petition', x: -16.6, z: 43.0 },
+  { id: 'manifest-freight', label: 'Caravan contract', x: 18.0, z: 46.0 },
+  { id: 'intake-tech', label: 'Intake workshop', x: -42, z: 2, person: 'Rima · Intake mechanic', tone: 0x858b46, outfit: 'artisan' },
+  { id: 'intake-register', label: 'Flood register', x: -40.3, z: 5.7 },
+  { id: 'intake-counterweight', label: 'Counterweight brake', x: -46.7, z: -4.8 },
+  { id: 'intake-refuge', label: 'High refuge', x: -66.6, z: -15.6, person: 'Safir · Gorge watch', tone: 0x96643e, outfit: 'guide' },
+  { id: 'intake-gauge', label: 'Header gauge', x: -49.7, z: -19.7 },
+  { id: 'irrigation-advisor', label: 'Growers’ station', x: 74, z: 9.2, person: 'Meryem · Orchard engineer', tone: 0x617a42, outfit: 'grower' },
+  { id: 'kite-base', label: 'Kite yard', x: 78, z: 14, person: 'Suhail · Wind reader', tone: 0x854c78, outfit: 'courier' },
+  { id: 'kite-landing', label: 'High flag platform', x: 96, z: -48, person: 'Jouri · Signal keeper', tone: 0x555580, outfit: 'guide' },
+  { id: 'kite-return', label: 'Low signal mast', x: 90, z: -12 },
+  { id: 'charter-kiln', label: 'Kiln forecourt', x: 97, z: 42, person: 'Razan · Master potter', tone: 0xca8752, outfit: 'artisan' },
+  { id: 'freight-rafi', label: 'Trial harness rack', x: -6.7, z: 74.0, person: 'Rafi · Harness maker', tone: 0x8c5050, outfit: 'artisan' },
+  { id: 'freight-load', label: 'Packing lanes', x: 14.9, z: 56.8 },
+  { id: 'freight-test', label: 'Wagon test gate', x: 2.7, z: 105.0 },
+  { id: 'freight-spare', label: 'Roadside spare harness', x: -19.2, z: 100.2 },
+  { id: 'freight-ready', label: 'Freight referee', x: -3.9, z: 114.3, person: 'Ghazal · Caravan marshal', tone: 0x526381, outfit: 'courier' },
+  { id: 'departure', label: 'Caravan gate', x: 6.9, z: 123.4, person: 'Tariq · Caravan captain', tone: 0x347781, outfit: 'courier' },
+];

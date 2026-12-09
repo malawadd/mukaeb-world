@@ -72,6 +72,8 @@ Open **Animation Preview** from the title menu to explore 81 sword, spell, trave
 
 The **VFX** tab adds 54 spell, attack, and adventure effect studies with outcomes and frame cues. See the [VFX guide](assets/vfx/README.md) for the transparent sprite sheets and export workflow.
 
+The **Combat Motion** tab compares four reach styles across 60 solo moves and nine staged encounters. See the [combat motion guide](docs/combat-motion.md) for the controls, research, and pose breakdowns.
+
 ## Integration Lab
 
 Run `npm run dev:lab`, create or load a Mukaeb, and open **Integration Lab**. Walk with the usual controls and press **E** to open each station. Switch between **2.5D** and **3D Beta** without resetting an interaction. The default fixture mode works without wallets or network credentials. [Integration Lab setup](docs/integration-lab.md)

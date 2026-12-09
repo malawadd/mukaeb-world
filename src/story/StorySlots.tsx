@@ -8,7 +8,7 @@ import styles from './story.module.css';
 
 const chapters: Record<StoryCheckpoint, string> = {
   opening: 'A Light in the Court', 'birth-certificate': 'Birth Certificate', 'years-later': 'Years Later',
-  'prologue-ready': 'Sword Training', 'sword-trained': 'Magic Training', 'tutorial-complete': 'Prologue Complete',
+  'prologue-ready': 'Sword Training', 'sword-trained': 'Magic Training', 'tutorial-complete': 'Market Tour', 'open-world': 'Windscar Basin',
   childhood: 'Childhood courtyard', complete: 'Prologue Complete',
 };
 
