@@ -15,6 +15,7 @@ const WestSpring = lazy(() => import('./west-spring/WestSpring').then(({ WestSpr
 const DistrictScreen = import.meta.env.DEV
   ? lazy(() => import('./free-roam/districts/DistrictScreen').then(({ DistrictScreen }) => ({ default: DistrictScreen }))) : null;
 const AnimationPreview = lazy(() => import('./animations-preview/AnimationPreview').then(({ AnimationPreview }) => ({ default: AnimationPreview })));
+const Workshop = import.meta.env.DEV ? lazy(() => import('./workshop/Workshop')) : null;
 const CreaturePreview = lazy(() => import('./creatures/preview/CreaturePreview').then(({ CreaturePreview }) => ({ default: CreaturePreview })));
 const VfxPreview = lazy(() => import('./vfx/VfxPreview').then(({ VfxPreview }) => ({ default: VfxPreview })));
 const CombatMotionPreview = import.meta.env.DEV
@@ -42,6 +43,8 @@ const titles = {
   westSpring: 'West Spring · Mukaeb World',
   districts: 'Windscar Districts · Mukaeb World',
   animations: 'Animation Preview · Mukaeb World',
+  textures: 'Texture Preview · Mukaeb World',
+  hands: 'Hand Gear Preview · Mukaeb World',
   creatures: 'Creature Animation Preview · Mukaeb World',
   vfx: 'VFX Preview · Mukaeb World',
   combatMotion: 'Combat Motion · Mukaeb World',
@@ -75,6 +78,8 @@ function getScreen(hash: string) {
   if (hash === '#/free-roam') return 'roam';
   if (districtRoute(hash)) return 'districts';
   if (hash === '#/animations') return 'animations';
+  if (hash === '#/animations/textures') return 'textures';
+  if (hash === '#/animations/hands') return 'hands';
   if (hash === '#/animations/creatures') return 'creatures';
   if (hash === '#/animations/vfx') return 'vfx';
   if (hash === '#/animations/combat') return 'combatMotion';
@@ -100,7 +105,7 @@ export function App() {
   const tutorialPreview = screen === 'swordTutorial' || screen === 'magicTutorial';
   const publicPreview = tutorialPreview || screen === 'animations' || screen === 'creatures' || screen === 'vfx'
     || screen === 'combatMotion' || screen === 'originPreview' || screen === 'sealPreview' || screen === 'trailer'
-    || screen === 'districts' || screen === 'westSpring';
+    || screen === 'districts' || screen === 'westSpring' || screen === 'textures' || screen === 'hands';
   const sealCharacter = profile.sealPreview?.characters[0];
   const devAppearance = profile.appearance ?? profile.storySlots[0]?.appearance ?? sealCharacter?.appearance;
   const sandboxAppearance = devAppearance ?? defaultAppearance;
@@ -157,6 +162,8 @@ export function App() {
           onRetryConnection={profile.error ? profile.retry : undefined} onBack={menu} />
       ) : screen === 'animations' ? (
         <AnimationPreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
+      ) : screen === 'textures' || screen === 'hands' ? (
+        Workshop && <Workshop key={screen} mode={screen} appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'creatures' ? (
         <CreaturePreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'vfx' ? (

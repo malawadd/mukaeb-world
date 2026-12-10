@@ -12,6 +12,29 @@ Choose **Graphics quality** on the title menu, in West Spring’s **Controls & s
 
 During gameplay, Auto allows two seconds for warm-up and then checks average frame rate in three-second windows. Two consecutive windows below 26 fps switch the game to Low for the rest of the page session. A reload or switching back to Auto starts a new assessment. Loading screens and Windscar comparison runs are excluded. The [quality settings and frame monitor](../src/graphics/quality.ts) control these thresholds. Choose a fixed level for repeatable benchmarks.
 
+## Previewing materials and hand gear
+
+Run `npm run dev` and choose **Animation Preview** on the title menu. Both new tabs use a Three.js stage with the existing 24 fps preview clock. **3D** gives a low viewing angle and **2.5D** frames the same model from above. Drag to orbit, zoom in to inspect the edges, or turn on **Plain backdrop** to judge the silhouette. Scrubbing pauses the timeline. Both cameras keep the selected frame.
+
+### Textures
+
+Filter the 20 scenes by Fire, Water, Sky, Land or Craft. **Texture tile** shows a companion 128 × 128 material at one, two or four repeats vertically. Each scene combines several materials and moving parts. For example, the fountain tile shows marble while the diorama shows the moving water and stonework together. Use the 4× setting to spot distracting repetition.
+
+- Check the campfire and brazier from behind. Tapered, independently moving flame shapes preserve volume at different angles. The glowing center, sparks and pool of light move at different speeds. The layering builds on the approach in [GPU Gems on fire animation](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-6-fire-vulcan-demo).
+- Compare the waterfall lip, moving bands, splash and expanding rings at quarter speed. The falling surface follows a curved mesh, while the pool uses a separate shader for the moving light pattern. The separation of water shape and foam draws on [GPU Gems 2 on water rendering](https://developer.nvidia.com/gpugems/gpugems2/part-ii-shading-lighting-and-shadows/chapter-18-using-vertex-texture-displacement).
+
+### Hand Gear
+
+**Round hands** is the original silhouette. On **Cloud gloves**, play **Equip** and scrub through frames 11–23 to see the cuffs expand around the floating palms. Compare **Boxing combo** with **Brass clash** and **Star burst**. The glove poses follow the character's existing hand pivots, with animated fingers and a distinct shape for each design. The selected character supplies the face, palette, markings and clothing. All equipment choices live in the preview.
+
+The floating gloves take their cue from the separation between hands and body in Rayman. For the asymmetric Star cannon and the other variations, the silhouette and color make each power recognizable from a distance. [Ubisoft’s Rayman retrospective](https://www.ubisoft.com/en-us/games/rayman/editions/30th-anniversary) and [Capcom’s character designers on equipment silhouettes](https://news.capcomusa.com/lets/browse/mega-man-get-equipped-art-contest-winners-have-been-decided)
+
+### Updating the gallery
+
+The [catalog](../src/workshop/catalog.ts) pairs a diorama with a tile or a hand design with its action. The [stage](../src/workshop/exhibit.ts) creates one exhibit at a time and samples it from a normalized time, so the same frame works when playing or scrubbing backward. The thumbnail sheet keeps the other models off the GPU. After changing a design, run `node scripts/render-workshop-catalog.mjs` with Vite running. The script defaults to `http://localhost:5173/` and accepts `MUKAEB_TEST_ORIGIN` for a different local port.
+
+For a gameplay trial, start with a single West Spring pool or brazier. Compare the same view at both quality levels, then check the overhead silhouette and motion in a crowd. The preview’s overhead camera uses a 3D model. The playable overhead renderer needs a matching sprite or projected effect.
+
 ## What made the world look flat
 
 The terrain stored display colors directly in a vertex buffer that the lighting shader reads as linear light. A middle gray of 128 became roughly 188 on display. This washed out the warm sand next to the buildings. The terrain now converts each channel once when building the mesh. Keep authored palette values in sRGB and convert at the vertex buffer boundary. Pixi handles the conversion for ordinary material colors.
