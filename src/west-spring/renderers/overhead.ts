@@ -2,15 +2,18 @@ import { Container, Graphics } from 'pixi.js';
 import type { MukaebAppearance } from '../../character/appearance';
 import { makeAvatarSprite } from '../../free-roam/renderers/avatarSprite';
 import type { CubeArt } from '../../free-roam/renderers/cubeArt';
-import { makeLandscapePaint, paintGround, paintSolids, shadeFootprint } from '../../free-roam/renderers/overheadArt';
+import { makeLandscapePaint, paintGround, paintSolids, shadeActor, shadeFootprint } from '../../free-roam/renderers/overheadArt';
 import { makeOverheadMaterials } from '../../free-roam/renderers/overheadMaterials';
 import type { PropGroup } from '../../free-roam/renderers/storybookKit';
 import { paintWindframe } from '../../free-roam/renderers/vehicleArt';
+import { castShade } from '../../playground/renderers/castShade';
 import { depth, project } from '../../playground/renderers/projection';
 import { createSurface } from '../../playground/renderers/surface';
 import type { SpringRenderer, SpringScenery } from '../rendererTypes';
 import { paintsOnGround, paintSpringGroundShades } from './groundShades';
+import { overheadWater } from './overheadWater';
 import { springPlayback } from './playback';
+import { springSun } from './surfaceArt';
 import { projectSurface } from './surfaceProjection';
 
 const sortOrder = (x: number, y: number, z: number) => depth(x, z) + y * .49;
@@ -19,15 +22,17 @@ type Artwork = { group: PropGroup; graphics: Graphics };
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, scene: SpringScenery, onUnavailable: () => void): Promise<SpringRenderer> {
   const room = scene.interior;
-  const surface = await createSurface(host, { onUnavailable }, { background: room?.background ?? 0xc4dce0 });
+  const surface = await createSurface(host, { onUnavailable }, { background: room?.background ?? 0xc4dce0, overhead: true });
   const avatar = makeAvatarSprite(appearance);
   const materials = makeOverheadMaterials();
+  const water = overheadWater();
   let destroyed = false;
   function destroy() {
     if (destroyed) return;
     destroyed = true;
     avatar.destroy();
     surface.destroy();
+    water.destroy();
     materials.destroy();
   }
 
@@ -44,7 +49,9 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
     const live = new Map<string, Graphics>();
     surface.app.stage.addChild(layer);
     surface.app.stage.eventMode = 'none';
-    layer.addChild(ground, paving, groundEffects, shade, contact, props);
+    layer.addChild(ground, paving, groundEffects);
+    if (!room) layer.addChild(castShade(scene.art.flatMap(group => group.boxes), springSun, scene.heightAt));
+    layer.addChild(shade, contact, props);
     props.addChild(wings, avatar.sprite);
     materials.setStyle('sunlit');
     const paint = makeLandscapePaint({ lift: room ? .06 : .055, shade: room ? .96 : .92, tint: room?.tint ?? 0xfffbef }, materials);
@@ -58,7 +65,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
       else props.addChild(graphics);
     }
     for (const mesh of scene.surfaces ?? []) {
-      const graphics = projectSurface(mesh);
+      const graphics = projectSurface(mesh, water);
       if (graphics) (mesh.ground ? paving : props).addChild(graphics);
     }
     paintSpringGroundShades(shade, scene);
@@ -85,6 +92,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
           recenter = nextCenter;
           const center = project(x, y, z);
           layer.scale.set(zoom);
+          water.draw(frame.reducedMotion ? 0 : frame.elapsed);
           layer.position.set(width * .48 - center.x * zoom, height * .55 - center.y * zoom);
 
           for (const { group, graphics } of art.values()) {
@@ -98,8 +106,10 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
             graphics.visible = opacity > .025;
             graphics.alpha = opacity;
           }
+          contact.clear();
           const seen = new Set<string>();
           for (const group of effects) {
+            shadeActor(contact, group);
             seen.add(group.id);
             let graphics = live.get(group.id);
             if (!graphics) {
@@ -115,7 +125,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
             graphics.destroy();
             live.delete(key);
           }
-          shadeFootprint(contact.clear(), { x: player.x + .12, y: floor, z: player.z - .10 },
+          shadeFootprint(contact, { x: player.x + .12, y: floor, z: player.z - .10 },
             .72 + Math.min(.67, air * .045), Math.max(.08, .29 - air * .007));
           avatar.applyPlayback(player, player.yaw, springPlayback(player, frame));
           const playerDepth = sortOrder(player.x, player.y, player.z);

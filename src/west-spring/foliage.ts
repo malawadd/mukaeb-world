@@ -4,11 +4,11 @@ import type { SurfaceArt } from './renderers/surfaceArt';
 
 const fullTurn = Math.PI * 2;
 const wood = 0x936843;
-const olive = 0x60813a;
-const darkLeaf = 0x36592c;
-const leaf = 0x6d943b;
-const freshLeaf = 0x91a746;
-const youngLeaf = 0xb3b94f;
+const olive = 0x408251;
+const darkLeaf = 0x194e43;
+const leaf = 0x48a552;
+const freshLeaf = 0x85bf4e;
+const youngLeaf = 0xbad959;
 const treeSortLift = .27;
 
 type Tree = Position & { id: string; h: number };

@@ -22,7 +22,7 @@ export default defineConfig(({ command, isPreview }) => ({
   base: './',
   plugins: [react()],
   define: command === 'serve' && !isPreview ? localSealPreviewEnv() : undefined,
-  optimizeDeps: { include: ['pixi.js', '@pixi/3d', '@pixi/3d/webgl', 'three', 'spacetimedb'] },
+  optimizeDeps: { include: ['pixi.js', '@pixi/3d', '@pixi/3d/webgl', '@pixi/3d/extras', 'three', 'spacetimedb'] },
   preview: { allowedHosts: ['world-eth.mukaeb.com'], proxy: worldPreviewProxy },
   server: {
     fs: { deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/.evidence/**', '**/.social-exports/**', '**/.integration-lab/**',

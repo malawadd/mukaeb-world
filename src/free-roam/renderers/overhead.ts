@@ -10,18 +10,24 @@ import type { Zone } from '../sim/types';
 import { collectActors } from './actorsArt';
 import { blendColor } from './artPalette';
 import { makeAvatarSprite } from './avatarSprite';
-import { paintSolid, paintSolids, shadeFootprint } from './overheadArt';
+import { paintSolid, paintSolids, shadeActor, shadeFootprint } from './overheadArt';
 import { makeOverheadMaterials } from './overheadMaterials';
 import { makeOverheadTerrain } from './overheadTerrain';
 import { makeOverheadTraffic } from './overheadTraffic';
-import { appearanceLightKey, collectWeather, storybookAtmosphere } from './storybookAtmosphere';
+import { appearanceLightKey, collectWeather, lampSites, storybookAtmosphere } from './storybookAtmosphere';
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RoamRendererCallbacks): Promise<RoamRenderer> {
-  const surface = await createSurface(host, callbacks, { background: 0xb18a68 });
+  const surface = await createSurface(host, callbacks, { background: 0xb18a68, overhead: true });
   const avatar = makeAvatarSprite(appearance);
   const layer = new Container();
   const ground = new Container({ sortableChildren: true });
   const groundDetails = new Container();
+  const pools = new Graphics({ blendMode: 'add' });
+  const glow = new FillGradient({
+    type: 'radial', center: { x: .5, y: .5 }, outerCenter: { x: .5, y: .5 }, outerRadius: .5,
+    colorStops: [{ offset: 0, color: '#ff9d49b8' }, { offset: .5, color: '#ff8a373e' }, { offset: 1, color: '#ff752900' }],
+    textureSpace: 'local', textureSize: 128,
+  });
   const contact = new Graphics();
   const traffic = makeOverheadTraffic();
   const objects = new Container({ sortableChildren: true });
@@ -46,6 +52,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     avatar.destroy();
     traffic.destroy();
     surface.destroy();
+    glow.destroy();
     hazeGradient.destroy();
     materials.destroy();
   }
@@ -53,7 +60,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
   try {
     surface.app.stage.addChild(background, layer, haze);
     surface.app.stage.eventMode = 'none';
-    layer.addChild(ground, groundDetails, contact, traffic.mesh, objects);
+    layer.addChild(ground, groundDetails, pools, contact, traffic.mesh, objects);
     objects.addChild(avatar.sprite);
     let x = 0, y = 0, z = 0, actualScale = 0;
     let zone: Zone | undefined;
@@ -105,6 +112,15 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           const displayLight = appearanceLightKey(world, visualFrame);
           if (lightBefore !== displayLight) {
             const atmosphere = displayLight === requestedLight ? requestedAtmosphere : storybookAtmosphere(world, visualFrame);
+            if (!inside) scenery.sunlight(atmosphere.sunDirection);
+            pools.alpha = atmosphere.lanterns;
+            pools.clear();
+            if (pools.alpha > .01) {
+              for (const { x, base, z } of lampSites[world.zone]) {
+                const p = project(x, base, z);
+                pools.ellipse(p.x, p.y, 3.25, 2.1).fill(glow);
+              }
+            }
             layer.tint = atmosphere.tint;
             sky = inside ? atmosphere.sky : atmosphere.skyHorizon;
             haze.visible = !inside && activeEnvironment.sky !== 'classic';
@@ -128,7 +144,9 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           }
           const sampled = collectActors(world, frame, within);
           const live = new Set<string>();
+          contact.clear();
           for (const group of sampled.groups) {
+            shadeActor(contact, group);
             live.add(group.id);
             let art = visibleActors.get(group.id);
             if (!art) {
@@ -158,7 +176,6 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
             paintSolid(effect.clear(), piece);
           }
           for (let index = weather.length; index < movingWeather.length; index++) movingWeather[index].visible = false;
-          contact.clear();
           shadeFootprint(contact, { ...player, y: groundY }, .72 + Math.min(.71, altitude * .041), Math.max(.08, .29 - altitude * .0055));
           avatar.apply(world, frame);
           avatar.sprite.zIndex = depth(player.x, player.z) + player.y * .49 + .015;

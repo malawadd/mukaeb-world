@@ -8,6 +8,7 @@ import { shade, type CubeArt } from './cubeArt';
 import type { Tile } from './groundArt';
 import { makeOverheadProjector, type OverheadFace } from './overheadFaces';
 import type { makeOverheadMaterials } from './overheadMaterials';
+import type { PropGroup } from './storybookKit';
 
 const projectFaces = makeOverheadProjector();
 const projectScenery = makeOverheadProjector();
@@ -111,4 +112,12 @@ export function paintGround(g: PaintTarget, tiles: readonly Tile[], scenery?: La
 export function shadeFootprint(graphics: Graphics, at: Position, size: number, alpha: number) {
   const center = project(at.x, at.y + .032, at.z);
   graphics.ellipse(center.x, center.y, size, size * .59).fill({ color: 0x493f35, alpha });
+}
+
+export function shadeActor(graphics: Graphics, group: PropGroup) {
+  if (group.groundEffect) return;
+  const body = group.boxes.find(box => box.h > .35 && box.w * box.d > .22 && box.finish !== 'water' && box.finish !== 'lamp');
+  if (!body || body.y - group.y > 1.6) return;
+  const radius = Math.max(.62, Math.min(1.4, Math.max(body.w, body.d) * .71));
+  shadeFootprint(graphics, { x: body.x, y: group.y, z: body.z }, radius, .28);
 }

@@ -1,9 +1,10 @@
 import '@pixi/3d/webgl';
-import { Camera3D, CubeGeometry, CylinderGeometry, DirectionalLight, FlatMaterial, Mesh3D, View3D } from '@pixi/3d';
+import { Camera3D, CubeGeometry, CylinderGeometry, DirectionalLight, FlatMaterial, Mesh3D, PointLight, View3D } from '@pixi/3d';
 import type { MukaebAppearance } from '../../character/appearance';
 import { attachAnimationRig } from '../../character/animations/rig';
 import { createNativeRig } from '../../playground/renderers/pixiRig';
 import { createSurface } from '../../playground/renderers/surface';
+import { outdoorShadow, worldPasses } from '../../playground/renderers/worldLight';
 import { classicAppearance } from '../environment';
 import type { RoamRenderer, RoamRendererCallbacks, VisibleCounts } from '../sceneTypes';
 import { supportBelow } from '../sim/spineSurfaces';
@@ -14,7 +15,7 @@ import { avatarFacing } from './conversation';
 import { makeMeshBatches } from './meshBatches';
 import { makeMeshTerrain } from './meshTerrain';
 import { followOrbit, frameShot } from './orbitCamera';
-import { appearanceLightKey, collectWeather, storybookAtmosphere } from './storybookAtmosphere';
+import { appearanceLightKey, collectWeather, lampSites, storybookAtmosphere } from './storybookAtmosphere';
 
 const sky = 0x8eb3c3;
 const below = 0x31332f;
@@ -40,16 +41,21 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     const ambient = { skyColor: 0xedf2e8, groundColor: 0xb58770, intensity: .72 };
     const fog = { type: 'linear' as const, color: sky, near: 72, far: 295 };
     const view = new View3D({
-      camera, autoResize: true, cull: 'cpu', background: twilight, toneMapping: 'none',
+      camera, autoResize: true, cull: 'cpu', background: twilight, passes: worldPasses(), shadowFilter: 'pcf-high',
       environment: ambient, fog,
     });
     surface.app.stage.addChild(view);
     surface.app.stage.eventMode = 'none';
-    const sun = new DirectionalLight({ color: 0xffebca, intensity: 1.42 });
+    const sun = new DirectionalLight({ castShadow: true, shadow: outdoorShadow });
     sun.position.set(-50, 85, 35);
     sun.lookAt(origin);
     view.root.addChild(sun);
-    const resources = makeMeshBatches();
+    const lamps = Array.from({ length: Math.max(lampSites.basin.length, lampSites.cistern.length) }, () => {
+      const lamp = new PointLight({ color: 0xffad54, range: 6.8, radius: .72 });
+      view.root.addChild(lamp);
+      return lamp;
+    });
+    const resources = makeMeshBatches({ shadows: 'all' });
     releaseMaterials = resources.destroy;
     const scenery = makeMeshTerrain(view.root, resources);
     release.push(scenery.destroy);
@@ -96,12 +102,19 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
             twilight.groundColor = light.skyHorizon;
             ambient.skyColor = light.ambientSky;
             ambient.groundColor = light.ambientGround;
-            ambient.intensity = light.ambientIntensity;
+            ambient.intensity = light.ambientIntensity * (indoor ? 1 : .83);
             fog.color = light.fog;
             fog.near = light.fogNear;
             fog.far = light.fogFar;
             sun.color = light.sun;
-            sun.intensity = light.sunIntensity;
+            sun.intensity = light.sunIntensity * (indoor ? 1.3 : 2.32);
+            lamps.forEach((lamp, i) => {
+              const site = lampSites[world.zone][i];
+              lamp.visible = !!site && light.lanterns > .01;
+              if (!lamp.visible) return;
+              lamp.position.set(site.x, site.y + .1, site.z);
+              lamp.intensity = light.lanterns * (indoor ? 6 : 14);
+            });
             sunShape.visible = !indoor && light.sunIntensity > .58;
             sunMaterial.baseColor = light.sun;
             const [sunX, sunY, sunZ] = light.sunDirection;
@@ -138,6 +151,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           const weather = collectWeather(world, appearanceFrame, onScreen);
           const boxes = [...visible.traffic, ...visible.groups.flatMap(({ boxes }) => boxes), ...weather];
           dynamic.draw(boxes);
+          for (const material of resources.water) material.data.waterTime = frame.reducedMotion ? 0 : frame.elapsed;
           apply?.(avatarPose(world, frame));
           avatar.root.position.set(player.x, player.y, player.z);
           avatar.root.rotation.y = avatarFacing(world);

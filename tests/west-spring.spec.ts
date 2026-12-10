@@ -49,6 +49,10 @@ test('ascending from a focused settings disclosure keeps flight controls', async
 test('visits West Spring from the title and carries water progress through 2.5D and flight', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // A failed WebGL link can leave the simulation running and graphics marked ready.
+  page.on('console', message => {
+    if (/Could not initialize shader|gl\.getProgramInfoLog|ERROR: \d+:\d+:/.test(message.text())) errors.push(message.text());
+  });
   await page.goto('/');
   await page.getByRole('link', { name: 'West Spring', exact: true }).click();
   await ready(page);

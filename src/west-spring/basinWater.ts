@@ -4,7 +4,7 @@ import type { SurfaceArt } from './renderers/surfaceArt';
 import { lakeEdge, springLake } from './terrain';
 
 const radii = [0, .38, .63, .81, .94, 1];
-const tones = [0x168382, 0x219d97, 0x2cafaa, 0x4fbbb0, 0x7bc6aa];
+const tones = [0x09678e, 0x0d91a6, 0x17b4ba, 0x4bd3bf, 0x92e0c0];
 
 export function springPool(): SurfaceArt {
   const vertices: Position[] = [], indices: number[] = [], faceColors: number[] = [];

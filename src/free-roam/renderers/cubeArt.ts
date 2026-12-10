@@ -21,8 +21,8 @@ type Placement = { x: number; y: number; z: number; yaw: number };
 
 export const palette = {
   sand: 0xd3a678, shale: 0x9a624c, ivory: 0xe7c58e, salt: 0xf2d4a3,
-  rust: 0x9a5546, timber: 0x714c39, ink: 0x293934, teal: 0x205858,
-  jade: 0x458482, moss: 0x667453, amber: 0xf3b856, flame: 0xffdc83,
+  rust: 0xb74842, timber: 0x714c39, ink: 0x23364a, teal: 0x146385,
+  jade: 0x249e94, moss: 0x52824c, amber: 0xffaf3d, flame: 0xffdc83,
 };
 
 export function box(x: number, y: number, z: number, w: number, h: number, d: number, color: number, yaw?: number): CubeArt {

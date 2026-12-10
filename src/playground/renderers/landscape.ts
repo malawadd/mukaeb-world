@@ -8,8 +8,8 @@ export type Cut = { x: number; z: number; width: number; depth: number; stones: 
 export type GroundMark = { x: number; z: number; w: number; d: number; color: number; angle?: number };
 
 export const sand = 0xd6a779;
-export const teal = 0x174b4a;
-export const inlay = 0x347775;
+export const teal = 0x0d5876;
+export const inlay = 0x119994;
 export const ochre = 0x8f533b;
 export const amber = 0xffcb68;
 export const pale = 0xf1d0a1;
@@ -56,8 +56,8 @@ export const entrance = cut(gateX, gateZ, gateWidth + 1.9, 1.54, [
 ]);
 
 export const gate = cut(gateX, gateZ, gateWidth, .57, [
-  stone(-.98, .1, 0, 1.94, 3.55, .50, 0x246260),
-  stone(.98, .1, 0, 1.94, 3.55, .50, 0x1c5151),
+  stone(-.98, .1, 0, 1.94, 3.55, .50, 0x108d94),
+  stone(.98, .1, 0, 1.94, 3.55, .50, 0x11778c),
   stone(0, .27, .26, 3.83, .09, .035, 0x5b8580),
   stone(0, 3.35, .26, 3.83, .09, .035, 0x5b8580),
   stone(0, .37, .28, .065, 2.95, .025, 0x123d3c),
@@ -73,17 +73,30 @@ export const overlook = cut(LEVEL.overlook.x, LEVEL.overlook.z, 4.9, 2.17, [
   stone(1.9, .18, 0, .08, .1, 1.62, inlay),
 ]);
 
+function pennant(color: number) {
+  return [
+    stone(0, 2.41, .77, 1.35, .08, .09, amber),
+    stone(0, .97, .76, 1.04, 1.45, .06, color),
+    stone(0, .79, .76, .72, .18, .06, color),
+    stone(0, .64, .76, .34, .15, .06, color),
+    stone(0, 2.14, .80, 1.04, .075, .03, pale),
+    stone(0, 1.34, .80, .13, .53, .03, amber),
+    stone(0, 1.48, .81, .44, .22, .03, amber),
+  ];
+}
+
 const walls = LEVEL.blocks.filter((block) => block.kind === 'wall').flatMap(({ x, z, width, depth, height }) => {
   const count = Math.ceil(width / 2.8);
   const unit = width / count;
   return Array.from({ length: count }, (_, i) => cut(x - width / 2 + unit * (i + .5), z, unit, depth, [
     stone(0, 0, 0, unit, height, depth, i % 2 === 0 ? 0xba805d : 0xc68c66),
     stone(0, 0, .01, unit, .27, depth + .1, 0xa66c50),
-    stone(0, 2.15, .04, unit, .12, depth + .09, 0x61766a),
+    stone(0, 2.15, .04, unit, .12, depth + .09, inlay),
     stone(0, 2.58, .05, unit, .18, depth + .15, 0xe6b982),
     stone(0, 2.76, .01, unit - .045, .15, depth + .10, pale),
     stone(i % 2 ? -.73 : .41, .7, .601, .07, 1.29, .027, 0xa56e50),
     stone(0, 1.11, .61, unit - .10, .055, .025, 0xb27c58),
+    ...(i % 2 ? pennant(Math.abs(x - width / 2 + unit * (i + .5) - gateX) < 6 ? 0x117889 : 0xb53e3d) : []),
   ]));
 });
 
@@ -122,10 +135,13 @@ const guideDais = cut(LEVEL.guide.x, LEVEL.guide.z, 2.9, 2.6, [
 
 function scrub(x: number, z: number, size: number): Cut {
   return cut(x, z, size * 1.5, size, [
-    stone(0, 0, 0, size, size * .36, size * .7, 0x657657),
-    stone(size * .12, size * .36, 0, size * .52, size * .38, size * .6, 0x808d61),
-    stone(-size * .55, 0, size * .12, size * .42, size * .20, size * .43, 0x879164),
-    stone(0, size * .72, -.025, size * .16, size * .14, size * .16, 0xe7b273),
+    stone(0, 0, 0, size, size * .36, size * .7, 0x358461),
+    stone(size * .12, size * .36, 0, size * .52, size * .38, size * .6, 0x63ac54),
+    stone(-size * .55, 0, size * .12, size * .42, size * .20, size * .43, 0x97bb5c),
+    stone(-size * .37, size * .16, 0, size * .25, size * .42, size * .28, 0x479a61),
+    stone(size * .48, .01, size * .15, size * .38, size * .29, size * .52, 0xa6c644),
+    stone(size * .48, size * .31, size * .15, size * .18, size * .14, size * .18, amber),
+    stone(0, size * .72, -.025, size * .24, size * .20, size * .24, 0xff6160),
   ]);
 }
 

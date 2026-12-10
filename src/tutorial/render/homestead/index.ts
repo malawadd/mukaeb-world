@@ -1,4 +1,4 @@
-import { Container3D, DirectionalLight, PointLight } from '@pixi/3d';
+import { Box, Container3D, DirectionalLight, PointLight } from '@pixi/3d';
 import { blendColor } from '../../../free-roam/renderers/artPalette';
 import type { CubeArt } from '../../../free-roam/renderers/cubeArt';
 import { makeMeshBatches } from '../../../free-roam/renderers/meshBatches';
@@ -17,8 +17,8 @@ type HomesteadFrame = {
 export function homesteadSky(daylight: number) {
   return {
     background: { skyColor: blendColor(0x37486d, 0x87c7e8, daylight), groundColor: blendColor(0x9b7a86, 0xe6c5a1, daylight) },
-    environment: { skyColor: blendColor(0xb1bee6, 0xe8f5ff, daylight), groundColor: blendColor(0x9f746a, 0xd4a67e, daylight),
-      intensity: .73 + daylight * .21 },
+    environment: { skyColor: blendColor(0xb1bee6, 0xc1ddff, daylight), groundColor: blendColor(0x9f746a, 0xe2af9d, daylight),
+      intensity: .73 },
   };
 }
 
@@ -34,7 +34,7 @@ function cloudBank(): CubeArt[] {
 export function makeHomesteadSet(root: Container3D, options: { cutaway?: boolean } = {}) {
   const scene = new Container3D({ label: 'Adult courtyard homestead' });
   root.addChild(scene);
-  const art = makeMeshBatches();
+  const art = makeMeshBatches({ shadows: 'all' });
   const house = homesteadHouse(Boolean(options.cutaway));
   const handles: (() => void)[] = [];
   function group(label: string, cubes: CubeArt[]) {
@@ -44,7 +44,8 @@ export function makeHomesteadSet(root: Container3D, options: { cutaway?: boolean
     return layer;
   }
 
-  const sun = new DirectionalLight({ color: 0xffdfad, intensity: 1.72 });
+  const sun = new DirectionalLight({ color: 0xffdfad, intensity: 3.05, castShadow: true,
+    shadow: { bounds: Box.fromCenterSize({ x: 0, y: 4, z: 5 }, { x: 50, y: 24, z: 50 }), bias: .0014, normalBias: .055 } });
   sun.position.set(-9, 17, 10);
   sun.lookAt({ x: 1, y: 0, z: 4 });
   const fill = new DirectionalLight({ color: 0xb5ddff, intensity: .62 });
@@ -72,7 +73,7 @@ export function makeHomesteadSet(root: Container3D, options: { cutaway?: boolean
   return {
     draw({ daylight, lanternLit, lanternPosition, player, eye, seconds, reducedMotion }: HomesteadFrame) {
       if (daylight !== previous) {
-        sun.intensity = .36 + daylight * 1.39;
+        sun.intensity = .36 + daylight * 2.69;
         sun.color = blendColor(0xe49375, 0xffe4b8, daylight);
         fill.intensity = .37 + daylight * .22;
         interiorLight.intensity = 1.63 - daylight * .50;

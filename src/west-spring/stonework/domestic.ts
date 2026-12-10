@@ -81,8 +81,9 @@ export function shadeCloth(id: string, x: number, y: number, z: number, w: numbe
   const boxes = [-1, 1].flatMap((side) => [piece(x + side * w * .48, y - .13, z, .24, .23, d + .35, pigment.plank, 'timber'),
     piece(x, y - .12, z + side * d * .48, w + .50, .23, .23, pigment.plank, 'timber')]);
   const lanes = Math.ceil(w / .62);
+  const dyes = x < 0 ? [0x13668b, 0x2499a5, 0x54bcb0] : [0xa43c56, 0xca4e54, 0xe77955];
   for (let n = 0; n < lanes; n++) {
-    const tone = n % 5 === 0 ? 0x92a771 : n % 2 === 0 ? 0x427b61 : 0x558966;
+    const tone = n % 5 === 0 ? 0xffcd7e : dyes[n % 3];
     const px = x + w * ((n + .5) / lanes - .5);
     for (const side of [-1, 1]) {
       boxes.push({ ...piece(px, y, z + side * d / 4, w / lanes + .012, .072, d / 2 + .019, tone, 'cloth'), riseZ: side * .20 },

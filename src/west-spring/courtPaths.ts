@@ -3,7 +3,7 @@ import { craft, type PropGroup } from '../free-roam/renderers/storybookKit';
 import type { Point } from '../free-roam/sim/types';
 import { springHeightAt } from './terrain';
 
-const honey = 0xc9916c, light = 0xe0b180, jade = 0x458a7c;
+const honey = 0xd19973, light = 0xefd09c, jade = 0x179995;
 
 export function paving(id: string, points: readonly Point[], width: number, layer = .023, stoneSize = 1): PropGroup[] {
   return points.slice(1).map((to, i) => {

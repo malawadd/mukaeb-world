@@ -9,8 +9,10 @@ import { makeMeshBatches } from '../../free-roam/renderers/meshBatches';
 import type { PropGroup } from '../../free-roam/renderers/storybookKit';
 import { paintWindframe } from '../../free-roam/renderers/vehicleArt';
 import type { Player, Position } from '../../free-roam/sim/types';
+import { desertSky } from '../../playground/renderers/desertSky';
 import { createNativeRig } from '../../playground/renderers/pixiRig';
 import { createSurface } from '../../playground/renderers/surface';
+import { outdoorShadow, worldPasses } from '../../playground/renderers/worldLight';
 import type { SpringFrame, SpringRenderer, SpringScenery } from '../rendererTypes';
 import { springPlayback } from './playback';
 import { mountStructureShadows } from './structureShadows';
@@ -18,8 +20,7 @@ import { springSun } from './surfaceArt';
 import { mountSurfaceMeshes } from './surfaceMesh';
 import { makeSpringTexture } from './springTextures';
 
-const sky = 0x74bfdc;
-const horizon = 0xd4e9eb;
+const sky = 0x239bdb;
 const clipFov = 62;
 const gateOverhead = new Set(['spring-arrival-arch', 'spring-arrival-cornice', 'hollow-west-recess', 'hollow-east-recess',
   'spring-threadglass-west-gate-arch', 'spring-threadglass-east-gate-arch', 'spring-common-draw-prime-gate-arch',
@@ -98,9 +99,10 @@ function orbitFor(scene: SpringScenery) {
     const indoors = roofs.some(({ x, z, cutaway }) => cutaway && player.y + 1.35 < cutaway.bottom
       && Math.abs(player.x - x) < cutaway.width * .5 && Math.abs(player.z - z) < cutaway.depth * .5);
     interior += (Number(indoors) - interior) * (snap ? 1 : 1 - Math.exp(-8 * elapsed));
-    const ahead = ((aim ? .6 : scene.interior ? 3.6 : 6.7) - interior * 2.9) * Math.max(.55, Math.sqrt(zoom));
+    const ahead = ((aim ? .6 : scene.interior ? 3.6 : 4.6) - interior * 2.9) * Math.max(.55, Math.sqrt(zoom));
+    const eyeHeight = scene.interior ? 1.45 : .67;
     const target = { x: pivot.x - vx * ahead, z: pivot.z - vz * ahead,
-      y: aim ? current.y + .68 : pivot.y + 1.45 - interior * 1.1 - Math.min(6, altitude * .16) };
+      y: aim ? current.y + .68 : pivot.y + eyeHeight - interior * 1.1 - Math.min(6, altitude * .16) };
     return { position, target, fov: clipFov + interior * 6 };
   };
 }
@@ -121,27 +123,27 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
     const camera = new Camera3D({ fov: clipFov, near: .1, far: 235 });
     const view = new View3D({
       camera, autoResize: true, cull: 'cpu',
-      background: { skyColor: room?.background ?? sky, groundColor: room?.background ?? horizon },
-      toneMapping: 'none',
-      environment: { skyColor: room?.fill ?? 0xd5e9ff, groundColor: room?.tint ?? 0xf6c39c, intensity: room ? 1.2 : .85 },
-      fog: { type: 'linear', color: room?.background ?? horizon, near: room ? 25 : 83, far: room ? 59 : 206 },
+      background: room?.background ?? null,
+      passes: worldPasses(),
+      environment: { skyColor: room?.fill ?? 0xb4d8ff, groundColor: room?.tint ?? 0xe9b7aa, intensity: room ? 1.2 : .68 },
+      fog: { type: 'linear', color: room?.background ?? 0xb7d5ea, near: room ? 25 : 48, far: room ? 59 : 195 },
       shadowQuality: 'medium',
       shadowFilter: 'pcf-high',
     });
     surface.app.stage.addChild(view);
     surface.app.stage.eventMode = 'none';
-    const sun = new DirectionalLight({ color: room?.sun ?? 0xffe4bd, intensity: room ? 1.10 : 1.55, castShadow: true,
-      shadow: { bounds: room
-        ? Box.fromCenterSize({ x: 0, y: 6, z: 0 }, { x: 48, y: 24, z: 44 })
-        : Box.fromCenterSize({ x: 2, y: 15, z: 30 }, { x: 224, y: 72, z: 206 }),
-        bias: .0008, normalBias: .028, update: 2 } });
+    const dome = room ? undefined : desertSky(view);
+    if (dome) release.push(dome.destroy);
+    const sun = new DirectionalLight({ color: room?.sun ?? 0xffebcf, intensity: room ? 1.10 : 3.22, castShadow: true,
+      shadow: room ? { bounds: Box.fromCenterSize({ x: 0, y: 6, z: 0 }, { x: 48, y: 24, z: 44 }),
+        bias: .0008, normalBias: .028 } : outdoorShadow });
     sun.position.set(springSun.x, springSun.y, springSun.z);
     sun.lookAt({ x: 0, y: 0, z: 0 });
     view.root.addChild(sun);
-    const meshes = makeMeshBatches(makeSpringTexture);
+    const meshes = makeMeshBatches({ createTexture: makeSpringTexture, shadows: 'actors' });
     release.push(meshes.destroy);
-    release.push(meshes.tileMesh(view.root, scene.tiles, scene.heightAt, true));
-    release.push(mountSurfaceMeshes(view.root, scene.surfaces ?? []));
+    release.push(meshes.tileMesh(view.root, scene.tiles, scene.heightAt));
+    release.push(mountSurfaceMeshes(view.root, scene.surfaces ?? [], meshes.water));
     release.push(mountStructureShadows(view.root, scene.art, new Set(scene.surfaces?.map(({ id }) => id))));
     release.push(meshes.staticCubes(view.root, scene.art.flatMap((group) => gateOverhead.has(group.id) ? [] : group.boxes)));
     const gate = scene.art.filter(({ id }) => gateOverhead.has(id)).map((group) => {
@@ -168,9 +170,11 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
       draw(player, frame, effects) {
         surface.draw(() => {
           const shot = frame.shotCamera ?? orbit(player, frame);
-          camera.fov = shot.fov;
+          const portrait = surface.size.width < surface.size.height && !room && !frame.shotCamera && !frame.workFocus;
+          camera.fov = shot.fov + (portrait ? 12 : 0);
           camera.position.set(shot.position.x, shot.position.y, shot.position.z);
           camera.lookAt(shot.target);
+          dome?.follow();
           for (const { group, batch } of gate) batch.opacity(gateOpacity(group, player, shot.position));
           const ground = scene.heightAt(player.x, player.z);
           const air = Math.max(0, player.y - ground);
@@ -187,6 +191,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
           const boxes: CubeArt[] = effects.flatMap(({ boxes }) => boxes);
           if (player.ride === 'flight') paintWindframe(boxes, player, frame.elapsed, frame.reducedMotion);
           moving.draw(boxes);
+          for (const material of meshes.water) material.data.waterTime = frame.reducedMotion ? 0 : frame.elapsed;
         });
       },
       destroy,

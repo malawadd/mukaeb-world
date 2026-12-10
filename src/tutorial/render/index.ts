@@ -8,6 +8,7 @@ import { avatarScale } from '../../free-roam/renderers/avatarPose';
 import { makeMeshBatches } from '../../free-roam/renderers/meshBatches';
 import { makePerformer } from '../../origin/character/rigs';
 import { createSurface } from '../../playground/renderers/surface';
+import { worldPasses } from '../../playground/renderers/worldLight';
 import type { RendererCallbacks } from '../../playground/renderers/types';
 import { tutorialPlayback, type TutorialState } from '../sim';
 import type { TutorialActorId } from '../sim/types';
@@ -68,6 +69,7 @@ export async function mountTutorialRenderer(
     const camera = new Camera3D({ mode: projection === 'overhead' ? 'orthographic' : 'perspective', near: .08, far: 145 });
     const view = new View3D({
       camera, autoResize: true, cull: 'cpu', background: sky.background, environment: sky.environment,
+      passes: worldPasses(projection !== 'overhead'), shadowFilter: 'pcf-high',
       fog: { type: 'linear', color: 0xc1c5cb, near: 31, far: 91 },
     });
     surface.app.stage.addChild(view);

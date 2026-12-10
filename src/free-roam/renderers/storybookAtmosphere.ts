@@ -62,12 +62,19 @@ type WeatherVisibility = (x: number, z: number, radius?: number, y?: number) => 
 const alwaysVisible: WeatherVisibility = () => true;
 const dustSites = [[-6, 15], [34, -23], [43, -48], [92, -110], [59, 122], [66, 32]];
 
+export const lampSites = {
+  basin: basinLamps.map(([x, z]) => {
+    const base = groundHeight(x, z);
+    return { x, y: base + 2.035, z, base };
+  }),
+  cistern: cisternLamps.map(([x, z]) => ({ x, y: 1.31, z, base: 0 })),
+};
+
 function lanterns(boxes: CubeArt[], world: RoamSnapshot, frame: RoamFrame, visible: WeatherVisibility) {
   const indoors = world.zone === 'cistern';
   const strength = indoors ? .95 : visualDay(world, frame.environment?.time).lanterns;
   if (strength < .08) return;
-  for (const [x, z] of indoors ? cisternLamps : basinLamps) {
-    const y = indoors ? 1.31 : groundHeight(x, z) + 2.035;
+  for (const { x, y, z } of lampSites[world.zone]) {
     if (!visible(x, z, 1, y)) continue;
     boxes.push({ ...craft(x, y, z, .455, .22, .436, colors.lamp, 'lamp', 'dressed'), alpha: strength });
   }

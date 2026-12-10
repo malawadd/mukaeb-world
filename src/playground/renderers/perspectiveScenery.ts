@@ -2,6 +2,7 @@ import { Container3D, CubeGeometry, CylinderGeometry, FlatMaterial, Mesh3D, Phon
 import { CanvasSource, Texture } from 'pixi.js';
 import { amber, entrance, gate, groundCanvas, horizon, saltbeds, terrain, type Stone } from './landscape';
 import { LEVEL } from '../world';
+import { sandShader, stoneShader } from './worldMaterials';
 
 export const markerHeights = { guide: 3.12, pickup: 2.79, socket: 1.53, gate: 5.56, overlook: 1.05 } as const;
 
@@ -13,7 +14,7 @@ export function createScenery(root: Container3D) {
   const matte = new Map<number, PhongMaterial>();
   const luminescent = new Map<number, FlatMaterial>();
   const groundTexture = new Texture({ source: new CanvasSource({ resource: groundCanvas(), scaleMode: 'linear' }) });
-  const surface = new PhongMaterial({ baseColorTexture: groundTexture, specularStrength: 0 });
+  const surface = new PhongMaterial({ baseColorTexture: groundTexture, specularStrength: 0, extraBits: [sandShader] });
   const contact = new FlatMaterial({ baseColor: 0x614330, alpha: .23, alphaMode: 'blend' });
 
   function material(color: number, glow: boolean) {
@@ -21,12 +22,12 @@ export function createScenery(root: Container3D) {
       if (!luminescent.has(color)) luminescent.set(color, new FlatMaterial({ baseColor: color, fog: false }));
       return luminescent.get(color)!;
     }
-    if (!matte.has(color)) matte.set(color, new PhongMaterial({ baseColor: color, specularStrength: .035 }));
+    if (!matte.has(color)) matte.set(color, new PhongMaterial({ baseColor: color, specularStrength: .035, extraBits: [stoneShader] }));
     return matte.get(color)!;
   }
 
   function box(parent: Container3D, piece: Stone) {
-    const mesh = new Mesh3D({ geometry: boxGeometry, material: material(piece.color, piece.glow ?? false) });
+    const mesh = new Mesh3D({ geometry: boxGeometry, material: material(piece.color, piece.glow ?? false), castShadow: !piece.glow });
     mesh.position.set(piece.x, piece.y + piece.h / 2, piece.z);
     mesh.scale.set(piece.w, piece.h, piece.d);
     parent.addChild(mesh);
@@ -39,7 +40,7 @@ export function createScenery(root: Container3D) {
     return mesh;
   }
 
-  const floor = new Mesh3D({ geometry: plane, material: surface });
+  const floor = new Mesh3D({ geometry: plane, material: surface, castShadow: false });
   floor.scale.set(LEVEL.ground.width, LEVEL.ground.depth, 1);
   floor.rotation.x = -Math.PI / 2;
   floor.y = .015;
@@ -54,7 +55,7 @@ export function createScenery(root: Container3D) {
   flatDiamond(gatePanel, 0, 1.91, .296, .41, 0xcaa058);
   flatDiamond(gatePanel, 0, 1.91, .326, .18, 0x5a6c58);
   root.addChild(gatePanel);
-  const sun = new Mesh3D({ geometry: orb, material: material(0xffe0a3, true), position: { x: 21, y: 5, z: -54 }, scale: 3.6 });
+  const sun = new Mesh3D({ geometry: orb, material: material(0xffe0a3, true), castShadow: false, position: { x: 21, y: 5, z: -54 }, scale: 3.6 });
   root.addChild(sun);
 
   const sunCube = new Container3D({ label: 'Sun cube' });
@@ -69,7 +70,7 @@ export function createScenery(root: Container3D) {
   root.addChild(sunCube);
 
   function shadow(radius: number) {
-    const shape = new Mesh3D({ geometry: cylinder, material: contact, scale: { x: radius, y: .008, z: radius * .75 } });
+    const shape = new Mesh3D({ geometry: cylinder, material: contact, castShadow: false, scale: { x: radius, y: .008, z: radius * .75 } });
     root.addChild(shape);
     shape.y = .03;
     return shape;

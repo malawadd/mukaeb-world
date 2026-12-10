@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { MukaebAppearance } from '../../character/appearance';
 import { LEVEL } from '../world';
+import { castShade } from './castShade';
 import {
   actionReach, cameraYaw, cubeTransform, guideScale, guideYaw, objective, playerScale, poseMode,
 } from './actors';
@@ -19,10 +20,7 @@ function makeLandscape() {
   paintStone(ground, { x: 0, y: -.68, z: 0, w: LEVEL.ground.width, d: LEVEL.ground.depth, h: .68, color: 0xc89b70 });
   markerRect(ground, 0, 0, LEVEL.ground.width, LEVEL.ground.depth, sand);
   for (const mark of groundMarks) markerRect(ground, mark.x, mark.z, mark.w, mark.d, mark.color, mark.angle);
-  for (const cut of [...terrain, entrance]) {
-    if (cut.width < 1.1) continue;
-    markerRect(ground, cut.x + .43, cut.z + .32, cut.width + .12, cut.depth + .13, 0x875e48, 0, .21);
-  }
+  const shade = castShade([...terrain, entrance].flatMap(cut => cut.stones), { x: 14, y: 18, z: -9 }, () => 0);
   const objects = new Container({ sortableChildren: true });
   const facadePieces: Graphics[] = [];
   for (const cut of [...horizon, ...saltbeds, ...terrain, entrance]) {
@@ -45,11 +43,11 @@ function makeLandscape() {
   diamond(trim, LEVEL.gate.x, 4.43, LEVEL.gate.z + .95, .28, amber);
   trim.zIndex = door.zIndex + .01;
   objects.addChild(trim);
-  return { ground, objects, door, trim, facadePieces };
+  return { ground, shade, objects, door, trim, facadePieces };
 }
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks): Promise<SceneRenderer> {
-  const surface = await createSurface(host, callbacks);
+  const surface = await createSurface(host, callbacks, { overhead: true });
   let atlases: ReturnType<typeof bakeSprites> | undefined;
   const destroy = () => {
     surface.destroy();
@@ -61,7 +59,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     const sheets = atlases = bakeSprites(appearance);
     const { app } = surface;
     const landscape = new Container();
-    const { ground, objects, door, trim, facadePieces } = makeLandscape();
+    const { ground, shade, objects, door, trim, facadePieces } = makeLandscape();
     const contact = new Graphics();
     const highlights = new Graphics();
     const avatar = new Sprite({ texture: sheets.avatar.texture(0, 0), anchor: { x: .5, y: spriteFloorAnchor } });
@@ -70,7 +68,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     avatar.scale.set(spriteUnitsPerPixel * playerScale);
     guide.scale.set(spriteUnitsPerPixel * guideScale);
     trim.visible = false;
-    landscape.addChild(ground, contact, objects, highlights);
+    landscape.addChild(ground, shade, contact, objects, highlights);
     objects.addChild(avatar, guide, cube);
     app.stage.addChild(landscape);
     app.stage.eventMode = 'none';
@@ -125,7 +123,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           trim.alpha = canopyAlpha;
 
           contact.clear();
-          groundOval(contact, player.x + .26, player.z + .14, .73, 0x604a3b, .22);
+          groundOval(contact, player.x - .35, player.z + .25, .83, 0x412f45, .24);
           groundOval(contact, player.x + .10, player.z + .01, .54, 0x634c3c, .22);
           groundOval(contact, LEVEL.guide.x + .16, LEVEL.guide.z + .14, .63, 0x604a3b, .26);
           const target = state.prompt ?? objective(state);

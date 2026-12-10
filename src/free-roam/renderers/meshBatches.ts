@@ -1,4 +1,5 @@
-import { BatchedMesh3D, Container3D, CubeGeometry, Geometry3D, Matrix4, Mesh3D, PhongMaterial, RenderPassBit } from '@pixi/3d';
+import { BatchedMesh3D, Container3D, CubeGeometry, Geometry3D, Matrix4, Mesh3D, PhongMaterial, RenderPassBit, srgbToLinear } from '@pixi/3d';
+import { sandShader, stoneShader, waterShader } from '../../playground/renderers/worldMaterials';
 import type { EnvironmentStyle } from '../environment';
 import { buildArtGeometry } from './artGeometry';
 import { artFinishes, makeArtCanvas, makeArtTexture, paintArtTexture, type ArtTexture } from './artTextures';
@@ -7,6 +8,8 @@ import type { CubeArt, Finish } from './cubeArt';
 import { writeTerrainNormal } from './terrainShading';
 
 type TerrainSample = (x: number, z: number) => number;
+// Normalized vertex attributes multiply the lit material in linear space.
+const linearByte = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * srgbToLinear(i / 255)));
 
 function tileGeometry(tiles: readonly Tile[], heightAt?: TerrainSample) {
   const positions = new Float32Array(tiles.length * 18);
@@ -31,9 +34,9 @@ function tileGeometry(tiles: readonly Tile[], heightAt?: TerrainSample) {
         normals[xyz + 2] = south / length;
       } else if (terrainShade === undefined) normals[xyz + 1] = 1;
       else writeTerrainNormal(normals, xyz, x, z);
-      colors[rgba] = pigment >> 16 & 255;
-      colors[rgba + 1] = pigment >> 8 & 255;
-      colors[rgba + 2] = pigment & 255;
+      colors[rgba] = linearByte[pigment >> 16 & 255];
+      colors[rgba + 1] = linearByte[pigment >> 8 & 255];
+      colors[rgba + 2] = linearByte[pigment & 255];
       colors[rgba + 3] = 255;
       uvs[uv] = x / 4;
       uvs[uv + 1] = z / 4;
@@ -49,7 +52,9 @@ function alphaBand(cube: CubeArt, layerAlpha = 1) {
   return Math.round(Math.max(.1, Math.min(1, (cube.alpha ?? 1) * layerAlpha)) * 10) / 10;
 }
 
-export function makeMeshBatches(createTexture = makeArtTexture) {
+type BatchOptions = { createTexture?: typeof makeArtTexture; shadows?: 'all' | 'actors' };
+
+export function makeMeshBatches({ createTexture = makeArtTexture, shadows }: BatchOptions = {}) {
   const geometry = new CubeGeometry();
   const dressed = buildArtGeometry('dressed');
   const outcrop = buildArtGeometry('outcrop');
@@ -59,6 +64,7 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
   let preparedFinishes = 0;
   const staging = new Map<ArtTexture, CanvasRenderingContext2D>();
   const materials = new Map<number | string, PhongMaterial>();
+  const water: PhongMaterial[] = [];
   const matrix = new Matrix4();
 
   function textureFor(finish?: Finish | ArtTexture) {
@@ -100,7 +106,8 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
     return true;
   }
 
-  const terrainMaterial = new PhongMaterial({ vertexColors: true, baseColorTexture: textureFor('sand'), specularStrength: 0 });
+  const terrainMaterial = new PhongMaterial({ vertexColors: true, baseColorTexture: textureFor('sand'),
+    specularStrength: 0, extraBits: [sandShader] });
 
   function materialFor(cube: CubeArt, alpha: number, blend: boolean) {
     const { color, finish } = cube;
@@ -110,11 +117,14 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
       material = new PhongMaterial({
         baseColor: color,
         baseColorTexture: textureFor(finish),
+        extraBits: finish === 'water' ? [waterShader] : finish === 'stone' || finish === 'brick' ? [stoneShader] : undefined,
+        specularColor: finish === 'tile' || finish === 'water' ? 0x80acc1 : 0x111111,
         specularStrength: finish === 'tile' ? .21 : finish === 'water' ? .34 : .012,
         shininess: finish === 'water' ? 62 : 28,
         emissive: finish === 'lamp' ? { color, strength: .65 } : undefined,
         alphaMode: blend ? 'blend' : 'opaque', alpha,
       });
+      if (finish === 'water') water.push(material);
       materials.set(key, material);
     }
     return material;
@@ -124,10 +134,11 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
     return cube.shape === 'outcrop' ? outcrop : cube.shape === 'dressed' ? dressed : geometry;
   }
 
-  function applyMaterial(batch: BatchedMesh3D, cube: CubeArt, index: number, alpha: number, keepBlend = false) {
+  function applyMaterial(batch: BatchedMesh3D, cube: CubeArt, index: number, alpha: number, cast: boolean, keepBlend = false) {
     const blend = keepBlend || alpha < 1;
     batch.setMaterialAt(index, materialFor(cube, alpha, blend));
-    batch.setPassesAt(index, blend ? RenderPassBit.TRANSPARENT : RenderPassBit.OPAQUE);
+    const shadow = cast && cube.finish !== 'lamp' && cube.finish !== 'water' ? RenderPassBit.SHADOW : 0;
+    batch.setPassesAt(index, blend ? RenderPassBit.TRANSPARENT : RenderPassBit.OPAQUE | shadow);
   }
 
   function updatePlacement(batch: BatchedMesh3D, current: CubeArt, index: number) {
@@ -141,9 +152,9 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
     batch.setMatrixAt(index, matrix);
   }
 
-  function tileMesh(parent: Container3D, tiles: readonly Tile[], heightAt?: TerrainSample, receiveShadow = false) {
+  function tileMesh(parent: Container3D, tiles: readonly Tile[], heightAt?: TerrainSample) {
     const geometry = tileGeometry(tiles, heightAt);
-    const mesh = new Mesh3D({ geometry, material: terrainMaterial, castShadow: false, receiveShadow });
+    const mesh = new Mesh3D({ geometry, material: terrainMaterial, castShadow: false });
     parent.addChild(mesh);
     return () => { mesh.destroy(); geometry.destroy(); };
   }
@@ -152,9 +163,11 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
     if (!boxes.length) return Object.assign(() => {}, { opacity() {} });
     const batch = new BatchedMesh3D({ size: boxes.length, cull: 'off' });
     const keepBlend = fade === 'blend';
+    // Keep streamed details and ground decals out of the sun map.
+    const casts = (cube: CubeArt) => shadows === 'all' && !fade && (cube.h > .15 || cube.finish === 'cloth');
     boxes.forEach((cube, index) => {
       batch.setGeometryAt(index, shapeFor(cube));
-      applyMaterial(batch, cube, index, alphaBand(cube), keepBlend);
+      applyMaterial(batch, cube, index, alphaBand(cube), casts(cube), keepBlend);
       updatePlacement(batch, cube, index);
     });
     parent.addChild(batch);
@@ -166,7 +179,7 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
         const next = Math.round(opacity * 10) / 10;
         if (!batch.visible || next === applied) return;
         applied = next;
-        for (const [index, cube] of boxes.entries()) applyMaterial(batch, cube, index, alphaBand(cube, next), keepBlend);
+        for (const [index, cube] of boxes.entries()) applyMaterial(batch, cube, index, alphaBand(cube, next), false, keepBlend);
       },
     });
   }
@@ -190,11 +203,11 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
           const previous = appearances[index];
           if (!previous) {
             mesh.setGeometryAt(index, shapeFor(cube));
-            applyMaterial(mesh, cube, index, alphaBand(cube));
+            applyMaterial(mesh, cube, index, alphaBand(cube), !!shadows);
           } else {
             if (previous.shape !== cube.shape) mesh.setGeometryAt(index, shapeFor(cube));
             if (previous.color !== cube.color || previous.finish !== cube.finish || previous.alpha !== cube.alpha) {
-              applyMaterial(mesh, cube, index, alphaBand(cube));
+              applyMaterial(mesh, cube, index, alphaBand(cube), !!shadows);
             }
             if (index >= active) mesh.setVisibleAt(index, true);
           }
@@ -209,7 +222,7 @@ export function makeMeshBatches(createTexture = makeArtTexture) {
   }
 
   return {
-    tileMesh, staticCubes, dynamicCubes, applyFinish,
+    tileMesh, staticCubes, dynamicCubes, applyFinish, water,
     get residentTextures() { return textures.size; },
     destroy() {
       geometry.destroy();

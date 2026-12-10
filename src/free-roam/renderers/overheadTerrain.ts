@@ -1,4 +1,5 @@
 import { Container, Graphics, GraphicsContext } from 'pixi.js';
+import { castShade } from '../../playground/renderers/castShade';
 import { depth, project } from '../../playground/renderers/projection';
 import { placeDistrictArt } from '../districts/districtArt';
 import type { DistrictMode } from '../districts/model';
@@ -7,6 +8,7 @@ import type { RoamFrame } from '../sceneTypes';
 import { groundHeight } from '../sim/terrain';
 import type { Position, Zone } from '../sim/types';
 import type { PropGroup } from './storybookKit';
+import type { CubeArt } from './cubeArt';
 import { createDetailStream, overheadDetails } from './detailStream';
 import { basinCells, cellDecoration, cisternFloor, groundPages, horizonFloor } from './groundArt';
 import { placeArt } from './layoutArt';
@@ -51,6 +53,9 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
   let zoneBefore: Zone | undefined;
   let outsideAuthored: number | undefined;
   let insideAuthored: number | undefined;
+  let casters: CubeArt[] = [];
+  let sunlightDirection: readonly [number, number, number] | undefined;
+  let shadows: Graphics | undefined;
 
   function makeArt(painter: Painter, paint: Artwork['paint']): Artwork {
     const context = new GraphicsContext();
@@ -120,6 +125,7 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
         set.authored.push({ artwork, minX, minY, maxX, maxY, count: floor.length });
       }
     }
+    if (zone === 'basin') casters = groups.flatMap(group => group.boxes);
     return groups.reduce((total, group) => total + group.boxes.length, 0);
   }
 
@@ -212,6 +218,14 @@ export function makeOverheadTerrain(ground: Container, groundDetails: Container,
 
   return {
     draw,
+    sunlight(direction: readonly [number, number, number]) {
+      if (sunlightDirection === direction) return;
+      sunlightDirection = direction;
+      shadows?.destroy();
+      const [x, y, z] = direction;
+      shadows = castShade(casters, { x, y, z }, groundHeight);
+      outside.pads.addChild(shadows);
+    },
     destroy() {
       stream.clear();
       discardPass();

@@ -21,7 +21,7 @@ export function createCharacterCostume(parts: CostumeParts) {
     for (const index of [0, 1, 2, 5]) fabric(parts.cube, index, index === 2 && !traveler ? palette.light : palette.blue, index === 2 ? 'top' : index === 5 ? 'back' : 'side', appearance);
     for (const panel of parts.panels) fabric(panel.children[0] as THREE.Mesh, null, traveler ? palette.blue : palette.light, 'coat', appearance);
     (parts.torso.material as THREE.MeshStandardMaterial).color.set(palette.red);
-    (parts.back.material as THREE.MeshStandardMaterial).color.set(palette.blue);
+    fabric(parts.back, null, palette.blue, 'cape', appearance);
     if (accessories) { accessories.removeFromParent(); disposeTree(accessories); accessories = undefined; }
     if (traveler) accessories = createTravelerDetails(parts.core, palette);
   };

@@ -1,7 +1,8 @@
 import { Application } from 'pixi.js';
+import { overheadGrade } from './colorGrade';
 import type { RendererCallbacks } from './types';
 
-type SurfaceOptions = { background?: number; backgroundAlpha?: number; antialias?: boolean };
+type SurfaceOptions = { background?: number; backgroundAlpha?: number; antialias?: boolean; overhead?: boolean };
 
 export async function createSurface(host: HTMLElement, callbacks: RendererCallbacks, options: SurfaceOptions = {}) {
   const app = new Application();
@@ -22,6 +23,11 @@ export async function createSurface(host: HTMLElement, callbacks: RendererCallba
     throw new Error('The playground needs a browser canvas');
   }
   const canvas = app.canvas;
+  const grade = options.overhead ? overheadGrade() : undefined;
+  if (grade) {
+    app.stage.filterArea = app.screen;
+    app.stage.filters = [grade];
+  }
   canvas.setAttribute('aria-hidden', 'true');
   canvas.style.display = 'block';
   let unavailable = false;
@@ -72,6 +78,10 @@ export async function createSurface(host: HTMLElement, callbacks: RendererCallba
       observer.disconnect();
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('webglcontextlost', contextLost);
+      if (grade) {
+        app.stage.filters = null;
+        grade.destroy();
+      }
       app.destroy(true, { children: true });
     },
   };

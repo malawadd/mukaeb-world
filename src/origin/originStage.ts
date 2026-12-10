@@ -2,6 +2,7 @@ import '@pixi/3d/webgl';
 import { Camera3D, View3D } from '@pixi/3d';
 import type { MukaebAppearance } from '../character/appearance';
 import { createSurface } from '../playground/renderers/surface';
+import { worldPasses } from '../playground/renderers/worldLight';
 import { originCamera } from './camera';
 import { makeChildAvatar, makeOriginCharacters, makeYardParents } from './character';
 import type { ChildhoodConversation } from './childhoodDialogue';
@@ -16,7 +17,8 @@ async function setup(host: HTMLElement, onUnavailable: () => void) {
   try {
     const camera = new Camera3D({ fov: 45, near: .06, far: 120 });
     const twilight = originSkyAt(0);
-    const view = new View3D({ camera, autoResize: true, cull: 'cpu', background: twilight.background, environment: twilight.environment });
+    const view = new View3D({ camera, autoResize: true, cull: 'cpu', passes: worldPasses(),
+      background: twilight.background, environment: twilight.environment });
     surface.app.stage.addChild(view);
     const scene = makeOriginSet(view.root);
     function style(daylight: number) {

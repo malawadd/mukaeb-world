@@ -12,9 +12,9 @@ export type PropGroup = Position & {
 
 export const colors = {
   sandstone: 0xc48a66, terra: 0xae694e, pale: 0xe6b58b, grout: 0x88624f,
-  darkStone: 0x766052, salt: 0xd9d4b8, glaze: 0x307576, deepGlaze: 0x255557, warmGlaze: 0x529a91,
+  darkStone: 0x766052, salt: 0xd9d4b8, glaze: 0x119797, deepGlaze: 0x1c5873, warmGlaze: 0x44bca6,
   oldTimber: 0x745643, wood: 0x986a49, lintel: 0x3c3b3a, ochre: 0xc79044,
-  blueCloth: 0x544e70, linen: 0xe0a85b, lamp: 0xf2b964, water: 0x3c979e, waterShadow: 0x2c707e, reed: 0x8e895a,
+  blueCloth: 0x515299, linen: 0xf5ae44, lamp: 0xffbe57, water: 0x22b9bf, waterShadow: 0x176b96, reed: 0x77964a,
 };
 
 export function craft(x: number, y: number, z: number, w: number, h: number, d: number, color: number,
