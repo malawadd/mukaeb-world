@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createQualityMonitor, useGraphicsTier } from '../../graphics/quality';
 import type { MukaebAppearance } from '../../character/appearance';
 import { cameraRelative, createCameraControls } from '../../free-roam/cameraInput';
 import type { RoamView } from '../../free-roam/sceneTypes';
@@ -33,10 +34,13 @@ export function useExpeditionScene<State extends ExpeditionState>(appearance: Mu
   const returnRef = useRef(onReturn);
   returnRef.current = onReturn;
   const { room, epoch } = snapshot;
+  const tier = useGraphicsTier();
 
   useEffect(() => {
     const host = surface.current;
     if (!host) return;
+    setStatus('loading');
+    const monitor = createQualityMonitor();
     const stage = document.createElement('div');
     stage.className = 'roam-canvas-slot';
     host.append(stage);
@@ -84,6 +88,7 @@ export function useExpeditionScene<State extends ExpeditionState>(appearance: Mu
         const effects = rules.effects(world, eased);
         renderer.draw(world.player, { elapsed: world.tick * stride, load: 'baseline', reducedMotion: eased, camera: angle }, effects);
       } catch { unavailable(); return; }
+      monitor(now);
       if (!ready) { clearTimeout(timeout); setStatus('ready'); ready = true; }
       if (now - hud > 65) { hud = now; setSnapshot(world); }
       frame = requestAnimationFrame(draw);
@@ -104,7 +109,7 @@ export function useExpeditionScene<State extends ExpeditionState>(appearance: Mu
       renderer?.destroy();
       stage.remove();
     };
-  }, [camera, epoch, reduced, request, room, rules]);
+  }, [camera, epoch, reduced, request, room, rules, tier]);
 
   return { surface, controls, camera, status, snapshot, view: request.view,
     leave() { returnRef.current(current.current.cleared, current.current); },

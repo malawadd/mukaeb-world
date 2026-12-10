@@ -15,7 +15,7 @@ import { worldPasses } from './worldLight';
 import type { RendererCallbacks, SceneRenderer } from './types';
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks): Promise<SceneRenderer> {
-  const surface = await createSurface(host, callbacks);
+  const surface = await createSurface(host, callbacks, { world: '3d' });
   let scenery: ReturnType<typeof createScenery> | undefined;
   let dome: ReturnType<typeof desertSky> | undefined;
   let avatarRig: ReturnType<typeof createNativeRig> | undefined;
@@ -34,21 +34,21 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
   try {
     const camera = new Camera3D({ fov: 53, near: .12, far: 105 });
     const view = new View3D({
-      camera, autoResize: true, background: null,
-      passes: worldPasses(), shadowFilter: 'pcf-high',
+      camera, autoResize: true, background: surface.enhanced ? null : { skyColor: 0x52bce8, groundColor: 0xffddaa },
+      passes: worldPasses(surface.enhanced), shadowFilter: 'pcf-high',
       environment: { skyColor: 0xbad9ff, groundColor: 0xe7b1a4, intensity: .71 },
       fog: { type: 'linear', color: 0xd3c8da, near: 24, far: 71 },
       cull: 'cpu',
     });
     surface.app.stage.addChild(view);
     surface.app.stage.eventMode = 'none';
-    const sun = new DirectionalLight({ color: 0xffe4bf, intensity: 3.10, castShadow: true,
+    const sun = new DirectionalLight({ color: 0xffe4bf, intensity: 3.10, castShadow: surface.enhanced,
       shadow: { bounds: Box.fromCenterSize({ x: 0, y: 3, z: -2 }, { x: 40, y: 16, z: 44 }), bias: .0014, normalBias: .055 } });
     sun.position.set(14, 18, -9);
     sun.lookAt({ x: 0, y: 0, z: 0 });
     view.root.addChild(sun);
-    dome = desertSky(view);
-    const set = scenery = createScenery(view.root);
+    if (surface.enhanced) dome = desertSky(view);
+    const set = scenery = createScenery(view.root, surface.enhanced);
     const avatar = avatarRig = createNativeRig(appearance, prepareConversationRig);
     const guide = guideRig = createNativeRig(guideAppearance, prepareConversationRig);
     avatar.root.scale.set(playerScale);

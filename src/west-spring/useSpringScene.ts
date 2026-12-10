@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import { cameraRelative, createCameraControls } from '../free-roam/cameraInput';
 import type { RoamControls } from '../free-roam/input';
@@ -102,10 +103,13 @@ export function useSpringScene(appearance: MukaebAppearance, reduced: boolean, g
   }
 
   const appearanceOnEntry = useRef(appearance);
+  const tier = useGraphicsTier();
   useEffect(() => {
     if (suspended) return;
     const target = surface.current;
     if (!target) return;
+    setStatus('loading');
+    const monitor = createQualityMonitor();
     const stage = document.createElement('div');
     stage.className = 'roam-canvas-slot';
     target.append(stage);
@@ -151,6 +155,7 @@ export function useSpringScene(appearance: MukaebAppearance, reduced: boolean, g
         unavailable();
         return;
       }
+      if (!failed) monitor(now);
       if (!ready && !failed) {
         ready = true;
         clearTimeout(timeout);
@@ -181,7 +186,7 @@ export function useSpringScene(appearance: MukaebAppearance, reduced: boolean, g
       renderer?.destroy();
       stage.remove();
     };
-  }, [camera, request, suspended]);
+  }, [camera, request, suspended, tier]);
 
   return {
     surface, snapshot, status, view: request.view, camera, controls,

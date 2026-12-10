@@ -14,13 +14,15 @@ import type { RendererCallbacks, SceneRenderer } from './types';
 
 const pointHeight = { guide: 3.42, pickup: 2.58, socket: 1.85, gate: 5.61, overlook: 1.1 };
 
-function makeLandscape() {
+function makeLandscape(enhanced: boolean) {
   const ground = new Graphics();
   markerRect(ground, 0, 0, 140, 120, 0xc7966f);
   paintStone(ground, { x: 0, y: -.68, z: 0, w: LEVEL.ground.width, d: LEVEL.ground.depth, h: .68, color: 0xc89b70 });
   markerRect(ground, 0, 0, LEVEL.ground.width, LEVEL.ground.depth, sand);
   for (const mark of groundMarks) markerRect(ground, mark.x, mark.z, mark.w, mark.d, mark.color, mark.angle);
-  const shade = castShade([...terrain, entrance].flatMap(cut => cut.stones), { x: 14, y: 18, z: -9 }, () => 0);
+  const shade = enhanced
+    ? castShade([...terrain, entrance].flatMap(cut => cut.stones), { x: 14, y: 18, z: -9 }, () => 0)
+    : new Graphics();
   const objects = new Container({ sortableChildren: true });
   const facadePieces: Graphics[] = [];
   for (const cut of [...horizon, ...saltbeds, ...terrain, entrance]) {
@@ -47,7 +49,7 @@ function makeLandscape() {
 }
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks): Promise<SceneRenderer> {
-  const surface = await createSurface(host, callbacks, { overhead: true });
+  const surface = await createSurface(host, callbacks, { world: '2d' });
   let atlases: ReturnType<typeof bakeSprites> | undefined;
   const destroy = () => {
     surface.destroy();
@@ -59,7 +61,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     const sheets = atlases = bakeSprites(appearance);
     const { app } = surface;
     const landscape = new Container();
-    const { ground, shade, objects, door, trim, facadePieces } = makeLandscape();
+    const { ground, shade, objects, door, trim, facadePieces } = makeLandscape(surface.enhanced);
     const contact = new Graphics();
     const highlights = new Graphics();
     const avatar = new Sprite({ texture: sheets.avatar.texture(0, 0), anchor: { x: .5, y: spriteFloorAnchor } });

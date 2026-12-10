@@ -28,14 +28,14 @@ function geometryFor(surface: SurfaceArt) {
   return new Geometry3D({ positions, normals, colors: pigments });
 }
 
-export function mountSurfaceMeshes(parent: Container3D, surfaces: readonly SurfaceArt[], waterMaterials: PhongMaterial[]) {
+export function mountSurfaceMeshes(parent: Container3D, surfaces: readonly SurfaceArt[], waterMaterials?: PhongMaterial[]) {
   const materials = new Map<string, PhongMaterial>();
   const cleanup: (() => void)[] = [];
   for (const surface of surfaces) {
     const geometry = geometryFor(surface);
     if (!geometry) continue;
     const twoSided = !!surface.doubleSided;
-    const water = surface.finish === 'water';
+    const water = !!waterMaterials && surface.finish === 'water';
     const appearance = `${twoSided}:${water}`;
     let material = materials.get(appearance);
     if (!material) {

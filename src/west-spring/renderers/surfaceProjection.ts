@@ -4,7 +4,7 @@ import { depth, project } from '../../playground/renderers/projection';
 import { diffuseSolar, surfaceFaces, type SurfaceArt } from './surfaceArt';
 import type { overheadWater } from './overheadWater';
 
-export function projectSurface(surface: SurfaceArt, water: ReturnType<typeof overheadWater>) {
+export function projectSurface(surface: SurfaceArt, water?: ReturnType<typeof overheadWater>) {
   const faces = [];
   for (const { corners, normal, color } of surfaceFaces(surface)) {
     const [a, b, c] = corners.map(({ x, y, z }) => project(x, y, z));
@@ -17,7 +17,7 @@ export function projectSurface(surface: SurfaceArt, water: ReturnType<typeof ove
   }
   if (!faces.length) return;
   faces.sort((a, b) => a.order - b.order);
-  const art = surface.finish === 'water' ? water.surface(faces) : new Graphics();
+  const art = water && surface.finish === 'water' ? water.surface(faces) : new Graphics();
   if (art instanceof Graphics) {
     for (const { points, color } of faces) art.poly(points).fill(color);
   }

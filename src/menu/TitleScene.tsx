@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { useGraphicsTier } from '../graphics/quality';
 import styles from './menu.module.css';
 
 export function TitleScene() {
   const host = useRef<HTMLDivElement>(null);
+  const enhanced = useGraphicsTier() === 'high';
 
   useEffect(() => {
     const element = host.current!;
@@ -18,10 +20,10 @@ export function TitleScene() {
       try {
         await app.init({
           preference: 'webgl',
-          resolution: Math.min(window.devicePixelRatio || 1, 2),
+          resolution: Math.min(window.devicePixelRatio || 1, enhanced ? 2 : 1),
           autoDensity: true,
           autoStart: false,
-          antialias: true,
+          antialias: enhanced,
           background: 0x172824,
         });
       } catch {
@@ -62,7 +64,7 @@ export function TitleScene() {
         dust.alpha = .7 + Math.sin(time * .62) * .18;
       });
       function updateMotion() {
-        if (reduced.matches || document.hidden) {
+        if (!enhanced || reduced.matches || document.hidden) {
           app.stop();
           if (!document.hidden) app.render();
         } else app.start();
@@ -87,7 +89,7 @@ export function TitleScene() {
 
     void mount().catch(() => dispose?.());
     return () => { active = false; dispose?.(); };
-  }, []);
+  }, [enhanced]);
 
   return <div aria-hidden="true" className={styles.art} ref={host} />;
 }

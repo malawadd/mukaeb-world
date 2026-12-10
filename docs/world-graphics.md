@@ -2,6 +2,16 @@
 
 The playable worlds use PixiJS. Perspective scenes use `@pixi/3d`. West Spring, Windscar and Saltglass use projected artwork and baked character sprites for their overhead views. The homestead uses an orthographic 3D camera overhead. Three.js supplies the character rig, the preview and the source for sprite baking. A change to the preview lights affects only that preview.
 
+## Graphics quality
+
+Choose **Graphics quality** on the title menu, in West Spring’s **Controls & settings**, in Windscar’s **View & sound**, or next to **Restart** in Saltglass. The choice applies to both cameras. The browser saves it locally for every character on that device.
+
+- **Auto** starts on Low when the browser reports up to four logical processors or up to 4 GiB of memory. Otherwise it starts on High. The menu shows the active level in parentheses.
+- **Low** caps the game canvas at one render pixel per CSS pixel and keeps the updated artwork and palette. It skips antialiasing, full-screen effects, shadow maps, projected scenery shadows and custom sand, stone and water shaders.
+- **High** enables the enhanced effects and caps the game canvas at 1.5×. Both manual levels stay fixed.
+
+During gameplay, Auto allows two seconds for warm-up and then checks average frame rate in three-second windows. Two consecutive windows below 26 fps switch the game to Low for the rest of the page session. A reload or switching back to Auto starts a new assessment. Loading screens and Windscar comparison runs are excluded. The [quality settings and frame monitor](../src/graphics/quality.ts) control these thresholds. Choose a fixed level for repeatable benchmarks.
+
 ## What made the world look flat
 
 The terrain stored display colors directly in a vertex buffer that the lighting shader reads as linear light. A middle gray of 128 became roughly 188 on display. This washed out the warm sand next to the buildings. The terrain now converts each channel once when building the mesh. Keep authored palette values in sRGB and convert at the vertex buffer boundary. Pixi handles the conversion for ordinary material colors.

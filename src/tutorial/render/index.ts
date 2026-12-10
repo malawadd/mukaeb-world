@@ -58,7 +58,7 @@ function drawActor(performance: ReturnType<typeof makePerformer>, state: Tutoria
 export async function mountTutorialRenderer(
   host: HTMLElement, appearance: MukaebAppearance, projection: TutorialView, callbacks: RendererCallbacks,
 ): Promise<TutorialRenderer> {
-  const surface = await createSurface(host, callbacks, { background: 0xe5bd92 });
+  const surface = await createSurface(host, callbacks, { background: 0xe5bd92, world: '3d' });
   const owned: (() => void)[] = [surface.destroy];
   function destroy() {
     while (owned.length) owned.pop()?.();
@@ -69,15 +69,15 @@ export async function mountTutorialRenderer(
     const camera = new Camera3D({ mode: projection === 'overhead' ? 'orthographic' : 'perspective', near: .08, far: 145 });
     const view = new View3D({
       camera, autoResize: true, cull: 'cpu', background: sky.background, environment: sky.environment,
-      passes: worldPasses(projection !== 'overhead'), shadowFilter: 'pcf-high',
+      passes: worldPasses(surface.enhanced, projection !== 'overhead'), shadowFilter: 'pcf-high',
       fog: { type: 'linear', color: 0xc1c5cb, near: 31, far: 91 },
     });
     surface.app.stage.addChild(view);
     surface.app.stage.eventMode = 'none';
     const root = view.root;
-    const scene = makeHomesteadSet(root, { cutaway: projection === 'overhead' });
+    const scene = makeHomesteadSet(root, { cutaway: projection === 'overhead', enhanced: surface.enhanced });
     owned.push(scene.destroy);
-    const resources = makeMeshBatches();
+    const resources = makeMeshBatches({ enhanced: surface.enhanced });
     owned.push(resources.destroy);
     const active = resources.dynamicCubes(root);
     owned.push(active.destroy);

@@ -23,7 +23,7 @@ const origin = { x: 0, y: 0, z: 0 };
 const sunDistance = 236;
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RoamRendererCallbacks): Promise<RoamRenderer> {
-  const surface = await createSurface(host, callbacks, { background: sky });
+  const surface = await createSurface(host, callbacks, { background: sky, world: '3d' });
   const release: (() => void)[] = [];
   let releaseMaterials: (() => void) | undefined;
   let destroyed = false;
@@ -41,21 +41,22 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     const ambient = { skyColor: 0xedf2e8, groundColor: 0xb58770, intensity: .72 };
     const fog = { type: 'linear' as const, color: sky, near: 72, far: 295 };
     const view = new View3D({
-      camera, autoResize: true, cull: 'cpu', background: twilight, passes: worldPasses(), shadowFilter: 'pcf-high',
+      camera, autoResize: true, cull: 'cpu', background: twilight, passes: worldPasses(surface.enhanced), shadowFilter: 'pcf-high',
       environment: ambient, fog,
     });
     surface.app.stage.addChild(view);
     surface.app.stage.eventMode = 'none';
-    const sun = new DirectionalLight({ castShadow: true, shadow: outdoorShadow });
+    const sun = new DirectionalLight({ castShadow: surface.enhanced, shadow: outdoorShadow });
     sun.position.set(-50, 85, 35);
     sun.lookAt(origin);
     view.root.addChild(sun);
-    const lamps = Array.from({ length: Math.max(lampSites.basin.length, lampSites.cistern.length) }, () => {
+    const lampCount = surface.enhanced ? Math.max(lampSites.basin.length, lampSites.cistern.length) : 0;
+    const lamps = Array.from({ length: lampCount }, () => {
       const lamp = new PointLight({ color: 0xffad54, range: 6.8, radius: .72 });
       view.root.addChild(lamp);
       return lamp;
     });
-    const resources = makeMeshBatches({ shadows: 'all' });
+    const resources = makeMeshBatches({ enhanced: surface.enhanced, shadows: 'all' });
     releaseMaterials = resources.destroy;
     const scenery = makeMeshTerrain(view.root, resources);
     release.push(scenery.destroy);

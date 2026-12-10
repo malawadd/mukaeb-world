@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { MukaebPortrait } from '../character/MukaebPortrait';
+import { GraphicsQuality } from '../graphics/GraphicsQuality';
 import { primeOriginAudio } from '../origin/sound/originAudio';
 import { districtHash, districtNames, type DistrictId } from '../free-roam/districts/model';
 import type { useProfile } from '../profiles/useProfile';
@@ -34,6 +35,7 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
           <a className={styles.primary} href="#/story">Play Game</a>
           <a className={styles.secondary} href="#/west-spring">West Spring</a>
         </div>
+        <div className={styles.graphics}><GraphicsQuality /></div>
         {development && <div className={styles.development} aria-label="Development tools">
           <div className={styles.actions}>
             {sandboxOpen && <>

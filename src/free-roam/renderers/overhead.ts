@@ -17,13 +17,13 @@ import { makeOverheadTraffic } from './overheadTraffic';
 import { appearanceLightKey, collectWeather, lampSites, storybookAtmosphere } from './storybookAtmosphere';
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RoamRendererCallbacks): Promise<RoamRenderer> {
-  const surface = await createSurface(host, callbacks, { background: 0xb18a68, overhead: true });
+  const surface = await createSurface(host, callbacks, { background: 0xb18a68, world: '2d' });
   const avatar = makeAvatarSprite(appearance);
   const layer = new Container();
   const ground = new Container({ sortableChildren: true });
   const groundDetails = new Container();
   const pools = new Graphics({ blendMode: 'add' });
-  const glow = new FillGradient({
+  const glow = surface.enhanced && new FillGradient({
     type: 'radial', center: { x: .5, y: .5 }, outerCenter: { x: .5, y: .5 }, outerRadius: .5,
     colorStops: [{ offset: 0, color: '#ff9d49b8' }, { offset: .5, color: '#ff8a373e' }, { offset: 1, color: '#ff752900' }],
     textureSpace: 'local', textureSize: 128,
@@ -52,7 +52,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     avatar.destroy();
     traffic.destroy();
     surface.destroy();
-    glow.destroy();
+    if (glow) glow.destroy();
     hazeGradient.destroy();
     materials.destroy();
   }
@@ -112,10 +112,10 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           const displayLight = appearanceLightKey(world, visualFrame);
           if (lightBefore !== displayLight) {
             const atmosphere = displayLight === requestedLight ? requestedAtmosphere : storybookAtmosphere(world, visualFrame);
-            if (!inside) scenery.sunlight(atmosphere.sunDirection);
+            if (!inside && surface.enhanced) scenery.sunlight(atmosphere.sunDirection);
             pools.alpha = atmosphere.lanterns;
             pools.clear();
-            if (pools.alpha > .01) {
+            if (glow && pools.alpha > .01) {
               for (const { x, base, z } of lampSites[world.zone]) {
                 const p = project(x, base, z);
                 pools.ellipse(p.x, p.y, 3.25, 2.1).fill(glow);

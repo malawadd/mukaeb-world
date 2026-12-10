@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
 import type { MukaebAppearance } from '../character/appearance';
 import { createConversationClock } from '../playground/conversationClock';
 import type { GameControls } from '../playground/controls';
@@ -19,10 +20,13 @@ export function useChildhoodScene(appearance: MukaebAppearance, completed: boole
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<Status>(completed ? 'ready' : 'loading');
   const [needStage] = useState(!completed);
+  const tier = useGraphicsTier();
 
   useEffect(() => {
     const target = host.current;
     if (!target || !needStage) return;
+    setStatus('loading');
+    const monitor = createQualityMonitor();
     const slot = document.createElement('div');
     slot.className = 'origin-canvas-slot';
     target.append(slot);
@@ -68,6 +72,7 @@ export function useChildhoodScene(appearance: MukaebAppearance, completed: boole
         renderer.draw({ ...current.player, elapsed, conversation, holding: current.lantern === 'held' },
           readLantern(current), current.lantern === 'placed', motion.matches);
         if (failed) return;
+        monitor(now);
         if (!ready) { ready = true; clearTimeout(startup); setStatus('ready'); }
         if (now - visibleAt > 45 || current.lantern === 'placed') { visibleAt = now; setSnapshot(current); }
       }
@@ -90,7 +95,7 @@ export function useChildhoodScene(appearance: MukaebAppearance, completed: boole
       renderer?.destroy();
       slot.remove();
     };
-  }, [look, attempt, needStage]);
+  }, [look, attempt, needStage, tier]);
 
   return {
     host, controls, snapshot, status,

@@ -37,10 +37,10 @@ function lanternShell() {
   ];
 }
 
-export function makeOriginSet(root: Container3D) {
+export function makeOriginSet(root: Container3D, enhanced: boolean) {
   const art = new Container3D();
   root.addChild(art);
-  const resources = makeMeshBatches();
+  const resources = makeMeshBatches({ enhanced });
   const staticBatches = resources.staticCubes(art, [...yardArt(), ...homeArt()]);
   const bedroomLantern = new Container3D();
   const yardLantern = new Container3D();

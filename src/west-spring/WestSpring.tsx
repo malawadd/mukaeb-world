@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { GraphicsQuality } from '../graphics/GraphicsQuality';
 import type { MukaebAppearance } from '../character/appearance';
 import { useCameraInput } from '../free-roam/cameraInput';
 import { useRoamControls } from '../free-roam/input';
@@ -128,6 +129,7 @@ export function WestSpring({ appearance, onBack }: { appearance: MukaebAppearanc
         <details ref={settings} className={styles.settings}>
           <summary>Controls & settings</summary>
           <div className={styles.options}>
+            <GraphicsQuality />
             <p>WASD or arrows move. Shift runs. E interacts. F opens the windframe. Space ascends and C descends.</p>
             <p>Drag or use Q, R and Page Up/Down to orbit. Scroll or use + and − to zoom.</p>
             <button type="button" onClick={scene.camera.center}>Recenter view</button>

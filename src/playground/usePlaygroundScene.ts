@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
 import type { MukaebAppearance } from '../character/appearance';
 import { createConversationClock } from './conversationClock';
 import type { GameControls } from './controls';
@@ -37,9 +38,11 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
   const [view, setView] = useState<View>('overhead');
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<GraphicsStatus>('loading');
+  const tier = useGraphicsTier();
   const attachControls = useCallback((input: GameControls) => { controls.current = input; }, []);
 
   useEffect(() => {
+    const monitor = createQualityMonitor();
     const element = host.current!;
     const canvasHost = document.createElement('div');
     canvasHost.className = 'game-canvas';
@@ -88,6 +91,7 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
           if (conversation === null) delete canvasHost.dataset.conversationMs;
           else canvasHost.dataset.conversationMs = String(Math.round(conversation * 1000));
           renderer.draw(world.current, { elapsed: elapsed.current, reducedMotion: motion.matches, conversation });
+          monitor(now);
         }
       } catch {
         showUnavailable();
@@ -113,7 +117,7 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
       renderer?.destroy();
       canvasHost.remove();
     };
-  }, [attempt, playerAppearance, view]);
+  }, [attempt, playerAppearance, view, tier]);
 
   return {
     host, hud, view, status, attachControls,

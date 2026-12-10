@@ -55,6 +55,12 @@
 .topHud { top: clamp(.7rem, 2vw, 1.65rem); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .bottomHud { bottom: clamp(.7rem, 2vw, 1.65rem); align-items: flex-end; }
 .topHud button, .bottomHud button { pointer-events: auto; }
+.tools { display: flex; align-items: start; gap: .5rem; pointer-events: auto; }
+.tools label { background: #172b29f2; border-radius: .4rem; padding: .2rem .25rem .2rem .72rem; }
+@media (max-width: 760px) {
+  .tools { flex-direction: column-reverse; align-items: end; }
+  .tools label { flex-direction: column; padding: .4rem; gap: .25rem; }
+}
 .objective, .keyboard, .dialogue, .notice, .loading, .held {
   border: 1px solid #83aa9580;
   border-radius: .55rem;

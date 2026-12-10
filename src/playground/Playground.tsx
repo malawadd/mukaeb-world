@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
+import { GraphicsQuality } from '../graphics/GraphicsQuality';
 import { useControls, type Direction, type GameControls } from './controls';
 import { usePlaygroundScene } from './usePlaygroundScene';
 import styles from './playground.module.css';
@@ -81,7 +82,10 @@ export function Playground({ appearance, onBack }: { appearance: MukaebAppearanc
             <span className={styles.diamond} aria-hidden="true" />
             <span>{objective(hud)}</span>
           </div>
-          <button type="button" className={styles.ghost} onClick={scene.restart}>Restart</button>
+          <div className={styles.tools}>
+            <GraphicsQuality />
+            <button type="button" className={styles.ghost} onClick={scene.restart}>Restart</button>
+          </div>
         </div>
 
         {scene.status === 'loading' && <div className={styles.loading} role="status">Loading the courtyard…</div>}

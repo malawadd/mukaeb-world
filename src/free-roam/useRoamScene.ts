@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
 import type { MukaebAppearance } from '../character/appearance';
 import { cameraRelative, createCameraControls } from './cameraInput';
 import { districtStart } from './districts/designs';
@@ -39,6 +40,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
   const initialView = storyVisit?.view ?? 'perspective';
   const [request, setRequest] = useState({ view: initialView });
   const [status, setStatus] = useState<GraphicsStatus>('loading');
+  const tier = useGraphicsTier();
   const [preset, setPreset] = useState<LoadPreset>('baseline');
   const [report, setReport] = useState<ComparisonReport | null>(null);
   const [live, setLive] = useState(() => createPerformanceMeter().read());
@@ -84,6 +86,9 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
   }, [mountView]);
 
   useEffect(() => {
+    setStatus('loading');
+    setPresentedEnvironment(undefined);
+    const monitor = createQualityMonitor();
     const container = document.createElement('div');
     const target = host.current!;
     container.className = 'roam-canvas-slot';
@@ -190,6 +195,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
         const presentedAt = performance.now();
         const drawMs = presentedAt - drawStarted;
         meter.recordFrame(now, counts, presentedAt, drawMs);
+        if (!run && !environmentPending) monitor(now);
         if (zoneChanged && counts.environmentReady === false) setPresentedEnvironment(undefined);
         if (environmentPending && counts.environmentReady !== false) {
           environmentPending = false;
@@ -245,7 +251,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
       disposeRenderer();
       container.remove();
     };
-  }, [camera, finishComparison, mountView, playerAppearance, request, storyVisit]);
+  }, [camera, finishComparison, mountView, playerAppearance, request, storyVisit, tier]);
 
   return {
     host, status, snapshot, view: request.view, preset, live, report, attach, camera,

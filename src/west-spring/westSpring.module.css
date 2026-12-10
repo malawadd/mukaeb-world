@@ -58,7 +58,8 @@
 .bearing { display: inline-block; margin-right: .38rem; color: #f5ecc7; font-size: 1rem; font-weight: 700; line-height: .9; }
 .settings { max-width: min(18rem, 63vw); align-self: start; pointer-events: auto; }
 .settings summary { box-sizing: border-box; padding-top: .56rem; list-style-position: inside; }
-.options { display: grid; gap: .75rem; padding: .72rem; background: #20372cf7; border-radius: .4rem; font-size: .84rem; }
+.options { display: grid; gap: .75rem; padding: .72rem; background: #20372cf7; border-radius: .4rem; font-size: .84rem;
+  max-height: calc(100svh - 10rem); overflow: auto; }
 .options label { display: flex; gap: .42rem; align-items: center; }
 .options p { margin: 0; line-height: 1.45; }
 .notice, .message { position: absolute; width: max-content; max-width: min(64vw, 33rem); left: 50%; transform: translateX(-50%); margin: 0; padding: .63rem .8rem; }

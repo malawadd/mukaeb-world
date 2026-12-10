@@ -52,9 +52,11 @@ function alphaBand(cube: CubeArt, layerAlpha = 1) {
   return Math.round(Math.max(.1, Math.min(1, (cube.alpha ?? 1) * layerAlpha)) * 10) / 10;
 }
 
-type BatchOptions = { createTexture?: typeof makeArtTexture; shadows?: 'all' | 'actors' };
+type BatchOptions = { createTexture?: typeof makeArtTexture; shadows?: 'all' | 'actors'; enhanced?: boolean };
 
-export function makeMeshBatches({ createTexture = makeArtTexture, shadows }: BatchOptions = {}) {
+export function makeMeshBatches(options: BatchOptions = {}) {
+  const { createTexture = makeArtTexture, enhanced = true } = options;
+  const shadows = enhanced ? options.shadows : undefined;
   const geometry = new CubeGeometry();
   const dressed = buildArtGeometry('dressed');
   const outcrop = buildArtGeometry('outcrop');
@@ -107,24 +109,26 @@ export function makeMeshBatches({ createTexture = makeArtTexture, shadows }: Bat
   }
 
   const terrainMaterial = new PhongMaterial({ vertexColors: true, baseColorTexture: textureFor('sand'),
-    specularStrength: 0, extraBits: [sandShader] });
+    specularStrength: 0, extraBits: enhanced ? [sandShader] : undefined });
 
   function materialFor(cube: CubeArt, alpha: number, blend: boolean) {
     const { color, finish } = cube;
     const key = !finish && alpha === 1 && !blend ? color : `${color}:${finish ?? ''}:${alpha}:${blend}`;
     let material = materials.get(key);
     if (!material) {
+      const waterSurface = enhanced && finish === 'water';
+      const masonry = enhanced && (finish === 'stone' || finish === 'brick');
       material = new PhongMaterial({
         baseColor: color,
         baseColorTexture: textureFor(finish),
-        extraBits: finish === 'water' ? [waterShader] : finish === 'stone' || finish === 'brick' ? [stoneShader] : undefined,
+        extraBits: waterSurface ? [waterShader] : masonry ? [stoneShader] : undefined,
         specularColor: finish === 'tile' || finish === 'water' ? 0x80acc1 : 0x111111,
         specularStrength: finish === 'tile' ? .21 : finish === 'water' ? .34 : .012,
         shininess: finish === 'water' ? 62 : 28,
         emissive: finish === 'lamp' ? { color, strength: .65 } : undefined,
         alphaMode: blend ? 'blend' : 'opaque', alpha,
       });
-      if (finish === 'water') water.push(material);
+      if (waterSurface) water.push(material);
       materials.set(key, material);
     }
     return material;

@@ -38,6 +38,7 @@
 .description { color: #e1dfc9; margin: 1.8rem 0 1.75rem .26rem; font-size: clamp(1rem, 1.55vw, 1.24rem); }
 .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-left: .25rem; }
 .development { margin-top: .65rem; }
+.graphics { margin: .85rem 0 0 .26rem; width: fit-content; }
 .development .primary { background: #263d35; border-color: #abbea0; color: #f0ecda; box-shadow: none; }
 .primary, .secondary {
   min-height: 3.22rem;

@@ -31,10 +31,10 @@ function cloudBank(): CubeArt[] {
   ]);
 }
 
-export function makeHomesteadSet(root: Container3D, options: { cutaway?: boolean } = {}) {
+export function makeHomesteadSet(root: Container3D, options: { cutaway: boolean; enhanced: boolean }) {
   const scene = new Container3D({ label: 'Adult courtyard homestead' });
   root.addChild(scene);
-  const art = makeMeshBatches({ shadows: 'all' });
+  const art = makeMeshBatches({ shadows: 'all', enhanced: options.enhanced });
   const house = homesteadHouse(Boolean(options.cutaway));
   const handles: (() => void)[] = [];
   function group(label: string, cubes: CubeArt[]) {
@@ -44,7 +44,7 @@ export function makeHomesteadSet(root: Container3D, options: { cutaway?: boolean
     return layer;
   }
 
-  const sun = new DirectionalLight({ color: 0xffdfad, intensity: 3.05, castShadow: true,
+  const sun = new DirectionalLight({ color: 0xffdfad, intensity: 3.05, castShadow: options.enhanced,
     shadow: { bounds: Box.fromCenterSize({ x: 0, y: 4, z: 5 }, { x: 50, y: 24, z: 50 }), bias: .0014, normalBias: .055 } });
   sun.position.set(-9, 17, 10);
   sun.lookAt({ x: 1, y: 0, z: 4 });

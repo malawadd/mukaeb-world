@@ -13,7 +13,8 @@ class WorldGrade extends PostEffect {
   };
 }
 
-export function worldPasses(perspective = true) {
+export function worldPasses(enhanced: boolean, perspective = true) {
+  if (!enhanced) return [];
   const grade = new WorldGrade({ stage: 'afterToneMapping' });
   // The depth reconstruction used by SSAO assumes perspective projection.
   if (!perspective) return [grade];

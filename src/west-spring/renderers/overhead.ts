@@ -22,17 +22,17 @@ type Artwork = { group: PropGroup; graphics: Graphics };
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, scene: SpringScenery, onUnavailable: () => void): Promise<SpringRenderer> {
   const room = scene.interior;
-  const surface = await createSurface(host, { onUnavailable }, { background: room?.background ?? 0xc4dce0, overhead: true });
+  const surface = await createSurface(host, { onUnavailable }, { background: room?.background ?? 0xc4dce0, world: '2d' });
   const avatar = makeAvatarSprite(appearance);
   const materials = makeOverheadMaterials();
-  const water = overheadWater();
+  const water = surface.enhanced ? overheadWater() : undefined;
   let destroyed = false;
   function destroy() {
     if (destroyed) return;
     destroyed = true;
     avatar.destroy();
     surface.destroy();
-    water.destroy();
+    water?.destroy();
     materials.destroy();
   }
 
@@ -50,7 +50,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
     surface.app.stage.addChild(layer);
     surface.app.stage.eventMode = 'none';
     layer.addChild(ground, paving, groundEffects);
-    if (!room) layer.addChild(castShade(scene.art.flatMap(group => group.boxes), springSun, scene.heightAt));
+    if (!room && surface.enhanced) layer.addChild(castShade(scene.art.flatMap(group => group.boxes), springSun, scene.heightAt));
     layer.addChild(shade, contact, props);
     props.addChild(wings, avatar.sprite);
     materials.setStyle('sunlit');
@@ -92,7 +92,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
           recenter = nextCenter;
           const center = project(x, y, z);
           layer.scale.set(zoom);
-          water.draw(frame.reducedMotion ? 0 : frame.elapsed);
+          water?.draw(frame.reducedMotion ? 0 : frame.elapsed);
           layer.position.set(width * .48 - center.x * zoom, height * .55 - center.y * zoom);
 
           for (const { group, graphics } of art.values()) {

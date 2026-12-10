@@ -6,7 +6,7 @@ import { sandShader, stoneShader } from './worldMaterials';
 
 export const markerHeights = { guide: 3.12, pickup: 2.79, socket: 1.53, gate: 5.56, overlook: 1.05 } as const;
 
-export function createScenery(root: Container3D) {
+export function createScenery(root: Container3D, enhanced: boolean) {
   const boxGeometry = new CubeGeometry();
   const plane = new PlaneGeometry({ flipV: true });
   const orb = new SphereGeometry({ radius: 1, widthSegments: 22, heightSegments: 14 });
@@ -14,7 +14,7 @@ export function createScenery(root: Container3D) {
   const matte = new Map<number, PhongMaterial>();
   const luminescent = new Map<number, FlatMaterial>();
   const groundTexture = new Texture({ source: new CanvasSource({ resource: groundCanvas(), scaleMode: 'linear' }) });
-  const surface = new PhongMaterial({ baseColorTexture: groundTexture, specularStrength: 0, extraBits: [sandShader] });
+  const surface = new PhongMaterial({ baseColorTexture: groundTexture, specularStrength: 0, extraBits: enhanced ? [sandShader] : undefined });
   const contact = new FlatMaterial({ baseColor: 0x614330, alpha: .23, alphaMode: 'blend' });
 
   function material(color: number, glow: boolean) {
@@ -22,12 +22,14 @@ export function createScenery(root: Container3D) {
       if (!luminescent.has(color)) luminescent.set(color, new FlatMaterial({ baseColor: color, fog: false }));
       return luminescent.get(color)!;
     }
-    if (!matte.has(color)) matte.set(color, new PhongMaterial({ baseColor: color, specularStrength: .035, extraBits: [stoneShader] }));
+    if (!matte.has(color)) matte.set(color, new PhongMaterial({
+      baseColor: color, specularStrength: .035, extraBits: enhanced ? [stoneShader] : undefined,
+    }));
     return matte.get(color)!;
   }
 
   function box(parent: Container3D, piece: Stone) {
-    const mesh = new Mesh3D({ geometry: boxGeometry, material: material(piece.color, piece.glow ?? false), castShadow: !piece.glow });
+    const mesh = new Mesh3D({ geometry: boxGeometry, material: material(piece.color, piece.glow ?? false), castShadow: enhanced && !piece.glow });
     mesh.position.set(piece.x, piece.y + piece.h / 2, piece.z);
     mesh.scale.set(piece.w, piece.h, piece.d);
     parent.addChild(mesh);

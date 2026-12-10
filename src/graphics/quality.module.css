@@ -1,0 +1,21 @@
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem .8rem;
+  font-size: .87rem;
+  font-weight: 550;
+  color: #f0ecda;
+}
+.field select {
+  padding: .35rem .52rem;
+  min-height: 2.35rem;
+  border: 1px solid #9eae9085;
+  border-radius: .36rem;
+  background: #192f2a;
+  color: #ffdfaa;
+  font: inherit;
+  cursor: pointer;
+}
+.field select:focus-visible { outline: 2px solid #f8cb79; outline-offset: 3px; }
