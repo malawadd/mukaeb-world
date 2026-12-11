@@ -69,10 +69,14 @@ export function briar(fx: Fx) {
   for (const hand of fx.hands) {
     if (!special && hand.side < 0) continue;
     const side = hand.side;
+    const stem = new T.Vector3();
     const growth = (t: number) => rise(t, special ? .077 : .15, peak) * (1 - rise(t, peak + .066, peak + .312));
     const vine: Path = (out, t, u) => {
       const v = u * growth(t);
       hand.tip(out);
+      // The first bend grows out of the curled fingers. The rest of the
+      // vine keeps its broad arc as the wrist rolls through the release.
+      hand.direction(stem).multiplyScalar(3.4 * v).add(out);
       if (special) {
         const angle = side * Math.PI / 2 + v * tau * .873 + 1.89 * (t - peak);
         const weight = rise(v, 0, .26);
@@ -81,9 +85,11 @@ export function briar(fx: Fx) {
         out.z += (1.56 * Math.cos(angle) - out.z) * weight;
       } else {
         out.x += .789 * Math.sin(v * 5.81) - 3.75 * v ** 2;
-        out.y += .82 * Math.sin(v * tau + .21) - .56 * v;
+        const swing = .82 * Math.sin(v * tau) - .56 * v;
+        out.y += swing * Math.min(1, (out.y - .23) / 1.27);
         out.z += .47 * Math.sin(v * 3.3) + .38 * v;
       }
+      out.lerp(stem, 1 - rise(v, .028, .241));
     };
     ribbon(fx, '#29b754', '#e1ff67', .156, growth, vine);
     const count = fx.low ? 7 : 12;

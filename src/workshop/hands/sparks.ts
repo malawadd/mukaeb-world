@@ -25,8 +25,9 @@ export function sparks(parent: Group, id: string, low: boolean) {
     if (id === 'frost') return gem(parent, [0, 0, 0], [1, 1, 1], paint, true);
     return star(parent, [0, 0, 0], 1, paint, i % 2 === 0 ? 4 : 5);
   });
-  return (clock: number, power: number, burst: number, reveal: number) => {
+  return (clock: number, power: number, burst: number, reveal: number, height: number) => {
     const size = Math.max(power, burst);
+    const reach = Math.min(id === 'frost' ? .755 : 1, (height - .08) / (1.34 + .23 * size));
     portal.visible = size > .025;
     portal.scale.setScalar(.57 + .712 * size);
     portal.rotation.set(.52 * Math.cos(clock), .38 * Math.sin(clock), clock * 2);
@@ -39,7 +40,7 @@ export function sparks(parent: Group, id: string, low: boolean) {
       const radius = (fan ? .67 : .48) + .421 * phase + .23 * size;
       const s = Math.sin(phase * Math.PI) * ((ambient ? .049 * reveal : 0) + size * .108);
       part.visible = s > .005;
-      part.position.set(Math.sin(angle) * radius, Math.cos(angle) * radius + .22 * phase, .186 * Math.cos(i));
+      part.position.set(Math.sin(angle) * radius, Math.cos(angle) * radius + .22 * phase, .186 * Math.cos(i)).multiplyScalar(reach);
       part.rotation.set(.4 * Math.sin(angle), .36 * Math.cos(angle), id === 'frost' ? -angle : clock + i);
       part.scale.set(s * .725, s * (id === 'frost' ? 1.48 : 1.07), s * .727);
     });

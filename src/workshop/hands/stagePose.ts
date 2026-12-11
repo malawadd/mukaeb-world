@@ -2,6 +2,7 @@ import { MathUtils } from 'three';
 import { joint, type Joint, type Vec3 } from '../../character/animations/model';
 import { footSoleOffset } from '../../combat-motion/sockets';
 import type { poseAt } from './motion';
+import { blendWrist, type Wrist } from './wrist';
 
 const { lerp, smoothstep } = MathUtils;
 export type StagePose = ReturnType<typeof stagePose>;
@@ -25,16 +26,21 @@ export function stagePose(frame: ReturnType<typeof poseAt>, motion: string, t: n
     };
   }
 
+  function mix(a: Vec3, b: Vec3): Vec3 {
+    return [lerp(a[0], b[0], weight), lerp(a[1], b[1], weight), lerp(a[2], b[2], weight)];
+  }
+
   function blend(source: Joint, target: Joint) {
-    const mix = (a: Vec3, b: Vec3): Vec3 => [lerp(a[0], b[0], weight), lerp(a[1], b[1], weight), lerp(a[2], b[2], weight)];
     source.position = mix(source.position, target.position);
     source.rotation = mix(source.rotation, target.rotation);
   }
 
-  function hand(side: number, position: Vec3, angles: Vec3, curl: number, power: number, scale = 1) {
+  function hand(side: number, position: Vec3, wrist: Wrist, curl: number, power: number, scale = 1) {
     const [x, y, z] = position;
     const state = frame.hands[side < 0 ? 0 : 1];
-    blend(side < 0 ? pose.leftHand : pose.rightHand, joint(x - side * 1.15, y - .98, z - .4, ...angles));
+    const socket = side < 0 ? pose.leftHand : pose.rightHand;
+    socket.position = mix(socket.position, [x - side * 1.15, y - .98, z - .4]);
+    state.wrist = blendWrist(state.wrist, wrist, weight);
     state.scale = lerp(1, scale, weight);
     state.power = weight * MathUtils.clamp(power, 0, 1);
     state.curl = lerp(state.curl, MathUtils.clamp(curl, 0, 1), weight);

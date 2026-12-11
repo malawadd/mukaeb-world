@@ -1,5 +1,6 @@
 import { tau } from './forms';
 import type { StagePose } from './stagePose';
+import { wrist } from './wrist';
 
 export function boxing(stage: StagePose) {
   const { t, motion, special, beat, hold, hand, body, step } = stage;
@@ -34,26 +35,37 @@ export function boxing(stage: StagePose) {
     let x = guardX + side * (.319 * wind - .181 * reach);
     let y = guardY + .18 * reach - .261 * wind;
     let z = 1.158 + .975 * reach - .525 * wind + .083 * guard;
-    let roll = side * (.184 + .198 * guard + .536 * reach);
-    let yaw = .208 - side * (.109 + .275 * reach);
+    // Lead the extension with the cuff, then turn the knuckle ridge into
+    // the path. Leave the opposite glove high and slightly edge-on.
+    const extend = reach * (2 - reach);
+    let pitch = .523 + .123 * wind - .147 * guard + .988 * extend;
+    let twist = 1.083 + .318 * wind + 1.961 * extend;
+    let spread = -.201 - .152 * guard + .209 * extend;
+    let turn = -.21 + .28 * wind - .085 * extend;
     let scale = 1 + .259 * reach;
     if (!front && hook) {
       const arc = hold(.197, .34, .345, .43);
       x += .704 * arc - .806 * follow;
       y += .313 * arc - .375 * follow;
       z += .59 * follow;
-      roll += .79 * reach + .458 * follow;
-      yaw -= .56 * follow;
+      const across = hold(.302, .43, .49, .689);
+      pitch += .402 * follow;
+      twist -= .235 * across;
+      turn += .41 * arc - .754 * across - .541 * follow;
     } else if (!front && special) {
       x += .345 * finale;
       y += .531 * finale;
-      roll -= .767 * finale;
+      pitch -= .352 * finale;
+      twist -= .401 * finale;
+      turn += .184 * finale;
       scale += .193 * finale;
     }
     const salute = !front && combo ? beat(.63, .796, .979) : 0;
     x += .434 * salute;
     y += .739 * salute;
-    roll -= .605 * salute;
-    hand(side, [x, y, z], [-.235 + .236 * reach, yaw, roll], .96 - .897 * salute, reach, scale);
+    pitch -= .564 * salute;
+    twist -= .838 * salute;
+    spread += .62 * salute;
+    hand(side, [x, y, z], wrist(pitch, twist, spread, turn), .98 - .91 * salute, reach, scale);
   }
 }

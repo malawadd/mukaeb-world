@@ -1,4 +1,5 @@
-import type { Group } from 'three';
+import { MathUtils, type Group } from 'three';
+import type { Wrist } from './wrist';
 import { band, block, brass, cyan, disc, gem, gold, group, halo, ink, ivory, ring, star, tau } from './forms';
 import type { Gesture } from './mitts';
 
@@ -91,8 +92,13 @@ function daystar(root: Group) {
   const light = halo(sun, [0, 0, .079], .391, '#ffb12d');
   const orbit = ring(sun, [0, 0, 0], .306, .014, '#ffe47f');
   for (const side of [-1, 1]) gem(orbit, [side * .307, 0, 0], [.055, .089, .051], ivory, true);
-  return ({ clock, power }: Gesture) => {
-    sun.position.set(.086 * Math.cos(clock), .863 + .062 * Math.cos(clock * 2) + power * .24, .185);
+  return ({ clock, power, wrist }: Gesture & { wrist: Wrist }) => {
+    // Orbit around the outside of the lowering fingers, clear of the plinth.
+    const lower = MathUtils.smoothstep(wrist.pitch, .49, 2.51);
+    const angle = 1.764 * lower;
+    const radius = .863 + .062 * Math.cos(clock * 2) + power * .24;
+    sun.position.set(.086 * Math.cos(clock), radius * Math.cos(angle), .185 + radius * .809 * Math.sin(angle));
+    sun.rotation.y = -.816 * lower;
     rays.rotation.z = -clock;
     orbit.rotation.set(.88 * Math.sin(clock), .47, clock * 2);
     sun.scale.setScalar(.84 + .69 * power);

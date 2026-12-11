@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
 import { tau } from './forms';
 import type { StagePose } from './stagePose';
+import { blendWrist, wrist } from './wrist';
 
 const { lerp } = MathUtils;
 const sides = [-1, 1];
@@ -19,9 +20,10 @@ function brass({ special, t, load, energy, echo, beat, hold, hand, body, step }:
     const up = active ? wind : .223 * wind;
     const down = active ? impact : 0;
     const x = side * (1.365 + .245 * up - .196 * down + .197 * echo);
-    const y = 1.255 + (special ? 1.079 : 1.553) * up - .613 * down + jump + .105 * side * wind;
+    const y = 1.255 + (special ? 1.079 : 1.553) * up - .673 * down + jump + .105 * side * wind;
     const z = .781 + .784 * down + .211 * up;
-    hand(side, [x, y, z], [-.137 + .32 * down, .112, side * (.197 * up - 1.23 * down)], .98, active ? energy : .07, 1 + .204 * down);
+    const drop = wrist(1.31 - 1.49 * up + 1.75 * down, 1.33 - .87 * up + 1.087 * down, .24 * up - .06 * down);
+    hand(side, [x, y, z], drop, .98, active ? energy : .07, 1 + .204 * down);
     step(side, .27, .183 * side, .109 * wind, jump, jump * side * .7);
   }
 }
@@ -45,13 +47,14 @@ function stars({ special, t, energy, echo, hold, beat, ramp, body, hand, step }:
   const pitch = -.147 - .211 * first + .121 * flash - .183 * gather;
   const yaw = -.506 + .168 * brace + .28 * first + .215 * flash;
   const size = 1 + .203 * flash + .116 * first + .055 * glow;
-  hand(1, [x, y, z], [pitch, yaw, .27 * first - .41 * flash], 0, .3 * glow + first + flash, size);
+  hand(1, [x, y, z], wrist(pitch, 0, .41 * flash - .27 * first, yaw), 0, .3 * glow + first + flash, size);
   // Derive the supporting glove from the charm so the two stay together through the lift.
   const palmX = lerp(-1.296 - .446 * flash, x - .748 * size, brace);
   const palmY = lerp(1.335 + .639 * first - .157 * flash, y - .307 * size, brace);
   const palmZ = lerp(.934 + .428 * first, z - .446 * size, brace) + .303 * Math.sin(brace * Math.PI);
-  hand(-1, [palmX, palmY, palmZ], [.221 * brace, .204 - .118 * brace, .138 - 1.199 * brace],
-    .563 - .291 * brace, .41 * first + .09 * glow);
+  const free = wrist(1.19 - .875 * first + .73 * flash, .823 + .813 * flash, .39 * first);
+  const cradle = wrist(.52 - .185 * gather, .93, -1.036, -.12 + .162 * flash);
+  hand(-1, [palmX, palmY, palmZ], blendWrist(free, cradle, brace), .563 - .291 * brace, .41 * first + .09 * glow);
 }
 
 function frost({ special, energy, load, echo, hold, hand, body, step }: StagePose) {
@@ -63,13 +66,14 @@ function frost({ special, energy, load, echo, hold, hand, body, step }: StagePos
     const x = side * (1.279 - .983 * gather + (special ? .142 : .375) * sweep);
     const y = 1.223 + .133 * side + (special ? 1.409 : .371 + .455 * side) * sweep - .178 * gather;
     const z = .821 + (.858 + .268 * side) * gather + .433 * sweep;
-    const arc = special ? .472 : -1.024 - .356 * side;
-    hand(side, [x, y, z], [-.141, .079, side * (1.27 * gather + arc * sweep)], .256 * gather, energy + .181 * load, 1 + .093 * energy);
+    const arc = special ? .224 : 1.024 + .356 * side;
+    const fan = wrist(.586 - .47 * gather - .314 * sweep, .711 - .55 * gather - .43 * sweep, -1.27 * gather + arc * sweep);
+    hand(side, [x, y, z], fan, .256 * gather, energy + .181 * load, 1 + .093 * energy);
     step(side, .264, .21 * side, .183 * echo);
   }
 }
 
-function bloom({ special, load, energy, echo, ramp, hold, hand, body, step }: StagePose) {
+function bloom({ special, load, energy, echo, ramp, hold, beat, hand, body, step }: StagePose) {
   const spin = tau * ramp(.077, special ? .869 : .703);
   const reach = special ? hold(.475, .628, .683, .898) : hold(.252, .419, .479, .772);
   const sway = special ? .279 * Math.sin(spin) : .207 * load - .234 * reach;
@@ -81,8 +85,19 @@ function bloom({ special, load, energy, echo, ramp, hold, hand, body, step }: St
     const x = side * (1.436 + .391 * reach + .263 * wave);
     const y = 1.495 + (active ? .723 * wave + .544 * reach : -.534 * reach) + (special ? .456 : 0);
     const z = .847 + (active ? .569 * (1 - Math.cos(phase)) : .05);
-    const roll = (special ? -.848 * Math.cos(phase) : -.923 * reach) + .279 * wave;
-    hand(side, [x, y, z], [.213 * wave, .18 * Math.cos(phase), side * roll], .38 - .287 * reach, active ? energy + .3 * load : .071);
+    // The hand crests first. The fingertips lag the crest, fold on the
+    // downswing and continue past the vine's longest frame.
+    const lag = phase - .47;
+    const flick = special ? 0 : hold(.317, .461, .528, .746);
+    const swing = wrist(
+      1.286 - .99 * Math.sin(lag) + .55 * flick,
+      1.32 + .731 * Math.cos(lag) + .961 * flick,
+      .55 * Math.sin(lag) + .516 * Math.cos(lag),
+      .354 * Math.cos(phase) - .723 * flick,
+    );
+    const balance = wrist(1.262 + 1.344 * reach, .823 + 1.146 * reach, .282);
+    const curl = active ? .29 + .407 * load + .536 * reach - .206 * beat(.47, .596, .756) : .318;
+    hand(side, [x, y, z], active ? swing : balance, curl, active ? energy + .3 * load : .071);
     step(side, .156, -.16 * side, Math.max(0, side * sway) * 1.121);
   }
 }
@@ -98,8 +113,9 @@ function sun({ special, load, energy, echo, ramp, hold, hand, body, step }: Stag
     const x = side * (1.403 - .552 * close + (special ? .27 : .053) * open + .048 * wheel);
     const y = 1.401 + .996 * close + .508 * open + .688 * wheel;
     const z = .917 + .479 * close + .324 * wheel;
-    const roll = side * (.907 * close - (special ? .683 : .35) * open) + .389 * wheel;
-    hand(side, [x, y, z], [-.07, .122, roll], .157 * load, .31 * close + energy, 1 + .076 * open);
+    const spread = -.907 * close + (special ? .683 : .35) * open - side * .389 * wheel;
+    const orbiting = wrist(.182 + .494 * wheel + .472 * close, .462 + .693 * close - .371 * open, spread);
+    hand(side, [x, y, z], orbiting, .157 * load, .31 * close + energy, 1 + .076 * open);
     step(side, .163, -.201 * side, .203 * echo);
   }
 }
@@ -112,8 +128,8 @@ function magnet({ special, t, energy, load, echo, hold, hand, body, step }: Stag
     const x = side * (1.434 - .304 * load + .228 * flip);
     const y = 1.345 + .483 * side * sway + (special ? .728 : .31) * flip;
     const z = .886 + .739 * load + .494 * flip;
-    const roll = side * (1.512 * load - (special ? .74 : 1.513) * flip);
-    hand(side, [x, y, z], [-.123, .14, roll], .14 + .72 * load, energy + .209 * load);
+    const poles = wrist(.726 * (1 - load - flip), .567 - .51 * load + .211 * sway, -1.512 * load + (special ? .74 : 1.513) * flip);
+    hand(side, [x, y, z], poles, .14 + .72 * load, energy + .209 * load);
     step(side, .228, .171 * side, .144 * echo);
   }
 }
@@ -131,7 +147,8 @@ function palms({ special, energy, load, echo, beat, hand, body, step }: StagePos
     const x = side * (1.151 - .471 * load + .264 * accent + .335 * pop);
     const y = 1.191 - .304 * load + .935 * accent + (special ? 1.113 : .461) * pop + jump;
     const z = .509 + .625 * load + 1.172 * pop;
-    hand(side, [x, y, z], [-.144, .179, 0], 0, pop + accent, 1 + .778 * accent + 1.181 * pop);
+    const palm = wrist(.571 * load - .495 * accent - .233 * pop, .322 - 1.334 * load - .39 * pop, .49 * accent);
+    hand(side, [x, y, z], palm, 0, pop + accent, 1 + .778 * accent + 1.181 * pop);
     step(side, .167, .224 * side, .119 * echo, jump, jump * side * .827);
   }
 }

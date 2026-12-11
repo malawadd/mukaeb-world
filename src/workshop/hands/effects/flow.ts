@@ -14,6 +14,7 @@ export type Tick = (t: number) => void;
 export type Path = (out: T.Vector3, t: number, u: number) => void;
 export type Hand = {
   tip: (out: T.Vector3) => T.Vector3;
+  direction: (out: T.Vector3) => T.Vector3;
   path: (out: T.Vector3, t: number) => T.Vector3;
   side: number;
 };
@@ -26,23 +27,35 @@ export type Fx = {
   add: (sample: Tick) => void;
 };
 
+function contactPoint(id: string, index: number) {
+  if (id === 'cannon' && index) return new T.Vector3(0, 0, .7);
+  if (id === 'bare') return new T.Vector3(0, 0, .096);
+  if (id === 'gloves' || id === 'gauntlets') return new T.Vector3(0, .367, -.054);
+  if (id === 'bloom') return new T.Vector3(0, .328, -.048);
+  if (id === 'magnet') return new T.Vector3(0, .55, 0);
+  if (id === 'frost') return new T.Vector3(0, .72, -.055);
+  return new T.Vector3(0, .13, .26);
+}
+
 // Bake at the clip rate, so a backwards seek and a first visit to a frame have identical tails.
 export function hands(actor: T.Group, id: string, motion: 'attack' | 'special'): Hand[] {
   const frames = motionSeconds[motion] * FPS;
-  const keys = Array.from({ length: frames + 1 }, (_, i) => poseAt(id, motion, i / frames).pose);
+  const keys = Array.from({ length: frames + 1 }, (_, i) => poseAt(id, motion, i / frames));
   const rotation = new T.Euler();
   return (['leftHand', 'rightHand'] as const).map((name, index) => {
     const rest = new T.Vector3(...animationJointRests[name]);
     const socket = actor.getObjectByName(index ? 'right-hand' : 'left-hand')!;
-    const offset = id === 'cannon' && index ? new T.Vector3(0, 0, .7) :
-      new T.Vector3(0, id === 'magnet' ? .55 : .13, id === 'bare' ? .12 : .26);
-    const positions = keys.map((pose) => {
+    const gear = socket.getObjectByName('hand-gear')!;
+    const offset = contactPoint(id, index);
+    const positions = keys.map(({ pose, hands }) => {
       const joint = pose[name];
-      return offset.clone().applyEuler(rotation.set(...joint.rotation)).add(rest).add(new T.Vector3(...joint.position));
+      return offset.clone().multiplyScalar(hands[index].scale).applyEuler(rotation.set(...joint.rotation))
+        .add(rest).add(new T.Vector3(...joint.position));
     });
     return {
       side: index ? 1 : -1,
-      tip(out) { return out.copy(offset).applyQuaternion(socket.quaternion).add(socket.position); },
+      tip(out) { return out.copy(offset).multiplyScalar(gear.scale.y).applyQuaternion(socket.quaternion).add(socket.position); },
+      direction(out) { return out.set(0, 1, 0).applyQuaternion(socket.quaternion); },
       path(out, t) {
         const frame = clamp(t) * frames, a = Math.min(frames - 1, Math.floor(frame));
         return out.copy(positions[a]).lerp(positions[a + 1], frame - a);

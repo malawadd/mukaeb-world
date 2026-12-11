@@ -135,13 +135,14 @@ export function mitt(root: Group, id: string) {
   return (pose: Gesture) => {
     animateSeal?.(pose);
     fingers.forEach(({ base, tip, i }) => {
-      const flex = pose.curl + .05 * (i + Math.sin(pose.clock + i));
+      const flex = pose.curl + (.064 * i + .035 * Math.sin(pose.clock + i)) * (1 - pose.curl);
+      base.position.y = .131 + .047 * flex;
       base.rotation.set(-.1 - flex * 1.17, i * .05, -i * (.24 - .22 * flex));
-      tip.rotation.x = -.055 - flex * 1.45;
+      tip.rotation.x = -.089 - flex * 1.47;
       tip.scale.setScalar(1 + (ice ? .34 * pose.power : 0));
     });
-    thumb.rotation.set(-.045 - pose.curl * .86, -.17, .989 - pose.curl * .5);
-    pad.rotation.z = -.24 - pose.curl * .78;
-    pad.rotation.x = -.21 - pose.curl * .56;
+    thumb.rotation.set(-.13 - pose.curl * 1.06, -.17, .742 - pose.curl * .416);
+    pad.rotation.z = -.288 - pose.curl * .97;
+    pad.rotation.x = -.193 - pose.curl * .513;
   };
 }
