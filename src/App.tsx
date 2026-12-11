@@ -16,6 +16,7 @@ const DistrictScreen = import.meta.env.DEV
   ? lazy(() => import('./free-roam/districts/DistrictScreen').then(({ DistrictScreen }) => ({ default: DistrictScreen }))) : null;
 const AnimationPreview = lazy(() => import('./animations-preview/AnimationPreview').then(({ AnimationPreview }) => ({ default: AnimationPreview })));
 const Workshop = import.meta.env.DEV ? lazy(() => import('./workshop/Workshop')) : null;
+const ComboStudio = import.meta.env.DEV ? lazy(() => import('./combat-motion/combos/ComboStudio')) : null;
 const CreaturePreview = lazy(() => import('./creatures/preview/CreaturePreview').then(({ CreaturePreview }) => ({ default: CreaturePreview })));
 const VfxPreview = import.meta.env.DEV
   ? lazy(() => import('./vfx/VfxPreview').then(({ VfxPreview }) => ({ default: VfxPreview }))) : null;
@@ -49,6 +50,7 @@ const titles = {
   creatures: 'Creature Animation Preview · Mukaeb World',
   vfx: 'VFX Preview · Mukaeb World',
   combatMotion: 'Combat Motion · Mukaeb World',
+  combos: 'Combo Studio · Mukaeb World',
   lab: 'Integration Lab · Mukaeb World',
   market: 'Caravan Exchange · Mukaeb World',
   origin: 'A Light in the Court · Mukaeb World',
@@ -84,6 +86,7 @@ function getScreen(hash: string) {
   if (hash === '#/animations/creatures') return 'creatures';
   if (hash === '#/animations/vfx') return 'vfx';
   if (hash === '#/animations/combat') return 'combatMotion';
+  if (hash === '#/animations/combos') return 'combos';
   if (hash === '#/origin') return 'origin';
   if (hash === '#/origin/replay') return 'replay';
   if (hash === '#/childhood') return 'childhood';
@@ -105,7 +108,7 @@ export function App() {
   const waitingForProfile = !profileWasReady && !profile.ready;
   const tutorialPreview = screen === 'swordTutorial' || screen === 'magicTutorial';
   const publicPreview = tutorialPreview || screen === 'animations' || screen === 'creatures' || screen === 'vfx'
-    || screen === 'combatMotion' || screen === 'originPreview' || screen === 'sealPreview' || screen === 'trailer'
+    || screen === 'combatMotion' || screen === 'combos' || screen === 'originPreview' || screen === 'sealPreview' || screen === 'trailer'
     || screen === 'districts' || screen === 'westSpring' || screen === 'textures' || screen === 'hands';
   const sealCharacter = profile.sealPreview?.characters[0];
   const devAppearance = profile.appearance ?? profile.storySlots[0]?.appearance ?? sealCharacter?.appearance;
@@ -171,6 +174,8 @@ export function App() {
         VfxPreview && <VfxPreview appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
       ) : import.meta.env.DEV && screen === 'combatMotion' ? (
         CombatMotionPreview && <CombatMotionPreview appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
+      ) : screen === 'combos' ? (
+        ComboStudio && <ComboStudio appearance={sandboxAppearance} />
       ) : screen === 'lab' ? (
         IntegrationLab && <IntegrationLab appearance={sandboxAppearance} onBack={menu} />
       ) : screen === 'market' ? (

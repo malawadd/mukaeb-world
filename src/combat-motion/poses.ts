@@ -3,6 +3,8 @@ import {
 } from '../character/animations/model';
 import { add, ease, mul, origin, poseBeat, type PoseBeat } from './posePaths';
 import { footSoleOffset } from './sockets';
+import { curvePose } from './curves';
+import { mix } from '../vfx/art';
 
 export const combatStyles = ['current', 'subtle', 'elastic', 'exaggerated'] as const;
 export type CombatStyle = typeof combatStyles[number];
@@ -24,13 +26,16 @@ function fitted([x, y, z]: Vec3, reach: number): Vec3 {
   return mul([x, y, z], reach / Math.max(1, Math.hypot(x, y, z)));
 }
 
-function exaggerateHand(joint: Joint, delta: Vec3, profile: Profile, accent: number, occupied: boolean) {
+function exaggerateHand(base: Joint, joint: Joint, delta: Vec3, profile: Profile, accent: number, occupied: boolean) {
   const bulge = (profile.handStretch - 1) * accent;
   const amount = occupied ? Math.max(-.10, Math.min(.14, bulge * .56)) : bulge;
   const long = 1 + amount;
   const wide = 1 + amount * (amount > 0 ? .61 : -.28);
   const short = 1 - amount * .37;
-  return { ...joint, position: add(joint.position, fitted(delta, profile.reach)), meshScale: [wide, short, long] as Vec3 };
+  const arc = add(joint.position, mul(base.position, -1));
+  const offset = add(arc, fitted(delta, profile.reach));
+  const factor = profile.reach / Math.max(profile.reach, Math.hypot(...offset));
+  return { ...joint, position: add(base.position, mul(offset, factor)), meshScale: [wide, short, long] as Vec3 };
 }
 
 function footAccent(clip: Clip, frame: number, side: 'left' | 'right') {
@@ -71,30 +76,37 @@ function footDrivenBeat(clip: Clip, frame: number, pose: ResolvedPose): PoseBeat
   };
   const holster = clip.id === 'sword-draw' || clip.id === 'sword-sheathe';
   const brace = clip.id === 'get-up' && frame >= 5 && frame <= 21;
-  const rank = pose.body.position[1] < -.10 ? -.24 : .24;
+  const rank = .48 * ease((pose.body.position[1] + .17) / .14) - .24;
   return { left: brace ? origin : hand(pose.leftHand, -1), right: holster ? origin : hand(pose.rightHand, 1),
     accent: rank * amount, weight: .32 * amount, tilt: mul(pose.body.rotation, .40) };
 }
 
-export function sampleCombatPose(clip: Clip, frame: number, style: CombatStyle): ResolvedPose {
-  const pose = sampleClip(clip, frame);
-  if (style === 'current' || pose.hidden) return pose;
+export function sampleCombatPose(clip: Clip, frame: number, style: CombatStyle, curveWeight = 1): ResolvedPose {
+  const base = sampleClip(clip, frame);
+  if (style === 'current' || base.hidden) return base;
 
   const at = atFrame(clip, frame);
+  const pose = curvePose(clip, at, base, curveWeight);
   const profile = motionProfiles[style];
   const beat = poseBeat(clip, at) ?? footDrivenBeat(clip, at, pose);
   const amplitude = profile.reach / 1.15;
-  const coat = at <= 2 ? beat : poseBeat(clip, at - 2) ?? beat;
+  const past = at < 2 && clip.playback === 'loop' ? at + clip.frames - 2 : Math.max(0, at - 2);
+  const coat = poseBeat(clip, past) ?? beat;
   const sway = mul(coat.tilt, coat.weight * amplitude * .9);
   const handAccent = (delta: Vec3) => beat.accent * Math.min(1, .18 + Math.hypot(...delta) * .96);
+  const foot = (id: 'leftFoot' | 'rightFoot') => {
+    const a = base[id], b = pose[id];
+    const free = ease((a.position[1] - .035) / .10);
+    return { ...b, position: mix(a.position, b.position, free), rotation: mix(a.rotation, b.rotation, free) };
+  };
   return {
     ...pose,
     body: { ...pose.body, rotation: add(pose.body.rotation, mul(beat.tilt, beat.weight * amplitude)) },
     leftCoat: { ...pose.leftCoat, rotation: add(pose.leftCoat.rotation, sway) },
     rightCoat: { ...pose.rightCoat, rotation: add(pose.rightCoat.rotation, sway) },
-    leftHand: exaggerateHand(pose.leftHand, beat.left, profile, handAccent(beat.left), pose.shield === 'hand'),
-    rightHand: exaggerateHand(pose.rightHand, beat.right, profile, handAccent(beat.right), pose.sword === 'hand'),
-    leftFoot: accentShoe(clip, at, pose.leftFoot, 'left', profile),
-    rightFoot: accentShoe(clip, at, pose.rightFoot, 'right', profile),
+    leftHand: exaggerateHand(base.leftHand, pose.leftHand, beat.left, profile, handAccent(beat.left), pose.shield === 'hand'),
+    rightHand: exaggerateHand(base.rightHand, pose.rightHand, beat.right, profile, handAccent(beat.right), pose.sword === 'hand'),
+    leftFoot: accentShoe(clip, at, foot('leftFoot'), 'left', profile),
+    rightFoot: accentShoe(clip, at, foot('rightFoot'), 'right', profile),
   };
 }

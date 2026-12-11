@@ -4,6 +4,8 @@ import { mix, offset } from '../vfx/art';
 import { getStudy } from '../vfx/catalog';
 import { timelineFor, type Primitive } from '../vfx/model';
 import { combatActor, react, reactToStrike } from './actors';
+import { blendPose } from './curves';
+import { ease } from './posePaths';
 import { recipeTrack, strikeFeedback } from './combatEffects';
 import { outline } from './contactGeometry';
 import { attackSweep, bodyBounds, outcomeLabel, resolveStrike, shieldBounds, type StrikeResult } from './contacts';
@@ -15,9 +17,27 @@ export type CombatDisplay = { effects: boolean; overlay: boolean; reduced: boole
 function adjustStage(scene: CombatScene, at: number, direction: number, style: CombatStyle, gap: number): StageFrame {
   const stage = sampleEncounter(scene, at, direction);
   const shift = scene.gap ? gap - scene.gap.initial : 0;
-  const actors = stage.actors.map((actor) => combatActor({ ...actor,
-    position: scene.gap?.target === actor.id ? offset(actor.position, 0, 0, shift) : actor.position,
-  }, style, scene.roles[actor.id]));
+  const actors = stage.actors.map((actor, index) => {
+    const role = scene.roles[actor.id];
+    // Preserve both actors' authored paths throughout a measured contact window.
+    let weight = 1;
+    for (const { attacker, target, active } of scene.strikes) {
+      if (actor.id !== attacker && actor.id !== target) continue;
+      weight = Math.min(weight, ease(Math.max(active[0] - at, at - active[1]) / 4));
+    }
+    const next = combatActor({ ...actor,
+      position: scene.gap?.target === actor.id ? offset(actor.position, 0, 0, shift) : actor.position,
+    }, style, role, weight);
+    if (style === 'current' || !next.pose || actor.frame >= 4 || weight === 0) return next;
+    const actions = scene.tracks[index].actions;
+    const cut = actions.findIndex(([time]) => time > at);
+    const current = (cut < 0 ? actions.length : cut) - 1;
+    if (current < 1 || at - actions[current][0] >= 4) return next;
+    const [start, clip] = actions[current - 1];
+    const previous = combatActor({ ...actor, clip, frame: actions[current][0] - start }, style, role);
+    return { ...next, pose: blendPose(previous.pose!, next.pose, 1 - weight * (1 - ease(actor.frame / 4))),
+      poseKey: `${next.poseKey}/from/${previous.poseKey}` };
+  });
   const props = stage.props.map((prop) => scene.gap && prop.kind === 'salt' && prop.position[2] === scene.gap.initial
     ? { ...prop, position: offset(prop.position, 0, 0, shift) } : prop);
   return { ...stage, actors, props, center: scene.gap ? [0, gap / 2 - .35] : stage.center, effects: [] };

@@ -38,6 +38,7 @@ function scaleableVisual(id: JointChannel, node: Object3D) {
 function attachEquipment(actor: Group, getNode: (id: JointChannel) => Object3D) {
   const left = getNode('leftHand'), right = getNode('rightHand'), body = getNode('body');
   const drawn = makeSword(), sheathed = makeSword();
+  drawn.name = 'drawn-sword';
   right.add(drawn);
   sheathed.position.set(.58, .10, -.88);
   sheathed.rotation.z = -.59;

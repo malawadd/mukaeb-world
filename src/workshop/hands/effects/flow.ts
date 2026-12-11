@@ -86,7 +86,9 @@ function brush(color: string, accent: string) {
   return map;
 }
 
-export function ribbon(fx: Fx, color: string, accent: string, width: number, alpha: TickValue, path: Path, ground = false) {
+type BrushLayer = Pick<Fx, 'root' | 'low' | 'add'>;
+
+export function ribbon(fx: BrushLayer, color: string, accent: string, width: number, alpha: TickValue, path: Path, ground = false) {
   const n = fx.low ? 22 : 42;
   const geo = new T.PlaneGeometry(1, 1, n, 1);
   const position = geo.getAttribute('position') as T.BufferAttribute;
@@ -126,7 +128,7 @@ export function trail(fx: Fx, hand: Hand, color: string, alpha: TickValue, width
   });
 }
 
-export function spray(fx: Fx, center: T.Vector3, peak: number, radius: number, colors: string[], count = 12, stars = false) {
+export function spray(fx: BrushLayer, center: T.Vector3, peak: number, radius: number, colors: string[], count = 12, stars = false) {
   const g = group(fx.root);
   g.position.copy(center);
   const glow = halo(g, [0, 0, 0], radius * .78, colors[0]);

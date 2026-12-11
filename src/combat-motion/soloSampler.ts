@@ -1,6 +1,7 @@
 import { sampleTravel } from '../character/animations/model';
 import type { StageActor, StageFrame } from '../creatures/encounterModel';
 import { actorAt, createAnchorSampler } from '../vfx/anchors';
+import { playerAttackStudies } from '../vfx/attacks';
 import { getStudy } from '../vfx/catalog';
 import { getSpell } from '../free-roam/sim/spells/catalog';
 import type { SpellId } from '../free-roam/sim/spells/types';
@@ -30,7 +31,8 @@ export function spellChoices(id: string) {
 }
 
 function recipeFor(id: string, spell: SpellId | '', variant: string): { study: Study; outcome: Variant } | undefined {
-  const choice = spell ? [spell, variant] : utility[id];
+  const solo = playerAttackStudies.some(study => study.id === id);
+  const choice = spell ? [spell, variant] : solo ? [id, 'whiff'] : utility[id];
   if (!choice) return;
   const study = getStudy(choice[0]);
   return { study, outcome: study.variants.find(({ id }) => id === choice[1]) ?? study.variants[0] };
@@ -57,7 +59,11 @@ export function createSoloSampler(motion: CombatMotion, style: CombatStyle, spel
     };
     return combatActor(actor, style, 'player');
   };
-  const effect = recipe && recipeTrack(recipe.study, recipe.outcome, at, 0, rigs, { target, props });
+  // Some game effects run on a shorter timeline. Match the original preview's cue.
+  const cue = clip.cues.find(c => c.name.endsWith('-contact') || c.name === 'blade-active-start');
+  const peak = recipe?.study.cues.find(c => c.phase === 'impact');
+  const start = recipe?.study.family === 'attacks' && cue && peak ? cue.frame - peak.frame : 0;
+  const effect = recipe && recipeTrack(recipe.study, recipe.outcome, at, start, rigs, { target, props });
   const contacts = spell && recipe && ['hit', 'target', 'targets'].includes(recipe.outcome.id);
   const impact = effect?.timeline.cues.find(({ phase }) => phase === 'impact')?.frame ?? Infinity;
   const travel = sampleTravel(clip, clip.frames);

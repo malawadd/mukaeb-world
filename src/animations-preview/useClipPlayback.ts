@@ -26,8 +26,8 @@ export function useClipPlayback(clip: Timeline) {
     setFrame(0);
   }
 
-  function seek(target: number) {
-    position.current = Math.max(0, Math.min(limit, target));
+  function seek(target: number, next: Timeline = clip) {
+    position.current = Math.max(0, Math.min(lastPreviewFrame(next), target));
     setFrame(position.current);
     setPlaying(false);
   }
@@ -40,8 +40,9 @@ export function useClipPlayback(clip: Timeline) {
   return { playing, setPlaying, frame, setFrame, position, reset, seek, toggle };
 }
 
-export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useClipPlayback>, ready: boolean, speed = 1) {
+export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useClipPlayback>, ready: boolean, speed = 1, smooth = false) {
   const { playing, setPlaying, setFrame, position } = playback;
+  const [sample, setSample] = useState(0);
   useEffect(() => {
     if (!ready || !playing || clip.frames === 0) return;
     let previous: number | undefined;
@@ -52,6 +53,7 @@ export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useC
       const next = position.current + elapsed * FPS * speed;
       position.current = clip.playback === 'loop' ? next % clip.frames : Math.min(clip.frames, next);
       setFrame(Math.floor(position.current));
+      if (smooth) setSample(position.current);
       if (clip.playback !== 'loop' && next >= clip.frames) {
         setPlaying(false);
         return;
@@ -60,5 +62,7 @@ export function usePreviewClock(clip: Timeline, playback: ReturnType<typeof useC
     }
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [clip, playing, position, ready, setFrame, setPlaying, speed]);
+  }, [clip, playing, position, ready, setFrame, setPlaying, speed, smooth]);
+  // Controls and single-frame steps stay on the authored 24 fps timeline.
+  return smooth && ready && playing && Math.floor(sample) === playback.frame ? sample : playback.frame;
 }

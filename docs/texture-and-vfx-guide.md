@@ -54,6 +54,12 @@ At 24 fps, attacks typically peak near frame 20 of 48 and specials near frame 45
 
 Register a matching effect in [hands/effects](../src/workshop/hands/effects/index.ts). The [ribbon helper](../src/workshop/hands/effects/flow.ts) precomputes hand positions from the pose sampler. Give the strip a tapered width, a colored body and a thin bright edge. Fade both ends and reduce subdivisions and particle counts on Low. [Epic's ribbon overview](https://dev.epicgames.com/documentation/en-us/unreal-engine/how-to-create-a-ribbon-effect-in-niagara-for-unreal-engine)
 
+### Check motion between moves
+
+Open **Animations → Combos** in development. Register new moves and their timing in the [sequence catalog](../src/combat-motion/combos/sequence.ts). Reuse the original clip cues or the hand animation's peak times. The [pose sampler](../src/combat-motion/combos/performance.ts) blends the outgoing and incoming poses for six frames. Keep each hand's orientation, grip and gear size continuous throughout the blend.
+
+Select a step to inspect its contact frame. Turn **Effects** off and check that the silhouette reads in both views against the Silt Hound and the Ridge Kite. Turn effects back on to verify that [trails](../src/combat-motion/combos/accents.ts) follow the blended hand sockets when you scrub backward. In **Live**, try an early input and another during recovery. Both should preserve the animation up to the moment of input.
+
 ## Build an effect for both Pixi views
 
 1. Pick an outcome in the [VFX catalog](../src/vfx/catalog.ts). Keep warning, cast, travel, contact and aftermath tied to the authored cues. Reuse simulation ticks for playable references. Anchor a moving effect to the current joint and a lingering mark to its contact frame.

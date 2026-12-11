@@ -56,16 +56,16 @@ export function CombatMotionPreview({ appearance, saved }: { appearance: MukaebA
   }, [mode, scene, style, gap, motion, spell, variant]);
   const timeline = sampler?.timeline ?? fight;
   const playback = useClipPlayback(timeline);
+  const time = usePreviewClock(timeline, playback, mode !== 'trial' && (compare ? compareReady : singleReady), speed, view === 'mesh');
   const canOverlay = mode === 'scene' && Boolean(scene.strikes.length || scene.casts?.length);
   const showContact = canOverlay && overlay;
-  const frame = useMemo(() => sampler?.sample(playback.frame, direction, { effects, overlay: showContact, reduced }),
-    [sampler, playback.frame, direction, effects, showContact, reduced]);
+  const frame = useMemo(() => sampler?.sample(time, direction, { effects, overlay: showContact, reduced }),
+    [sampler, time, direction, effects, showContact, reduced]);
   const contact = sampler?.stateAt(playback.frame);
   const duel = mode === 'scene' && Boolean(scene.gap);
   const profile = motionProfiles[style];
   const separation = duel && frame ? actorGap(frame.actors, scene.gap?.target) : undefined;
 
-  usePreviewClock(timeline, playback, mode !== 'trial' && (compare ? compareReady : singleReady), speed);
   useEffect(() => () => sampler?.destroy(), [sampler]);
   useEffect(() => {
     heading.current?.focus();
@@ -116,7 +116,7 @@ export function CombatMotionPreview({ appearance, saved }: { appearance: MukaebA
       </div>
       {mode === 'trial' ? <ElasticTrial appearance={appearance} view={view} reduced={reduced} /> : compare ? <CombatCompare key={view} scene={fight} gap={compareGap} setGap={setCompareGap}
         chooseFight={(id) => { setFightId(id); playback.reset(); }} direction={direction} setDirection={setDirection}
-        appearance={appearance} view={view} playback={playback} speed={speed} setSpeed={setSpeed}
+        appearance={appearance} view={view} playback={playback} time={time} speed={speed} setSpeed={setSpeed}
         display={{ effects, overlay, reduced }} showEffects={showEffects} showOverlay={showOverlay} onReady={setCompareReady}
       /> : frame && <div className={styles.workspace}>
         <div className={styles.monitor}>

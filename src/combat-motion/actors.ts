@@ -14,12 +14,12 @@ function bandit(paletteId: PaletteId) {
 
 const wardrobes = { 'ochre-bandit': bandit('ochre'), 'indigo-bandit': bandit('indigo') };
 
-export function combatActor(actor: StageActor, style: CombatStyle, role: CombatRole): StageActor {
+export function combatActor(actor: StageActor, style: CombatStyle, role: CombatRole, curveWeight = 1): StageActor {
   if (actor.species !== 'traveler') return actor;
   const clip = getClip(actor.clip);
   if (!clip) throw new Error(`Missing combat pose ${actor.clip}`);
   return {
-    ...actor, pose: sampleCombatPose(clip, actor.frame, style), poseKey: `${clip.id}:${style}:${actor.frame}`,
+    ...actor, pose: sampleCombatPose(clip, actor.frame, style, curveWeight), poseKey: `${clip.id}:${style}:${actor.frame}:${curveWeight}`,
     scale: role === 'father' ? .76 : .89,
     wardrobe: role === 'father' ? 'father' : undefined,
     appearance: role === 'ochre-bandit' || role === 'indigo-bandit' ? wardrobes[role] : undefined,

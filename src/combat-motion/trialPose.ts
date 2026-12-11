@@ -1,7 +1,8 @@
 import { getClip } from '../character/animations/catalog';
-import { jointChannels, unitScale, type Joint, type ResolvedPose, type Vec3 } from '../character/animations/model';
+import { jointChannels, type Joint, type ResolvedPose, type Vec3 } from '../character/animations/model';
 import type { StageActor, StageFrame } from '../creatures/encounterModel';
-import { mix, offset } from '../vfx/art';
+import { offset } from '../vfx/art';
+import { blendPose } from './curves';
 import { segmentContact } from './contactGeometry';
 import { bodyBounds, shieldBounds, sockets } from './contacts';
 import { ease } from './posePaths';
@@ -15,20 +16,6 @@ const dadScale = .76;
 function elastic(id: string, frame: number) {
   const clip = getClip(id)!;
   return sampleCombatPose(clip, frame, 'elastic');
-}
-
-function blendJoint(from: Joint, to: Joint, weight: number): Joint {
-  return { position: mix(from.position, to.position, weight), rotation: mix(from.rotation, to.rotation, weight),
-    meshScale: mix(from.meshScale ?? unitScale, to.meshScale ?? unitScale, weight) };
-}
-
-function blendPose(from: ResolvedPose, to: ResolvedPose, weight: number) {
-  if (weight <= 0) return from;
-  if (weight >= 1) return to;
-  const pose = { ...to };
-  for (const channel of jointChannels) pose[channel] = blendJoint(from[channel], to[channel], weight);
-  pose.turn = from.turn + (to.turn - from.turn) * weight;
-  return pose;
 }
 
 function nudge(joint: Joint, position: Vec3, rotation: Vec3 = [0, 0, 0]): Joint {

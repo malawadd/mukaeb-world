@@ -39,7 +39,8 @@ export function recipeTrack(study: Study, variant: Variant, actor: ActorAt, star
     const local = { root: toLocal(world.root), hand: toLocal(world.hand), offHand: toLocal(world.offHand),
       hilt: toLocal(world.hilt), tip: toLocal(world.tip), shield: toLocal(world.shield), mouth: toLocal(world.mouth),
       footLeft: toLocal(world.footLeft), footRight: toLocal(world.footRight) };
-    anchors.set(time, local);
+    // Fractional render times vary on every loop. Cache only reusable authored frames.
+    if (Number.isInteger(time)) anchors.set(time, local);
     return local;
   }
 

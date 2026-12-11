@@ -24,6 +24,7 @@ type Props = {
   appearance: MukaebAppearance;
   view: View;
   playback: ReturnType<typeof useClipPlayback>;
+  time: number;
   speed: number;
   setSpeed: (speed: number) => void;
   display: CombatDisplay;
@@ -33,7 +34,7 @@ type Props = {
 };
 
 export function CombatCompare({ scene, chooseFight, gap, setGap, direction, setDirection, appearance, view, playback,
-  speed, setSpeed, display, showEffects, showOverlay, onReady }: Props) {
+  time, speed, setSpeed, display, showEffects, showOverlay, onReady }: Props) {
   const samplers = useMemo(() => combatStyles.map((style) => createSceneSampler(scene, style, gap)), [scene, gap]);
   const [ready, setReady] = useState<Partial<Record<CombatStyle, boolean>>>({});
   const report = useMemo(() => combatStyles.map((style) => (available: boolean) => {
@@ -44,7 +45,6 @@ export function CombatCompare({ scene, chooseFight, gap, setGap, direction, setD
   useEffect(() => () => onReady(false), [onReady]);
   useEffect(() => () => samplers.forEach((sampler) => sampler.destroy()), [samplers]);
 
-  const time = playback.frame;
   const { effects, overlay, reduced } = display;
   const frames = useMemo(() => samplers.map((sampler) => sampler.sample(time, direction, {
     effects, overlay, reduced, alignedTimeline: true,
@@ -75,7 +75,7 @@ export function CombatCompare({ scene, chooseFight, gap, setGap, direction, setD
             {outcome && <span className={motionStyles[outcome]}>{outcomeLabel[outcome]}</span>}
           </div>
           <CombatStage appearance={appearance} view={view} frame={frames[index]} label={label} selection={scene.id}
-            style={style} time={time} outcome={outcome} gap={gap} compare onReady={report[index]}
+            style={style} time={playback.frame} outcome={outcome} gap={gap} compare onReady={report[index]}
             className={`${motionStyles.court} ${motionStyles.comparisonStage}`} />
         </div>;
       })}
@@ -83,7 +83,7 @@ export function CombatCompare({ scene, chooseFight, gap, setGap, direction, setD
     <section className={`${styles.cues} ${motionStyles.comparisonCues}`} aria-label="Timeline cues">
       <h2>Timeline cues</h2>
       <ol>{scene.cues.map(({ frame, name }) => <li key={`${name}:${frame}`}>
-        <button type="button" onClick={() => playback.seek(frame)} aria-current={time === frame ? 'true' : undefined}>
+        <button type="button" onClick={() => playback.seek(frame)} aria-current={playback.frame === frame ? 'true' : undefined}>
           <span>{name}</span><span>Frame {frame}</span>
         </button>
       </li>)}</ol>
