@@ -4,7 +4,7 @@
   min-height: 100svh;
   min-height: max(39rem, 100svh);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   overflow: hidden;
   background: #172824;
@@ -20,7 +20,7 @@
     linear-gradient(180deg, #10212345, transparent 34%);
 }
 
-.hero { margin: 0 0 4vh clamp(2rem, 8.6vw, 11rem); position: relative; width: max-content; max-width: calc(100% - 4rem); }
+.hero { margin: 2rem 1.5rem 2rem clamp(2rem, 7vw, 11rem); position: relative; max-width: 42rem; }
 .mark { position: relative; width: 2.7rem; height: 2.8rem; margin: 0 0 1.65rem .28rem; }
 .mark i { position: absolute; display: block; inset: 0; }
 .mark i:nth-child(1) { background: #ead9ac; clip-path: polygon(50% 0, 99% 23%, 50% 49%, 1% 23%); }
@@ -38,6 +38,10 @@
 .description { color: #e1dfc9; margin: 1.8rem 0 1.75rem .26rem; font-size: clamp(1rem, 1.55vw, 1.24rem); }
 .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-left: .25rem; }
 .development { margin-top: .65rem; }
+.development a, .development summary { min-height: 2.18rem; font-size: .84rem; padding: .36rem .78rem; }
+.development details { margin-top: .55rem; }
+.development summary { cursor: pointer; }
+.development nav { padding-top: .5rem; }
 .graphics { margin: .85rem 0 0 .26rem; width: fit-content; }
 .development .primary { background: #263d35; border-color: #abbea0; color: #f0ecda; box-shadow: none; }
 .primary, .secondary {
@@ -62,8 +66,8 @@
   align-items: center;
   gap: .7rem;
   position: absolute;
-  right: clamp(1rem, 4vw, 5rem);
-  bottom: clamp(1rem, 4vw, 4rem);
+  left: clamp(2rem, 7vw, 11rem);
+  bottom: 1.2rem;
   min-width: 11.5rem;
   padding: .45rem .95rem .45rem .48rem;
   background: #132724df;
@@ -75,9 +79,11 @@
 .player strong, .player small { display: block; }
 .player small { color: var(--muted); font-size: .88rem; }
 
-@media (max-width: 690px) {
-  .menu { align-items: end; padding-bottom: 7.8rem; }
-  .hero { margin: 0 1.5rem; width: auto; max-width: none; }
+.menu:has(.player) .hero { margin-bottom: 7rem; }
+@media (max-width: 770px) {
+  .menu { align-items: start; grid-template-columns: minmax(0, 1fr); padding: 1.5rem 0; }
+  .menu:has(.player) { padding-bottom: 7.8rem; }
+  .hero, .menu:has(.player) .hero { width: min(30.5rem, 100% - 2.5rem); margin: 0 auto; max-width: none; }
   .title { font-size: clamp(4.05rem, 14vw, 6.25rem); }
   .mark { scale: .78; transform-origin: bottom left; margin-bottom: 1.15rem; }
   .description { margin: 1.3rem 0 1.25rem .12rem; }

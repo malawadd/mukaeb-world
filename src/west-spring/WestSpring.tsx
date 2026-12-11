@@ -109,7 +109,7 @@ export function WestSpring({ appearance, onBack }: { appearance: MukaebAppearanc
       </div>
     </header>
     <section ref={worldRegion} tabIndex={-1} className={styles.world} aria-label="West Spring world" data-graphics={status}
-      data-tick={world.tick} data-player-x={x.toFixed(2)} data-player-y={y.toFixed(2)} data-player-z={z.toFixed(2)} data-ride={world.player.ride}
+      data-tick={world.tick} data-gear={scene.gear} data-player-x={x.toFixed(2)} data-player-y={y.toFixed(2)} data-player-z={z.toFixed(2)} data-ride={world.player.ride}
       data-camera-yaw={yaw.toFixed(3)} data-camera-pitch={pitch.toFixed(3)} data-camera-zoom={zoom.toFixed(3)}
       data-stage={world.stage} data-water={world.stage === 'harvest' || world.stage === 'pack' || world.stage === 'done' ? world.branch : undefined}
       data-mat={world.village.mat} data-marks={marks} data-produce-sold={world.village.produceSold} data-mukaeb-count={instanceMukaebs}
@@ -130,6 +130,7 @@ export function WestSpring({ appearance, onBack }: { appearance: MukaebAppearanc
           <summary>Controls & settings</summary>
           <div className={styles.options}>
             <GraphicsQuality />
+            <a href="#/dungeons">Visit the Seven Keepers and change hand gear →</a>
             <p>WASD or arrows move. Shift runs. E interacts. F opens the windframe. Space ascends and C descends.</p>
             <p>Drag or use Q, R and Page Up/Down to orbit. Scroll or use + and − to zoom.</p>
             <button type="button" onClick={scene.camera.center}>Recenter view</button>

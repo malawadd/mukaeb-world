@@ -18,7 +18,7 @@ import { appearanceLightKey, collectWeather, lampSites, storybookAtmosphere } fr
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RoamRendererCallbacks): Promise<RoamRenderer> {
   const surface = await createSurface(host, callbacks, { background: 0xb18a68, world: '2d' });
-  const avatar = makeAvatarSprite(appearance);
+  const avatar = makeAvatarSprite(appearance, callbacks.gear);
   const layer = new Container();
   const ground = new Container({ sortableChildren: true });
   const groundDetails = new Container();

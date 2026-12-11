@@ -1,0 +1,74 @@
+.board {
+  width: min(30.5rem, 39vw);
+  margin: 2rem clamp(2rem, 6.5vw, 10rem) 2rem 0;
+  justify-self: end;
+  border: 1px solid #a3c8ac70;
+  border-radius: 1.07rem;
+  overflow: hidden;
+  color: #f7eed8;
+  background: linear-gradient(110deg, #142e2efc, #132423f7);
+  box-shadow: 0 1.6rem 4rem #0717165c;
+}
+.board a { text-decoration: none; }
+.board a:focus-visible { outline-offset: -3px; }
+.banner {
+  min-height: clamp(7.5rem, 18svh, 11rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: start;
+  gap: .38rem;
+  padding: 1.18rem 1.5rem;
+  background: linear-gradient(0deg, #112827 0%, #112827ab 25%, transparent 82%),
+    linear-gradient(90deg, #0621258c, transparent 80%), url('./keeper-skyline.webp') 50% 42%/cover;
+}
+.banner > span { font: 535 clamp(1.72rem, 2.8vw, 2.44rem)/1.09 var(--display); letter-spacing: -.048em; }
+.banner strong, .board footer a { color: var(--accent); font-size: .93rem; font-weight: 600; }
+.banner:hover strong, .board footer a:hover { color: #fff5e1; }
+.board nav { padding: 0 1.05rem; }
+.head, .row { display: grid; grid-template-columns: 1.9fr 1fr; align-items: stretch; }
+.head { padding: .52rem 1.05rem; }
+.head h2 { padding-left: .5rem; color: #a8c6bc; margin: 0; font: 590 .75rem/1.5 var(--body); text-transform: uppercase; letter-spacing: .11em; }
+.row { border-top: 1px solid #aacbb721; }
+.row a {
+  display: flex;
+  align-items: center;
+  min-height: clamp(2.86rem, 6.75svh, 4.21rem);
+  gap: .76rem;
+  padding: .26rem .54rem;
+  font-size: clamp(.92rem, 1.23vw, 1.08rem);
+  font-weight: 535;
+  line-height: 1.12;
+  transition: background .17s;
+}
+.row a:nth-child(2) { color: var(--glow); justify-content: space-between; }
+.row a:hover { background: color-mix(in srgb, var(--glow) 11%, transparent); border-radius: .43rem; }
+.row span:not(.medallion) { color: var(--glow); }
+.medallion {
+  display: block;
+  flex: none;
+  width: clamp(2.42rem, 5.9svh, 3.5rem);
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  background-size: 700% 100%;
+  filter: drop-shadow(0 .15rem .18rem #08161aa6);
+}
+.board footer { display: flex; justify-content: space-between; background: #0b1e1fb5; align-items: center; padding: .94rem 1.52rem; }
+.board footer > span { color: #b8cfc4; font-size: .85rem; }
+@media (max-width: 980px) {
+  .board { margin-right: 1.6rem; width: min(45vw, 27rem); }
+  .row a { gap: .38rem; padding-inline: .36rem; }
+  .board nav { padding-inline: .72rem; }
+}
+@media (max-width: 770px) {
+  .board { justify-self: start; width: min(30.5rem, 100% - 2.5rem); margin: 1.6rem auto 0; }
+  .head { padding-inline: .78rem; }
+  .head h2 { letter-spacing: .07em; font-size: .68rem; }
+  .board footer { padding: .86rem 1.09rem; }
+}
+@media (max-width: 380px) {
+  .board { width: calc(100% - 1.25rem); }
+  .medallion { width: 2rem; }
+  .row a { font-size: .83rem; }
+  .board footer, .board footer a, .board footer > span { font-size: .78rem; }
+}

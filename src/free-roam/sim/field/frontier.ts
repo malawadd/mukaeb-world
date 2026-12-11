@@ -2,6 +2,7 @@ import { districtRecovery } from '../../districts/simulation';
 import { advanceFoot, blocked, distance } from '../collision';
 import { BASIN_SWORD, FRONTIER_ATTACKS } from '../attackTiming';
 import { ATTACK_CONTACT_TICK, MAX_HEALTH } from '../combat';
+import { contactStyle } from '../links';
 import { POINTS, ROADS } from '../layout';
 import { ROAM_STEP } from '../movement';
 import { emitSound } from '../sound';
@@ -131,14 +132,15 @@ function advanceEnemy(world: RoamSnapshot, enemy: FrontierEnemy, exposed: boolea
   return { enemy: { ...next, patrolIndex, mode: chasing ? 'chase' as const : 'patrol' as const }, hit: false };
 }
 
-function swordContact(world: RoamSnapshot) {
+function playerContact(world: RoamSnapshot) {
   const { player, tick } = world;
   if (player.swingTick === null || tick - player.swingTick !== ATTACK_CONTACT_TICK) return world;
+  const { damage, reach, wide, slow } = contactStyle(player);
   let next = world;
   for (const enemy of world.frontier.enemies) {
-    if (distance(enemy, player) > BASIN_SWORD.reach || Math.abs(enemy.y - player.y) > 1.15
-      || Math.cos(yawTo(player, enemy) - player.yaw) < BASIN_SWORD.forwardDot || !canSee(world, player, enemy)) continue;
-    next = hurtFrontier(next, enemy.id, 1);
+    if (distance(enemy, player) > BASIN_SWORD.reach + reach || Math.abs(enemy.y - player.y) > 1.15
+      || (!wide && Math.cos(yawTo(player, enemy) - player.yaw) < BASIN_SWORD.forwardDot) || !canSee(world, player, enemy)) continue;
+    next = hurtFrontier(next, enemy.id, damage, slow);
   }
   return next;
 }
@@ -146,7 +148,7 @@ function swordContact(world: RoamSnapshot) {
 export function advanceFrontier(world: RoamSnapshot): RoamSnapshot {
   if (world.zone !== 'basin') return world.frontier.engaged ? { ...world, frontier: { ...world.frontier, engaged: false } } : world;
   const exposed = frontierCombat(world);
-  let next = swordContact(world);
+  let next = playerContact(world);
   let attacker: FrontierEnemy | undefined;
   let sightings = next.frontier.sightings;
   let changed = next.frontier.engaged !== exposed;

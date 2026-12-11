@@ -2,6 +2,7 @@ import { CanvasSource, Texture } from 'pixi.js';
 import type { EnvironmentStyle } from '../environment';
 import { paintFinishVariant } from './artFinishPatterns';
 import { hash } from './cubeArt';
+import { surfaceCanvas } from '../../workshop/materials';
 
 export const artTextureSize = 128;
 export const artFinishes = ['sand', 'stone', 'brick', 'tile', 'timber', 'cloth', 'salt', 'water'] as const;
@@ -75,9 +76,22 @@ function linearFibers(coat: CanvasRenderingContext2D, finish: 'cloth' | 'timber'
   coat.fillRect(0, size - 4, size, 1);
 }
 
+const studies: Record<ArtTexture, string> = {
+  brick: 'brick', tile: 'mosaic', cloth: 'cloth', water: 'water', timber: 'wood', stone: 'sandstone', salt: 'crystal', sand: 'sand',
+};
+
+export function finishStudy(context: CanvasRenderingContext2D, material: ArtTexture) {
+  // Keep the regional wash and lighting. Paint the workshop detail once per reusable map.
+  context.save();
+  context.globalAlpha = material === 'water' || material === 'cloth' || material === 'tile' ? .32 : .18;
+  context.drawImage(surfaceCanvas(studies[material]), 0, 0, size, size);
+  context.restore();
+}
+
 export function paintArtTexture(context: CanvasRenderingContext2D, material: ArtTexture, style: EnvironmentStyle = 'classic') {
   if (style !== 'classic') {
     paintFinishVariant(context, material, style);
+    finishStudy(context, material);
     return;
   }
   context.fillStyle = material === 'stone' ? '#e7e1d9' : material === 'sand' ? '#f7f6f3' : '#f0ece6';

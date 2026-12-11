@@ -1,5 +1,5 @@
 import { CanvasSource, Texture } from 'pixi.js';
-import { makeArtTexture, type ArtTexture } from '../../free-roam/renderers/artTextures';
+import { finishStudy, makeArtTexture, type ArtTexture } from '../../free-roam/renderers/artTextures';
 import { hash } from '../../free-roam/renderers/cubeArt';
 
 const size = 128;
@@ -39,7 +39,7 @@ function pores(context: CanvasRenderingContext2D, material: ArtTexture) {
 }
 
 export function makeSpringTexture(material: ArtTexture) {
-  if (material !== 'stone' && material !== 'brick' && material !== 'sand') return makeArtTexture(material);
+  if (material !== 'stone' && material !== 'brick' && material !== 'sand') return makeArtTexture(material, 'sunlit');
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const context = canvas.getContext('2d');
@@ -48,5 +48,6 @@ export function makeSpringTexture(material: ArtTexture) {
   context.fillRect(0, 0, size, size);
   if (material === 'brick') ochreBlocks(context);
   pores(context, material);
+  finishStudy(context, material);
   return new Texture({ source: new CanvasSource({ resource: canvas, scaleMode: 'linear', addressMode: 'repeat', autoGenerateMipmaps: true }) });
 }

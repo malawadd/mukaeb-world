@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { MukaebPortrait } from '../character/MukaebPortrait';
 import { GraphicsQuality } from '../graphics/GraphicsQuality';
+import { Gateways } from '../dungeons/Gateways';
 import { primeOriginAudio } from '../origin/sound/originAudio';
 import { districtHash, districtNames, type DistrictId } from '../free-roam/districts/model';
 import type { useProfile } from '../profiles/useProfile';
@@ -82,6 +83,7 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
           </div>
         )}
       </section>
+      <Gateways book={profile.keepers} />
       {development && profile.appearance && (
         <aside className={styles.player} aria-label="Saved character">
           <div className={styles.portrait}><MukaebPortrait size={66} appearance={profile.appearance} /></div>

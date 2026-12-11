@@ -1,5 +1,6 @@
 import { FIELD_FINDS, FIELD_SITES, FIELD_STORIES, fieldSitesById } from '../sim/field/content';
 import { activityStatus } from '../sim/field/activityRuntime';
+import { firelight, linkTrail } from './keeperEffects';
 import { fieldFindAvailable, fieldSpellTargets } from '../sim/field/field';
 import type { FieldCheckpoint, FieldFind, FieldStory } from '../sim/field/types';
 import { groundHeight } from '../sim/terrain';
@@ -159,7 +160,7 @@ function campfire(at: Position, frame: RoamFrame) {
     return craft(x + Math.sin(angle) * .54, y, z + Math.cos(angle) * .54, .35, .22, .32, terra, 'stone', 'outcrop', angle);
   });
   pieces.push(craft(x, y + .03, z, .65, .15, .44, oldTimber, 'timber', 'dressed', .4),
-    craft(x, y + .17, z, .24, .41 + Math.sin(time * 5 + x) * .056, .29, 0xffac4b, 'lamp', 'outcrop'));
+    ...firelight(at, time, frame.reducedMotion));
   for (let index = 0; index < (frame.reducedMotion ? 2 : 5); index++) {
     const age = ((index + .75) / 5 + time * .24) % 1;
     const drift = age ** 1.43 * 2.65 * wind.strength;
@@ -178,6 +179,7 @@ export function collectFieldActors(world: RoamSnapshot, frame: RoamFrame, within
   const append: Append = (id, point, boxes) => {
     if (boxes.length) groups.push({ id: 'field-' + id, ...point, boxes });
   };
+  if (world.player.swingTick !== null) append('combo', world.player, linkTrail(world, frame));
   if (world.zone === 'basin') {
     for (const fire of campfires) {
       if (within(fire.x, fire.z, 2.2, fire.y + 1.2)) append('fire-' + fire.id, fire, campfire(fire, frame));

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react
 import { appearanceKey, defaultAppearance } from './character/appearance';
 import { districtRoute } from './free-roam/districts/model';
 import { MainMenu } from './menu/MainMenu';
+import { keeperRoute } from './dungeons/catalog';
 import { primeOriginAudio } from './origin/sound/originAudio';
 import { useProfile } from './profiles/useProfile';
 import { storyRoute } from './story/routes';
@@ -15,13 +16,12 @@ const WestSpring = lazy(() => import('./west-spring/WestSpring').then(({ WestSpr
 const DistrictScreen = import.meta.env.DEV
   ? lazy(() => import('./free-roam/districts/DistrictScreen').then(({ DistrictScreen }) => ({ default: DistrictScreen }))) : null;
 const AnimationPreview = lazy(() => import('./animations-preview/AnimationPreview').then(({ AnimationPreview }) => ({ default: AnimationPreview })));
-const Workshop = import.meta.env.DEV ? lazy(() => import('./workshop/Workshop')) : null;
-const ComboStudio = import.meta.env.DEV ? lazy(() => import('./combat-motion/combos/ComboStudio')) : null;
+const Workshop = lazy(() => import('./workshop/Workshop'));
+const ComboStudio = lazy(() => import('./combat-motion/combos/ComboStudio'));
+const Keepers = lazy(() => import('./dungeons/Keepers'));
 const CreaturePreview = lazy(() => import('./creatures/preview/CreaturePreview').then(({ CreaturePreview }) => ({ default: CreaturePreview })));
-const VfxPreview = import.meta.env.DEV
-  ? lazy(() => import('./vfx/VfxPreview').then(({ VfxPreview }) => ({ default: VfxPreview }))) : null;
-const CombatMotionPreview = import.meta.env.DEV
-  ? lazy(() => import('./combat-motion/CombatMotionPreview').then(({ CombatMotionPreview }) => ({ default: CombatMotionPreview }))) : null;
+const VfxPreview = lazy(() => import('./vfx/VfxPreview').then(({ VfxPreview }) => ({ default: VfxPreview })));
+const CombatMotionPreview = lazy(() => import('./combat-motion/CombatMotionPreview').then(({ CombatMotionPreview }) => ({ default: CombatMotionPreview })));
 const Origin = lazy(() => import('./origin/Origin').then(({ Origin }) => ({ default: Origin })));
 const Childhood = lazy(() => import('./origin/Childhood').then(({ Childhood }) => ({ default: Childhood })));
 const StoryMode = lazy(() => import('./story/StoryMode').then(({ StoryMode }) => ({ default: StoryMode })));
@@ -39,6 +39,7 @@ const TrailerStory = import.meta.env.DEV
 
 const titles = {
   menu: 'Mukaeb World',
+  keepers: 'The Seven Keepers · Mukaeb World',
   create: 'Character Creator · Mukaeb World',
   playground: 'Saltglass Gate · Mukaeb World',
   roam: 'Windscar Basin · Mukaeb World',
@@ -74,6 +75,14 @@ const currentHash = () => window.location.hash;
 function getScreen(hash: string) {
   if (storyRoute(hash)) return 'story';
   if (hash === '#/west-spring') return 'westSpring';
+  if (keeperRoute(hash)) return 'keepers';
+  if (hash === '#/training') return 'animations';
+  if (hash === '#/training/textures') return 'textures';
+  if (hash === '#/training/hands') return 'hands';
+  if (hash === '#/training/creatures') return 'creatures';
+  if (hash === '#/training/vfx') return 'vfx';
+  if (hash === '#/training/combat') return 'combatMotion';
+  if (hash === '#/training/combos') return 'combos';
   if (!import.meta.env.DEV) return 'menu';
   if (['#/trailer/origin', '#/trailer/sword', '#/trailer/magic', '#/trailer/world'].includes(hash)) return 'trailer';
   if (hash === '#/create') return 'create';
@@ -107,7 +116,7 @@ export function App() {
   const [profileWasReady, setProfileWasReady] = useState(profile.ready);
   const waitingForProfile = !profileWasReady && !profile.ready;
   const tutorialPreview = screen === 'swordTutorial' || screen === 'magicTutorial';
-  const publicPreview = tutorialPreview || screen === 'animations' || screen === 'creatures' || screen === 'vfx'
+  const publicPreview = tutorialPreview || screen === 'keepers' || screen === 'animations' || screen === 'creatures' || screen === 'vfx'
     || screen === 'combatMotion' || screen === 'combos' || screen === 'originPreview' || screen === 'sealPreview' || screen === 'trailer'
     || screen === 'districts' || screen === 'westSpring' || screen === 'textures' || screen === 'hands';
   const sealCharacter = profile.sealPreview?.characters[0];
@@ -131,7 +140,9 @@ export function App() {
 
   return showMenu ? <MainMenu profile={profile} labEnabled={labEnabled} /> : (
     <Suspense fallback={<main className="screen-loading" role="status">Loading Mukaeb World…</main>}>
-      {screen === 'story' ? (
+      {screen === 'keepers' ? (
+        <Keepers key={hash} route={keeperRoute(hash)!} appearance={sandboxAppearance} profile={profile.keepers} />
+      ) : screen === 'story' ? (
         <StoryMode route={storyRoute(hash)!} profile={profile} onMenu={menu} />
       ) : import.meta.env.DEV && screen === 'trailer' ? (
         hash === '#/trailer/world' ? TrailerWorld && <TrailerWorld /> : TrailerStory && <TrailerStory key={hash} route={hash} />
@@ -167,15 +178,15 @@ export function App() {
       ) : screen === 'animations' ? (
         <AnimationPreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'textures' || screen === 'hands' ? (
-        Workshop && <Workshop key={screen} mode={screen} appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
+        <Workshop key={screen} mode={screen} appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'creatures' ? (
         <CreaturePreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'vfx' ? (
-        VfxPreview && <VfxPreview appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
-      ) : import.meta.env.DEV && screen === 'combatMotion' ? (
-        CombatMotionPreview && <CombatMotionPreview appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
+        <VfxPreview appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
+      ) : screen === 'combatMotion' ? (
+        <CombatMotionPreview appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'combos' ? (
-        ComboStudio && <ComboStudio appearance={sandboxAppearance} />
+        <ComboStudio appearance={sandboxAppearance} />
       ) : screen === 'lab' ? (
         IntegrationLab && <IntegrationLab appearance={sandboxAppearance} onBack={menu} />
       ) : screen === 'market' ? (

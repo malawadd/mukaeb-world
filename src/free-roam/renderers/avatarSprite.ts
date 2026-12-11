@@ -1,5 +1,6 @@
 import { CanvasSource, Sprite, Texture } from 'pixi.js';
 import { appearanceKey, type MukaebAppearance } from '../../character/appearance';
+import type { GearId } from '../../dungeons/catalog';
 import { getClip } from '../../character/animations/catalog';
 import type { Clip } from '../../character/animations/model';
 import { cameraYaw, overheadElevation } from '../../playground/renderers/actors';
@@ -58,8 +59,8 @@ function warmPlan(world: RoamSnapshot, clip: Clip, frames: readonly number[], ne
   return requests;
 }
 
-export function makeAvatarSprite(appearance: MukaebAppearance) {
-  const skin = appearanceKey(appearance);
+export function makeAvatarSprite(appearance: MukaebAppearance, gear: GearId = 'bare') {
+  const skin = appearanceKey(appearance) + ':' + gear;
   const boundFrames = new Map<string, Texture>();
   const sprite = new Sprite({
     texture: Texture.EMPTY, anchor: { x: .5, y: anchor }, scale: avatarWorldSpan / avatarCell * avatarScale,
@@ -78,7 +79,7 @@ export function makeAvatarSprite(appearance: MukaebAppearance) {
       baker.destroy();
       baker = undefined;
     }
-    baker ??= makeAvatarBaker(appearance);
+    baker ??= makeAvatarBaker(appearance, gear);
     const canvas = baker.bake(clip, at, direction);
     bakedFrames.set(key, canvas);
     if (bakedFrames.size > maxBakedFrames) bakedFrames.delete(bakedFrames.keys().next().value!);

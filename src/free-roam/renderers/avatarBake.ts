@@ -1,7 +1,8 @@
 import { AmbientLight, DirectionalLight, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import type { MukaebAppearance } from '../../character/appearance';
-import { sampleClip, type Clip } from '../../character/animations/model';
-import { attachAnimationRig } from '../../character/animations/rig';
+import type { Clip } from '../../character/animations/model';
+import type { GearId } from '../../dungeons/catalog';
+import { attachTraveler } from './travelerGear';
 import { createMukaeb } from '../../character/rig/character';
 import { disposeTree } from '../../character/rig/geometry';
 import { overheadElevation } from '../../playground/renderers/actors';
@@ -16,7 +17,7 @@ const sampledFrames = new WeakMap<Clip, readonly number[]>();
 export function framesFor(clip: Clip) {
   let frames = sampledFrames.get(clip);
   if (!frames) {
-    const step = clip.id === 'idle' ? 10 : clip.id === 'glide' ? 7 : 4;
+    const step = clip.id === 'idle' ? 10 : clip.id === 'glide' ? 7 : clip.id.startsWith('sword-') ? 2 : 4;
     frames = [...new Set([...Array.from({ length: Math.ceil(clip.frames / step) }, (_, i) => i * step),
       ...clip.cues.map(({ frame }) => frame), clip.frames])].sort((a, b) => a - b);
     sampledFrames.set(clip, frames);
@@ -24,11 +25,11 @@ export function framesFor(clip: Clip) {
   return frames;
 }
 
-export function makeAvatarBaker(appearance: MukaebAppearance) {
+export function makeAvatarBaker(appearance: MukaebAppearance, gear: GearId) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   const scene = new Scene();
   const rig = createMukaeb(appearance);
-  const animation = attachAnimationRig(rig);
+  const apply = attachTraveler(rig, gear);
   const key = new DirectionalLight(0xffe1c4, 2.55), rim = new DirectionalLight(0xffc999, .75);
   key.position.set(-3, 7, 5);
   rim.position.set(3, 4, -5);
@@ -57,7 +58,7 @@ export function makeAvatarBaker(appearance: MukaebAppearance) {
   renderer.domElement.addEventListener('webglcontextlost', unavailable);
   return {
     bake(clip: Clip, frame: number, direction: number) {
-      animation.apply(sampleClip(clip, frame));
+      apply(clip, frame);
       rig.root.rotation.y = direction * avatarDirectionStep;
       renderer.render(scene, camera);
       const output = document.createElement('canvas');

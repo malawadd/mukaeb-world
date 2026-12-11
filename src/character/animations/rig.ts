@@ -30,7 +30,7 @@ function scaleableVisual(id: JointChannel, node: Object3D) {
   if (id !== 'leftHand' && id !== 'rightHand') return undefined;
   const visual = new Group();
   visual.name = 'hand-visual';
-  visual.add(...[...node.children]);
+  if (node.children.length) visual.add(...[...node.children]);
   node.add(visual);
   return { node: visual, size: unitScale };
 }

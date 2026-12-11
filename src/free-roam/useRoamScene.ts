@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
+import { equippedGear } from '../profiles/browserKeepers';
+import { withGear } from './sim/links';
 import type { MukaebAppearance } from '../character/appearance';
 import { cameraRelative, createCameraControls } from './cameraInput';
 import { districtStart } from './districts/designs';
@@ -17,10 +19,7 @@ import { createRoam, EMPTY_INPUT, ROAM_STEP, stepRoam } from './sim/world';
 import { parkBasinVisit, type StoryBasinVisit } from './storyBasinVisit';
 
 type GraphicsStatus = 'loading' | 'ready' | 'unavailable';
-const loaders = {
-  perspective: () => import('./renderers/perspective'),
-  overhead: () => import('./renderers/overhead'),
-};
+const loaders = { perspective: () => import('./renderers/perspective'), overhead: () => import('./renderers/overhead') };
 
 function visibleChange(before: RoamSnapshot, after: RoamSnapshot) {
   return before.zone !== after.zone || before.player.ride !== after.player.ride
@@ -36,7 +35,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
   storyVisit?: StoryBasinVisit, onEnterMarket?: (view: RoamView) => void, preview?: DistrictPreview) {
   const host = useRef<HTMLDivElement>(null);
   const [playerAppearance] = useState(appearance);
-  const [snapshot, setSnapshot] = useState(() => storyVisit?.snapshot ?? createRoam('settlement', { preview }));
+  const [snapshot, setSnapshot] = useState(() => withGear(storyVisit?.snapshot ?? createRoam('settlement', { preview }), equippedGear()));
   const initialView = storyVisit?.view ?? 'perspective';
   const [request, setRequest] = useState({ view: initialView });
   const [status, setStatus] = useState<GraphicsStatus>('loading');
@@ -237,7 +236,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
     async function mount() {
       const module = await loaders[request.view]();
       if (!active) return;
-      const instance = await module.mount(container, playerAppearance, { onUnavailable: () => unavailable() });
+      const instance = await module.mount(container, playerAppearance, { onUnavailable: unavailable, gear: world.current.player.gear });
       if (!active || failed) { instance.destroy(); return; }
       renderer = instance;
       handle = requestAnimationFrame(frame);
@@ -279,7 +278,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
       if (comparison.current) return;
       controls.current?.clear();
       pendingChoice.current = undefined;
-      world.current = createRoam('settlement', { marketGate: !!storyVisit, preview });
+      world.current = withGear(createRoam('settlement', { marketGate: !!storyVisit, preview }), snapshot.player.gear ?? 'bare');
       hud.current = world.current;
       setSnapshot(world.current);
     },

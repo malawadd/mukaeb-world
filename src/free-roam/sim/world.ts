@@ -9,6 +9,7 @@ import { advanceWildlife, createWildlife } from './field/wildlife';
 import { dismount, handleInteract, withPrompt } from './interact';
 import { POINTS } from './layout';
 import { advanceLife, allowDialogue, createLife } from './life';
+import { playLink } from './links';
 import { attachRider, beginFlight, fly, moveFoot, moveVehicle, ROAM_STEP } from './movement';
 import { createSound } from './sound';
 import { advanceMagic, expireCast } from './spells/magic';
@@ -85,9 +86,9 @@ function withMotion(world: RoamSnapshot, input: RoamInput): RoamSnapshot {
   }
   const player = moveFoot(world, input);
   const moved = { ...world, player };
-  if (input.attack && player.swingTick === null && world.life.delivery.helpOwner !== 'player'
+  if ((input.attack || input.hand || player.queued) && world.life.delivery.helpOwner !== 'player'
     && (world.zone === 'cistern' || frontierCombat(moved))) {
-    return { ...world, player: { ...player, swingTick: world.tick, speed: 0, gait: 'idle' }, notice: null };
+    return { ...world, player: playLink(player, input, world.tick), notice: null };
   }
   return input.cast ? beginCast(moved) : moved;
 }
@@ -95,7 +96,8 @@ function withMotion(world: RoamSnapshot, input: RoamInput): RoamSnapshot {
 export function stepRoam(previous: RoamSnapshot, input: RoamInput = EMPTY_INPUT): RoamSnapshot {
   const tick = previous.tick + 1;
   const swingExpired = previous.player.swingTick !== null && tick - previous.player.swingTick >= ATTACK_TICKS;
-  const player = swingExpired ? { ...previous.player, swingTick: null } : previous.player;
+  const player = swingExpired ? { ...previous.player, swingTick: null }
+    : previous.player.swingTick === null && previous.player.queued ? { ...previous.player, queued: undefined } : previous.player;
   const updated = allowDialogue({ ...previous, tick, player, vehicles: { ...previous.vehicles, shuttle: shuttleAt(tick) } });
   const next = selectSpell(expireCast(updated), input.selectSpell);
   const acted = input.districtChoice ? chooseDistrict(next, input.districtChoice)

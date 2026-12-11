@@ -20,7 +20,7 @@ export type RoamFrame = {
   districtCargoLoaded?: boolean;
   districtCargoTransferred?: boolean;
 };
-export type RoamRendererCallbacks = { onUnavailable: () => void };
+export type RoamRendererCallbacks = { onUnavailable: () => void; gear?: RoamSnapshot['player']['gear'] };
 
 export interface RoamRenderer {
   draw(snapshot: RoamSnapshot, frame: RoamFrame): VisibleCounts;

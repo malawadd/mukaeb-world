@@ -6,6 +6,7 @@ import { ATTACK_CONTACT_TICK, ATTACK_TICKS } from '../sim/combat';
 import { spellPlayback } from '../sim/spells/playback';
 import type { RoamSnapshot } from '../sim/types';
 import { roamLineSeconds } from './conversation';
+import { handClip } from './travelerGear';
 
 export const avatarScale = .89;
 
@@ -32,9 +33,12 @@ export function avatarPlayback(world: RoamSnapshot, frame: RoamFrame): { clip: C
   const { player, tick } = world;
   if (player.swingTick !== null) {
     const attack = tick - player.swingTick;
-    const at = attack <= ATTACK_CONTACT_TICK ? 10 * attack / ATTACK_CONTACT_TICK
-      : 10 + 12 * (attack - ATTACK_CONTACT_TICK) / (ATTACK_TICKS - ATTACK_CONTACT_TICK);
-    return { clip: slash, at: frame.reducedMotion ? 10 : at };
+    const clip = player.strike === 'gear' ? handClip : player.strike === 'return' ? getClip('sword-slash-return')!
+      : player.strike === 'finish' ? getClip('sword-combo-finisher')! : slash;
+    const peak = clip.cues.find(c => c.name.endsWith('-contact'))!.frame;
+    const at = attack <= ATTACK_CONTACT_TICK ? peak * attack / ATTACK_CONTACT_TICK
+      : peak + (clip.frames - peak) * (attack - ATTACK_CONTACT_TICK) / (ATTACK_TICKS - ATTACK_CONTACT_TICK);
+    return { clip, at: frame.reducedMotion ? peak : at };
   }
   const spell = spellPlayback(world, frame.reducedMotion);
   if (spell) return spell;

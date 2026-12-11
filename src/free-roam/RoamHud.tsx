@@ -152,6 +152,8 @@ export function RoamControlsHud({ snapshot, controls, reset }: {
               </button>}
               {onFoot && zone === 'basin' && <button type="button" className={styles.button} onClick={() => controls.tap('launch')}>Fly <kbd aria-hidden="true">F</kbd></button>}
               {onFoot && (zone === 'cistern' || snapshot.frontier.engaged) && <button type="button" className={styles.button} onClick={() => controls.tap('attack')}>Swing sword <kbd aria-hidden="true">J</kbd></button>}
+              {onFoot && (zone === 'cistern' || snapshot.frontier.engaged) && <button type="button" className={styles.button}
+                onClick={() => controls.tap('hand')}>Hand gear <kbd aria-hidden="true">L</kbd></button>}
             </div>
           )}
           {!dialogue && onFoot && snapshot.life.delivery.helpOwner !== 'player' && <SpellPalette snapshot={snapshot} controls={controls} />}

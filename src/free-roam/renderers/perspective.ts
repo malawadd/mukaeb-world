@@ -1,7 +1,7 @@
 import '@pixi/3d/webgl';
 import { Camera3D, CubeGeometry, CylinderGeometry, DirectionalLight, FlatMaterial, Mesh3D, PointLight, View3D } from '@pixi/3d';
 import type { MukaebAppearance } from '../../character/appearance';
-import { attachAnimationRig } from '../../character/animations/rig';
+import { attachTraveler } from './travelerGear';
 import { createNativeRig } from '../../playground/renderers/pixiRig';
 import { createSurface } from '../../playground/renderers/surface';
 import { outdoorShadow, worldPasses } from '../../playground/renderers/worldLight';
@@ -10,7 +10,7 @@ import type { RoamRenderer, RoamRendererCallbacks, VisibleCounts } from '../scen
 import { supportBelow } from '../sim/spineSurfaces';
 import type { RoamSnapshot } from '../sim/types';
 import { collectActors } from './actorsArt';
-import { avatarPose, avatarScale } from './avatarPose';
+import { avatarPlayback, avatarScale } from './avatarPose';
 import { avatarFacing } from './conversation';
 import { makeMeshBatches } from './meshBatches';
 import { makeMeshTerrain } from './meshTerrain';
@@ -63,8 +63,8 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     const dynamic = resources.dynamicCubes(view.root);
     release.push(dynamic.destroy);
 
-    let apply: ReturnType<typeof attachAnimationRig>['apply'] | undefined;
-    const avatar = createNativeRig(appearance, (rig) => { apply = attachAnimationRig(rig).apply; });
+    let apply: ReturnType<typeof attachTraveler> | undefined;
+    const avatar = createNativeRig(appearance, (rig) => { apply = attachTraveler(rig, callbacks.gear); });
     avatar.root.scale.set(avatarScale);
     view.root.addChild(avatar.root);
     release.push(avatar.destroy);
@@ -153,7 +153,8 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           const boxes = [...visible.traffic, ...visible.groups.flatMap(({ boxes }) => boxes), ...weather];
           dynamic.draw(boxes);
           for (const material of resources.water) material.data.waterTime = frame.reducedMotion ? 0 : frame.elapsed;
-          apply?.(avatarPose(world, frame));
+          const playback = avatarPlayback(world, frame);
+          apply?.(playback.clip, playback.at);
           avatar.root.position.set(player.x, player.y, player.z);
           avatar.root.rotation.y = avatarFacing(world);
           const eye = coverage.position;

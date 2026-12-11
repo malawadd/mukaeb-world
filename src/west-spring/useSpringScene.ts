@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
+import { equippedGear } from '../profiles/browserKeepers';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import { cameraRelative, createCameraControls } from '../free-roam/cameraInput';
 import type { RoamControls } from '../free-roam/input';
@@ -103,6 +104,7 @@ export function useSpringScene(appearance: MukaebAppearance, reduced: boolean, g
   }
 
   const appearanceOnEntry = useRef(appearance);
+  const [gear] = useState(equippedGear);
   const tier = useGraphicsTier();
   useEffect(() => {
     if (suspended) return;
@@ -172,7 +174,7 @@ export function useSpringScene(appearance: MukaebAppearance, reduced: boolean, g
     async function mount() {
       const module = await mounts[request.view]();
       if (!active || failed) return;
-      const mounted = await module.mount(stage, appearanceOnEntry.current, springScenery, unavailable);
+      const mounted = await module.mount(stage, appearanceOnEntry.current, springScenery, unavailable, gear);
       if (!active || failed) { mounted.destroy(); return; }
       renderer = mounted;
       handle = requestAnimationFrame(paint);
@@ -189,7 +191,7 @@ export function useSpringScene(appearance: MukaebAppearance, reduced: boolean, g
   }, [camera, request, suspended, tier]);
 
   return {
-    surface, snapshot, status, view: request.view, camera, controls,
+    surface, snapshot, status, view: request.view, camera, controls, gear,
     choose(choice: SpringChoice) { publish(chooseSpring(world.current, choice)); },
     leaveVault(cleared: boolean, lantern?: LanternCheckpoint) {
       setStatus('loading'); publish(returnFromVault(withLanternCheckpoint(world.current, lantern), cleared));

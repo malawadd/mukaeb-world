@@ -1,0 +1,60 @@
+.game { background-color: #0b1723; }
+.game::before { background: linear-gradient(#061023a1, transparent 22%, transparent 72%, #05101c99); }
+.game button { background: #0a1826cd; border-color: #e6d6b552; border-radius: .45rem; }
+.game header { z-index: 2; pointer-events: none; }
+.game header button { pointer-events: auto; }
+.game footer { pointer-events: none; }
+.game footer > [role=group] { pointer-events: auto; }
+.game h1 { font-size: clamp(1.55rem, 4svh, 2.55rem); text-shadow: 0 .1rem .18rem #020b1b, 0 0 .8rem #060c1d; }
+.game em { font-style: normal; }
+.map {
+  position: absolute;
+  top: max(5.3rem, 10.7svh);
+  right: 2.35vw;
+  width: clamp(7.3rem, 11vw, 10.6rem);
+  aspect-ratio: 1;
+  background: #06121d9e;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: 0 0 1.9rem #0b132a4a;
+  border: 1px solid #d4e9e53b;
+  border-radius: .74rem;
+}
+.map i {
+  position: absolute;
+  inset: 0;
+  background: #a1c4c65c;
+  outline: 1px solid #b7dce250;
+}
+.map i.closed { background: #718ea32e; }
+.map b, .map span {
+  width: .43rem;
+  height: .43rem;
+  transform: translate(-50%,-50%) rotate(45deg);
+  position: absolute;
+  background: #f9c156;
+  border: 1px solid #331b21aa;
+}
+.map b[data-lit=true] { background: #94d8c4; }
+.map .spring { width: .61rem; height: .61rem; border-radius: 50%; background: #77ffdc; box-shadow: 0 0 .5rem #5bffcc; }
+.map .you {
+  width: .86rem;
+  height: .9rem;
+  background: #d4ffff;
+  clip-path: polygon(9% 0, 50% 22%, 91% 0, 50% 100%);
+}
+.map .enemy { width: .84rem; height: .84rem; background: #ff6947; box-shadow: 0 0 .5rem #fa815c; }
+.map .focus { background: #fff4ac; outline: 1px solid #ffe6ad; box-shadow: 0 0 .6rem #ffaf36; }
+.warning { color: #ffbca0; }
+.warning::before { content: ' · '; }
+@media (max-width: 53rem) {
+  .map { top: 12.9rem; right: .75rem; width: 5.5rem; }
+  .game h1 { font-size: 1.58rem; }
+}
+@media (max-height: 41rem) {
+  .map { top: 4.5rem; width: 5.5rem; }
+  .game h1 { font-size: 1.12rem; }
+}
+@media (max-height: 41rem) and (max-width: 37rem) {
+  .map { top: 9.3rem; width: 4.65rem; }
+}

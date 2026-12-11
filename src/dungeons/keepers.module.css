@@ -1,0 +1,159 @@
+.page {
+  min-height: 100svh;
+  color: #f6efdb;
+  background: linear-gradient(#071d2880, #101e23 42rem), url('./keeper-skyline.webp') center top / max(100vw, 84rem) auto no-repeat, #101e23;
+}
+.content { width: min(80rem, 92%); margin: 0 auto; padding-bottom: 1.65rem; }
+.page a { text-decoration: none; }
+.header, .intro, .page footer, .loadout { display: flex; align-items: center; }
+.header { gap: clamp(1rem, 2.4vw, 2.8rem); padding-block: 1.04rem; border-bottom: 1px solid #bcdcd04a; font-size: .93rem; }
+.header a:hover { color: var(--accent); }
+.header label { margin-left: auto; }
+.intro { justify-content: space-between; gap: .85rem; padding: clamp(1rem, 3vh, 2.4rem) 0 1.45rem; }
+.intro h1, .feature h2 { font-family: var(--display); font-weight: 535; letter-spacing: -.055em; line-height: 1.06; margin: .31rem 0 0; }
+.intro h1 { font-size: clamp(2.45rem, 4.5vw, 4.25rem); text-shadow: 0 .1rem .8rem #072128; outline: none; }
+.eyebrow { color: var(--glow); font-size: .76rem; text-transform: uppercase; letter-spacing: .15em; font-weight: 650; }
+.loadout {
+  flex-direction: column;
+  align-items: start;
+  gap: .21rem;
+  background: #122828e8;
+  padding: .61rem .86rem .72rem;
+  border: 1px solid #b5d9bd4f;
+  border-radius: .7rem;
+  font-size: .79rem;
+  color: #b9cfc6;
+}
+.loadout select {
+  padding: .11rem 2.32rem .11rem 0;
+  background: #132928;
+  border: none;
+  color: var(--accent);
+  font-size: 1.06rem;
+  font-weight: 570;
+}
+.roster { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .52rem; margin-bottom: 1rem; }
+.roster a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .51rem;
+  padding: .49rem .2rem;
+  border-radius: .7rem;
+  color: #ebead8;
+  background: linear-gradient(135deg, #1d3535ec, #102527f2);
+  border: 1px solid #578071a6;
+  font-weight: 560;
+  font-size: 1.02rem;
+}
+.roster a[aria-current], .roster a:hover {
+  border-color: var(--glow);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--glow) 22%, #122529), #132829);
+  color: var(--glow);
+}
+.roster small { position: absolute; top: .16rem; right: .41rem; color: var(--glow); }
+.feature {
+  display: grid;
+  grid-template-columns: 1.02fr 1fr;
+  border-radius: 1.25rem;
+  border: 1px solid #98b6a050;
+  background: #14292afc;
+  overflow: hidden;
+  box-shadow: 0 1.6rem 4rem #03151442;
+}
+.scene {
+  position: relative;
+  isolation: isolate;
+  min-height: 27rem;
+  background: linear-gradient(0deg, #0b2527ed, transparent 37%),
+    radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--glow) 34%, transparent), transparent 59%),
+    linear-gradient(#0624336b, #0a1b218c), url('./keeper-skyline.webp') 27% 52% / cover;
+}
+.scene::before {
+  position: absolute;
+  content: '';
+  inset: 50% auto auto 50%;
+  translate: -50% -49%;
+  width: min(66%, 20rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--glow);
+  outline: 1px dashed var(--glow);
+  outline-offset: .67rem;
+  border-radius: 50%;
+  box-shadow: 0 0 4rem var(--glow);
+  opacity: .44;
+}
+.model, .host { position: absolute; inset: 0; }
+.host { top: 8%; bottom: 13%; }
+.host canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.model > span { width: 56%; position: absolute; left: 22%; top: 16%; }
+.switch { display: flex; position: absolute; z-index: 1; left: 50%; top: 1.24rem; translate: -50%; }
+.switch, .model button {
+  background: #0a2428e3;
+  border-radius: .64rem;
+  padding: .24rem;
+  border: 1px solid #ecfff538;
+}
+.switch button, .model button { font-weight: 560; font-size: .88rem; color: #f3efdb; white-space: nowrap; }
+.switch button { background: none; border: none; border-radius: .44rem; padding: .42rem .95rem; }
+.switch button[aria-pressed=true] { background: var(--glow); color: #132628; }
+.model button { position: absolute; right: 1.46rem; bottom: 1.5rem; width: 2.55rem; height: 2.55rem; }
+.legend { position: absolute; left: 1.89rem; bottom: 1.6rem; pointer-events: none; }
+.legend h2 { font-size: clamp(2.25rem, 3.6vw, 3.75rem); }
+.story { padding: clamp(1.32rem, 2.52vw, 2.54rem); }
+.story h2 { font-size: clamp(2rem, 2.7vw, 2.84rem); }
+.story p { font-size: clamp(.915rem, 1.15vw, 1.02rem); color: #c6d7cd; line-height: 1.48; margin: .32rem 0 0; }
+.story > p { margin: .82rem 0 1.11rem; }
+.story h3 { font-size: 1.01rem; font-weight: 610; margin: 0; color: #f6e8cd; }
+.detail + .detail { margin-top: .74rem; }
+.reward { border-block: 1px solid #97bab52b; margin: 1.2rem 0; padding: .9rem 0; }
+.reward h3 { color: var(--glow); display: flex; gap: .58rem; justify-content: space-between; align-items: center; }
+.reward h3 span { color: #b8c9be; font-size: .79rem; font-weight: 480; }
+.reward button { font-weight: 610; border: 0; background: none; color: var(--accent); padding: .57rem 0 .14rem; }
+.entries { display: flex; gap: .66rem; }
+.practice { display: flex; justify-content: center; gap: 1.55rem; font-size: .9rem; margin-top: 1rem; }
+.practice a { color: #c7dbd6; text-underline-offset: .23em; }
+.practice a:hover { color: var(--accent); }
+.entries a {
+  display: flex;
+  gap: .6rem;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  border-radius: .56rem;
+  font-weight: 650;
+  padding: .78rem 1.14rem;
+  flex: 1;
+  border: 1px solid #658b7c;
+  color: #f6ecd9;
+}
+.entries a:first-child { flex: 1.45; background: var(--accent); border-color: var(--accent); color: #2a2115; }
+.entries a:hover { background: #375748; }
+.entries a:first-child:hover { background: #ffdaa0; }
+.page footer { gap: .4rem 1rem; justify-content: space-between; flex-wrap: wrap; color: #adc4bb; font-size: .86rem; padding-top: 1rem; }
+@media (max-width: 1000px) {
+  .roster a { flex-direction: column; gap: .18rem; font-size: .84rem; }
+  .feature { grid-template-columns: .86fr 1fr; }
+  .story { padding: 1.31rem; }
+  .entries a { font-size: .94rem; padding: .78rem .52rem; }
+}
+@media (max-width: 760px) {
+  .header { flex-wrap: wrap; gap: .56rem 1rem; font-size: .85rem; }
+  .header label { width: 100%; margin: 0; }
+  .intro { flex-wrap: wrap; padding: 1.12rem 0; }
+  .intro h1 { font-size: 2.23rem; }
+  .loadout { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+  .loadout select { font-size: .97rem; padding-right: .25rem; }
+  .roster { gap: .21rem; }
+  .roster a { font-size: clamp(.58rem, 2.65vw, .81rem); gap: .18rem; padding-inline: 0; }
+  .roster a span { width: 90%; }
+  .roster small { right: .14rem; }
+  .feature { grid-template-columns: 1fr; }
+  .scene { min-height: clamp(21rem, 82vw, 26rem); }
+  .legend { bottom: 1rem; left: 1.11rem; }
+  .legend h2 { font-size: 1.92rem; }
+  .host { top: 14%; bottom: 16%; }
+  .model button { right: 1.22rem; bottom: 1rem; }
+  .story { padding: 1.22rem; }
+}

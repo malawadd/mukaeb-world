@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { MukaebAppearance } from '../../character/appearance';
+import type { GearId } from '../../dungeons/catalog';
 import { makeAvatarSprite } from '../../free-roam/renderers/avatarSprite';
 import type { CubeArt } from '../../free-roam/renderers/cubeArt';
 import { makeLandscapePaint, paintGround, paintSolids, shadeActor, shadeFootprint } from '../../free-roam/renderers/overheadArt';
@@ -20,10 +21,11 @@ const sortOrder = (x: number, y: number, z: number) => depth(x, z) + y * .49;
 const entryCover = new Set(['spring-arrival-arch', 'spring-arrival-cornice']);
 type Artwork = { group: PropGroup; graphics: Graphics };
 
-export async function mount(host: HTMLElement, appearance: MukaebAppearance, scene: SpringScenery, onUnavailable: () => void): Promise<SpringRenderer> {
+export async function mount(host: HTMLElement, appearance: MukaebAppearance, scene: SpringScenery, onUnavailable: () => void,
+  gear: GearId = 'bare'): Promise<SpringRenderer> {
   const room = scene.interior;
   const surface = await createSurface(host, { onUnavailable }, { background: room?.background ?? 0xc4dce0, world: '2d' });
-  const avatar = makeAvatarSprite(appearance);
+  const avatar = makeAvatarSprite(appearance, gear);
   const materials = makeOverheadMaterials();
   const water = surface.enhanced ? overheadWater() : undefined;
   let destroyed = false;

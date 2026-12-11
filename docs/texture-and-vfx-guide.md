@@ -70,6 +70,8 @@ Select a step to inspect its contact frame. Turn **Effects** off and check that 
 
 ## Review and promote
 
+See [The Seven Keepers](seven-keepers.md) for a complete example of Workshop materials, hand animation and effects in playable environments, with links to the simulation, camera views and film workflow.
+
 The Hand Gear and Textures tabs use two camera angles on Three.js models. The VFX tab exercises Pixi's mesh and baked sprite paths. To bring a study into the world, carry the palette, timing, silhouette and attachment points to the world renderers. Keep logic, saved appearance and progression in their existing shared systems.
 
 Start with one location or action. Inspect it in daylight, in shadow, and beside overlapping characters on both Low and High. Measure frame time with several copies visible. Reduce particle density, light masks, shadow cost and mesh subdivision before simplifying the primary shape.

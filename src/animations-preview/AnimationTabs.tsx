@@ -1,15 +1,13 @@
 import styles from './preview.module.css';
 
 export function AnimationTabs({ active }: { active: 'mukaeb' | 'creatures' | 'vfx' | 'combat' | 'combos' | 'textures' | 'hands' }) {
+  const base = location.hash.startsWith('#/training') ? '#/training' : '#/animations';
+  const tabs = { mukaeb: 'Mukaeb', creatures: 'Creatures', vfx: 'VFX', textures: 'Textures', hands: 'Hand Gear', combat: 'Combat Motion', combos: 'Combos' };
   return (
     <nav className={styles.animationTabs} aria-label="Animation library">
-      <a href="#/animations" aria-current={active === 'mukaeb' ? 'page' : undefined}>Mukaeb</a>
-      <a href="#/animations/creatures" aria-current={active === 'creatures' ? 'page' : undefined}>Creatures</a>
-      <a href="#/animations/vfx" aria-current={active === 'vfx' ? 'page' : undefined}>VFX</a>
-      {import.meta.env.DEV && <a href="#/animations/textures" aria-current={active === 'textures' ? 'page' : undefined}>Textures</a>}
-      {import.meta.env.DEV && <a href="#/animations/hands" aria-current={active === 'hands' ? 'page' : undefined}>Hand Gear</a>}
-      {import.meta.env.DEV && <a href="#/animations/combat" aria-current={active === 'combat' ? 'page' : undefined}>Combat Motion</a>}
-      {import.meta.env.DEV && <a href="#/animations/combos" aria-current={active === 'combos' ? 'page' : undefined}>Combos</a>}
+      {Object.entries(tabs).map(([id, label]) => <a key={id} href={id === 'mukaeb' ? base : base + '/' + id}
+        aria-current={active === id ? 'page' : undefined}>{label}</a>)}
+      {base === '#/training' && <a href="#/dungeons">Keepers</a>}
     </nav>
   );
 }

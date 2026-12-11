@@ -1,6 +1,7 @@
 import { advanceFoot, distance } from './collision';
 import { ATTACK_CONTACT_TICK, CISTERN_SWORD, MAX_HEALTH, WARDEN_ATTACK } from './attackTiming';
 import { POINTS } from './layout';
+import { contactStyle } from './links';
 import { ROAM_STEP } from './movement';
 import type { BreakableKind, BreakableState, MonsterState, Point, Position, RoamSnapshot } from './types';
 
@@ -53,8 +54,12 @@ function breakableHit(world: RoamSnapshot, object: BreakableState) {
 }
 
 function monsterHit(world: RoamSnapshot, monster: MonsterState): MonsterState {
-  if (monster.health === 0 || !attackArc(world.player, monster, CISTERN_SWORD.reach, CISTERN_SWORD.halfAngle)) return monster;
-  return damageMonster(monster, 1, world.tick);
+  const { reach, wide, damage, slow } = contactStyle(world.player);
+  if (monster.health === 0 || !attackArc(world.player, monster, CISTERN_SWORD.reach + reach,
+    wide ? Math.PI : CISTERN_SWORD.halfAngle)) return monster;
+  const gateClosed = world.breakables.some(item => item.kind === 'barrier' && !item.broken);
+  if (gateClosed && world.player.z * monster.z < 0) return monster;
+  return damageMonster(monster, damage, world.tick, slow);
 }
 
 function damageMonster(monster: MonsterState, damage: number, tick: number, slowTicks?: number): MonsterState {

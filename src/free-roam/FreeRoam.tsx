@@ -53,7 +53,7 @@ export function FreeRoam({ appearance, onBack, storyVisit, onEnterMarket, previe
         data-appearance-key={appearanceKey(appearance)}
         data-environment={scene.presentedEnvironment?.key} data-environment-switch-ms={scene.presentedEnvironment?.duration}
         data-resident-textures={scene.live.visible.residentTextures ?? 0}
-        data-zone={snapshot.zone} data-ride={player.ride} data-gait={player.gait}
+        data-zone={snapshot.zone} data-ride={player.ride} data-gait={player.gait} data-gear={player.gear}
         data-district={snapshot.district?.scenario.id} data-district-focus={snapshot.district?.focus}
         data-camera-yaw={yaw.toFixed(3)} data-camera-pitch={pitch.toFixed(3)} data-camera-zoom={zoom.toFixed(3)}
         data-day-phase={snapshot.life.day.phase} data-deliveries={snapshot.life.delivery.completed}

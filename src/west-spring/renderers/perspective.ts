@@ -1,8 +1,8 @@
 import '@pixi/3d/webgl';
 import { Box, Camera3D, CylinderGeometry, DirectionalLight, FlatMaterial, Mesh3D, View3D } from '@pixi/3d';
 import type { MukaebAppearance } from '../../character/appearance';
-import { sampleClip } from '../../character/animations/model';
-import { attachAnimationRig } from '../../character/animations/rig';
+import type { GearId } from '../../dungeons/catalog';
+import { attachTraveler } from '../../free-roam/renderers/travelerGear';
 import { avatarScale } from '../../free-roam/renderers/avatarPose';
 import type { CubeArt } from '../../free-roam/renderers/cubeArt';
 import { makeMeshBatches } from '../../free-roam/renderers/meshBatches';
@@ -107,7 +107,8 @@ function orbitFor(scene: SpringScenery) {
   };
 }
 
-export async function mount(host: HTMLElement, appearance: MukaebAppearance, scene: SpringScenery, onUnavailable: () => void): Promise<SpringRenderer> {
+export async function mount(host: HTMLElement, appearance: MukaebAppearance, scene: SpringScenery, onUnavailable: () => void,
+  gear: GearId = 'bare'): Promise<SpringRenderer> {
   const room = scene.interior;
   const surface = await createSurface(host, { onUnavailable }, { background: room?.background ?? sky, world: '3d' });
   const { enhanced } = surface;
@@ -154,8 +155,8 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
     });
     const moving = meshes.dynamicCubes(view.root);
     release.push(moving.destroy);
-    let rigMotion: ReturnType<typeof attachAnimationRig> | undefined;
-    const avatar = createNativeRig(appearance, (rig) => { rigMotion = attachAnimationRig(rig); });
+    let rigMotion: ReturnType<typeof attachTraveler> | undefined;
+    const avatar = createNativeRig(appearance, (rig) => { rigMotion = attachTraveler(rig, gear); });
     avatar.root.scale.set(avatarScale);
     view.root.addChild(avatar.root);
     release.push(avatar.destroy);
@@ -180,7 +181,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
           const ground = scene.heightAt(player.x, player.z);
           const air = Math.max(0, player.y - ground);
           const { clip, at } = springPlayback(player, frame);
-          rigMotion?.apply(sampleClip(clip, at));
+          rigMotion?.(clip, at);
           avatar.root.position.set(player.x, player.y, player.z);
           avatar.root.rotation.y = player.yaw;
           avatar.root.visible = Math.hypot(shot.position.x - player.x, shot.position.y - player.y - 1.15, shot.position.z - player.z) > 1.75;

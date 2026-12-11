@@ -1,4 +1,6 @@
 import type { LifeState } from './lifeTypes';
+import type { GearId } from '../../dungeons/catalog';
+import type { Link, Strike } from './links';
 import type { FieldState } from './field/types';
 import type { DistrictVisit } from '../districts/model';
 import type { FrontierState } from './field/frontier';
@@ -21,6 +23,10 @@ export type Player = VehicleState & {
   ride: Ride;
   health: number;
   swingTick: number | null;
+  gear?: GearId;
+  strike?: Strike;
+  queued?: Link;
+  linkUntil?: number;
   hitTick: number | null;
   dismountQueued: boolean;
 };
@@ -104,6 +110,7 @@ export type RoamInput = Point & {
   ascend: boolean;
   descend: boolean;
   attack: boolean;
+  hand?: boolean;
   selectSpell?: SpellId;
   cast?: boolean;
   districtChoice?: string;

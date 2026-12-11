@@ -4,13 +4,13 @@ import type { SpellId } from './sim/spells/types';
 import type { RoamInput } from './sim/types';
 
 export type HoldAction = 'up' | 'down' | 'left' | 'right' | 'run' | 'ascend' | 'descend';
-export type TapAction = 'interact' | 'launch' | 'attack' | 'cast';
+export type TapAction = 'interact' | 'launch' | 'attack' | 'cast' | 'hand';
 const heldKeys: Partial<Record<string, HoldAction>> = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   ShiftLeft: 'run', ShiftRight: 'run', Space: 'ascend', KeyC: 'descend',
 };
-const tapKeys: Partial<Record<string, TapAction>> = { KeyE: 'interact', KeyF: 'launch', KeyJ: 'attack', KeyK: 'cast' };
+const tapKeys: Partial<Record<string, TapAction>> = { KeyE: 'interact', KeyF: 'launch', KeyJ: 'attack', KeyK: 'cast', KeyL: 'hand' };
 
 function createControls() {
   const held = new Map<string | number, HoldAction>();
@@ -34,7 +34,7 @@ function createControls() {
         z: Number(actions.has('down')) - Number(actions.has('up')),
         run: actions.has('run'), ascend: actions.has('ascend'), descend: actions.has('descend'),
         interact: tapped.has('interact'), launch: tapped.has('launch'), attack: tapped.has('attack'), cast: tapped.has('cast'),
-        selectSpell: selected,
+        selectSpell: selected, hand: tapped.has('hand'),
       };
       clearActions();
       return input;

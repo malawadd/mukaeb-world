@@ -112,7 +112,7 @@ function pigment(id: string, u: number, v: number, grain: number) {
   }
 }
 
-function surfaceCanvas(id: string) {
+export function surfaceCanvas(id: string) {
   const cached = maps.get(id);
   if (cached) return cached;
   const canvas = document.createElement('canvas');

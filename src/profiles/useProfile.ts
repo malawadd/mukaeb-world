@@ -1,8 +1,15 @@
 import { useBrowserProfile } from './browserProfile';
+import { useBrowserKeepers } from './browserKeepers';
 import { useSpacetimeProfile } from './spacetimeProfile';
 
 export type { Profile } from './types';
 
-export const useProfile = !import.meta.env.DEV || import.meta.env.VITE_PROFILE_MODE === 'spacetime'
+const useStoryProfile = !import.meta.env.DEV || import.meta.env.VITE_PROFILE_MODE === 'spacetime'
   ? useSpacetimeProfile
   : useBrowserProfile;
+
+export function useProfile() {
+  const profile = useStoryProfile();
+  const keepers = useBrowserKeepers();
+  return { ...profile, keepers };
+}
