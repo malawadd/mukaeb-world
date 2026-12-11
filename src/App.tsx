@@ -17,7 +17,8 @@ const DistrictScreen = import.meta.env.DEV
 const AnimationPreview = lazy(() => import('./animations-preview/AnimationPreview').then(({ AnimationPreview }) => ({ default: AnimationPreview })));
 const Workshop = import.meta.env.DEV ? lazy(() => import('./workshop/Workshop')) : null;
 const CreaturePreview = lazy(() => import('./creatures/preview/CreaturePreview').then(({ CreaturePreview }) => ({ default: CreaturePreview })));
-const VfxPreview = lazy(() => import('./vfx/VfxPreview').then(({ VfxPreview }) => ({ default: VfxPreview })));
+const VfxPreview = import.meta.env.DEV
+  ? lazy(() => import('./vfx/VfxPreview').then(({ VfxPreview }) => ({ default: VfxPreview }))) : null;
 const CombatMotionPreview = import.meta.env.DEV
   ? lazy(() => import('./combat-motion/CombatMotionPreview').then(({ CombatMotionPreview }) => ({ default: CombatMotionPreview }))) : null;
 const Origin = lazy(() => import('./origin/Origin').then(({ Origin }) => ({ default: Origin })));
@@ -167,7 +168,7 @@ export function App() {
       ) : screen === 'creatures' ? (
         <CreaturePreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'vfx' ? (
-        <VfxPreview appearance={devAppearance ?? defaultAppearance} saved={Boolean(devAppearance)} />
+        VfxPreview && <VfxPreview appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
       ) : import.meta.env.DEV && screen === 'combatMotion' ? (
         CombatMotionPreview && <CombatMotionPreview appearance={sandboxAppearance} saved={Boolean(devAppearance)} />
       ) : screen === 'lab' ? (

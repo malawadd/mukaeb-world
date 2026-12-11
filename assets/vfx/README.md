@@ -4,6 +4,8 @@ Start the development app with `npm run dev`, then open **Animation Preview → 
 
 ## Effect library
 
+The preview opens in the sunlit courtyard. The 3D camera sits lower than the overhead sprite camera. The playhead, outcome and facing carry across camera changes. Use **Loop** for repeated review and **0.25×** to inspect a short effect frame by frame. Low graphics uses reduced effects. The [texture and VFX guide](../../docs/texture-and-vfx-guide.md) explains how to add materials, author motion and review new effects.
+
 The local [VFX index](index.json) organizes 54 studies into seven groups. Run the export command below to generate it in a fresh checkout. Study manifests link the outcome pages. **Playable reference** follows an action already available in Windscar. **Animation study** stages an authored move from the animation library. **Adventure study** covers feedback such as a splash, discovery, or puzzle cue.
 
 | Group | Visual language |

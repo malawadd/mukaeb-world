@@ -42,7 +42,8 @@ export function liveTrialStage(world: TrialState, effects: boolean, reduced: boo
   const { event } = world;
   const impact = event && (event.kind === 'block' || event.kind === 'parry' || event.kind === 'hit')
     ? strikeFeedback({ frame: event.tick, outcome: event.kind, at: event.at }, world.tick, reduced) : [];
-  return { ...stage, vfx: [...warning(world), ...swordTrail(world.player, 'player', reduced), ...swordTrail(world.dad, 'dad', reduced), ...impact] };
+  return { ...stage, reducedEffects: reduced,
+    vfx: [...warning(world), ...swordTrail(world.player, 'player', reduced), ...swordTrail(world.dad, 'dad', reduced), ...impact] };
 }
 
 export function trialNotice(world: TrialState) {

@@ -1,7 +1,8 @@
 import { AmbientLight, DirectionalLight, OrthographicCamera, Scene, WebGLRenderer, type Object3D } from 'three';
 import { CAMERA_ELEVATION, CELL, directionYaw } from './framing';
 
-export function createAtlasRenderer() {
+export function createAtlasRenderer(resolution = 1) {
+  const cell = CELL * resolution;
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   const scene = new Scene();
@@ -18,8 +19,8 @@ export function createAtlasRenderer() {
       if (destroyed) throw new Error('Animation baker has been disposed');
       if (!frames.length || !directions.length) throw new Error('Animation atlas page is empty');
       const canvas = document.createElement('canvas');
-      canvas.width = directions.length * CELL;
-      canvas.height = frames.length * CELL;
+      canvas.width = directions.length * cell;
+      canvas.height = frames.length * cell;
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Canvas 2D unavailable');
       const half = worldHeight / 2;
@@ -36,9 +37,9 @@ export function createAtlasRenderer() {
           if (pose(frame) === false) continue;
           for (const [column, direction] of directions.entries()) {
             root.rotation.y = directionYaw(direction);
-            const x = column * CELL, y = canvas.height - (row + 1) * CELL;
-            renderer.setViewport(x, y, CELL, CELL);
-            renderer.setScissor(x, y, CELL, CELL);
+            const x = column * cell, y = canvas.height - (row + 1) * cell;
+            renderer.setViewport(x, y, cell, cell);
+            renderer.setScissor(x, y, cell, cell);
             renderer.render(scene, camera);
           }
         }

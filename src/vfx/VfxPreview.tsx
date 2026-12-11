@@ -5,6 +5,8 @@ import { usePreviewStage } from '../animations-preview/useAnimationStage';
 import { useClipPlayback, usePreviewClock } from '../animations-preview/useClipPlayback';
 import styles from '../animations-preview/preview.module.css';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
+import { useGraphicsTier } from '../graphics/quality';
+import studio from '../workshop/workshop.module.css';
 import { viewNames, type View } from '../creatures/preview/stage';
 import { getStudy, vfxGroups } from './catalog';
 import { measureStudy } from './framing';
@@ -13,44 +15,51 @@ import { createStudySampler, studyStage } from './sampler';
 import vfx from './vfxPreview.module.css';
 
 const views = {
-  sprites: () => import('../creatures/preview/spriteStage'),
+  sprites: () => import('../creatures/preview/spriteStage').then(({ mountVfx }) => ({ mount: mountVfx })),
   mesh: () => import('../creatures/preview/meshStage'),
 };
 const phaseNames = { all: 'All phases', tell: 'Warning', cast: 'Cast', travel: 'Travel', impact: 'Contact', aftermath: 'Aftermath' };
 const statusLabels = { playable: 'Playable reference', library: 'Animation study', adventure: 'Adventure study' };
+type Backdrop = 'courtyard' | 'sand' | 'cistern';
 
 export function VfxPreview({ appearance, saved }: { appearance: MukaebAppearance; saved: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [studyId, setStudy] = useState('ember-bolt');
   const [variantId, setVariant] = useState('');
   const [phase, setPhase] = useState<Phase | 'all'>('all');
-  const [view, setView] = useState<View>('sprites');
+  const [view, setView] = useState<View>('mesh');
   const [direction, setDirection] = useState(1);
   const [onlyEffects, setOnlyEffects] = useState(false);
   const [warning, setWarning] = useState(false);
-  const [surface, setSurface] = useState<'sand' | 'cistern'>('sand');
+  const [surface, setSurface] = useState<Backdrop>('courtyard');
+  const [speed, setSpeed] = useState(1);
+  const [loop, setLoop] = useState(true);
+  const low = useGraphicsTier() === 'low';
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   const study = getStudy(studyId);
   const variant = study.variants.find(({ id }) => id === variantId) ?? study.variants[0];
   const sampler = useMemo(() => createStudySampler(study, variant), [study, variant]);
-  const fit = useMemo(() => measureStudy(sampler, true, true), [sampler]);
-  const playback = useClipPlayback(sampler.timeline);
+  const fit = useMemo(() => measureStudy(sampler, true, true, view === 'mesh' ? .37 : undefined), [sampler, view]);
+  const timeline = useMemo(() => loop ? { frames: sampler.timeline.frames + 1, playback: 'loop' as const }
+    : sampler.timeline, [loop, sampler]);
+  const playback = useClipPlayback(timeline);
   const warningFx = useMemo(() => {
     if (!warning || phase !== 'all' && phase !== 'tell') return;
     const enemy = getStudy('shardback-charge');
     const secondary = createStudySampler(enemy, enemy.variants[0]);
     try {
       const warningCue = secondary.timeline.cues.find(({ phase }) => phase === 'tell');
-      return secondary.sample((warningCue?.frame ?? 0) + 3, reduced, 'tell');
+      return secondary.sample((warningCue?.frame ?? 0) + 3, reduced || low, 'tell');
     } finally {
       secondary.destroy();
     }
-  }, [warning, phase, reduced]);
-  const frame = useMemo(() => studyStage(sampler, fit, playback.frame, direction, { reduced, onlyEffects, phase, warning: warningFx }),
-    [sampler, fit, playback.frame, direction, reduced, onlyEffects, phase, warningFx]);
+  }, [warning, phase, reduced, low]);
+  const frame = useMemo(() => studyStage(sampler, fit, playback.frame, direction, {
+    reduced: reduced || low, onlyEffects, phase, warning: warningFx, courtyard: surface === 'courtyard',
+  }), [sampler, fit, playback.frame, direction, reduced, low, onlyEffects, phase, warningFx, surface]);
   const stage = usePreviewStage(view, appearance, frame, views);
-  usePreviewClock(sampler.timeline, playback, stage.ready);
+  usePreviewClock(timeline, playback, stage.ready, speed);
   useEffect(() => () => sampler.destroy(), [sampler]);
   useEffect(() => {
     heading.current?.focus();
@@ -61,22 +70,21 @@ export function VfxPreview({ appearance, saved }: { appearance: MukaebAppearance
   }, []);
 
   return (
-    <main className={styles.shell}>
-      <header className={styles.header}>
-        <a className={styles.back} href="#/">← Title menu</a>
-        <div className={styles.heading}>
-          <h1 ref={heading} tabIndex={-1}>VFX Preview</h1>
-          <p>{saved ? 'Saved Mukaeb' : 'Original wizard'}</p>
-        </div>
-        <div className={styles.viewToggle} role="group" aria-label="Animation view">
+    <main className={studio.shell}>
+      <div className={studio.mast}>
+        <a href="#/">← Title menu</a>
+        <AnimationTabs active="vfx" />
+      </div>
+      <header className={studio.header}>
+        <h1 ref={heading} tabIndex={-1}>VFX Preview</h1>
+        <div className={studio.switch} role="group" aria-label="Animation view">
           <button type="button" onClick={() => setView('sprites')} aria-pressed={view === 'sprites'}>2.5D</button>
           <button type="button" onClick={() => setView('mesh')} aria-pressed={view === 'mesh'}>3D</button>
         </div>
       </header>
-      <AnimationTabs active="vfx" />
-      <div className={styles.workspace}>
-        <div className={styles.monitor}>
-          <section className={`${styles.stage} ${vfx[surface]}`} aria-label="VFX animation stage"
+      <div className={`${studio.workspace} ${vfx.workspace}`}>
+        <div className={studio.monitor}>
+          <section className={`${vfx.stage} ${vfx[surface]}`} aria-label="VFX animation stage"
             data-graphics={stage.status} data-study={study.id} data-variant={variant.id} data-appearance-key={appearanceKey(appearance)}
             aria-busy={stage.status === 'loading'}>
             <div className={styles.stageHost} ref={stage.host} aria-hidden="true" />
@@ -86,9 +94,16 @@ export function VfxPreview({ appearance, saved }: { appearance: MukaebAppearance
               <button type="button" className={styles.button} onClick={stage.retry}>Retry view</button>
             </div>}
           </section>
-          <PlaybackControls clip={sampler.timeline} playback={playback} />
+          <div className={vfx.controls}>
+            <span>{saved ? 'Saved Mukaeb' : 'Original wizard'}</span>
+            <label><input type="checkbox" checked={loop} onChange={event => setLoop(event.target.checked)} /> Loop</label>
+            <select aria-label="Playback speed" value={speed} onChange={event => setSpeed(Number(event.currentTarget.value))}>
+              {[.25, .5, 1, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+            </select>
+          </div>
+          <PlaybackControls clip={timeline} playback={playback} />
         </div>
-        <aside className={styles.details} aria-label="VFX preview settings">
+        <aside className={`${styles.details} ${vfx.details}`} aria-label="VFX preview settings">
           <label className={styles.field}><span>Effect study</span>
             <select value={study.id} onChange={(event) => {
               setStudy(event.currentTarget.value);
@@ -120,13 +135,15 @@ export function VfxPreview({ appearance, saved }: { appearance: MukaebAppearance
             </label>
           </div>
           <label className={styles.field}><span>Backdrop</span>
-            <select value={surface} onChange={(event) => setSurface(event.currentTarget.value === 'sand' ? 'sand' : 'cistern')}>
+            <select value={surface} onChange={(event) => setSurface(event.currentTarget.value as Backdrop)}>
+              <option value="courtyard">Sunlit courtyard</option>
               <option value="sand">Bright sand</option><option value="cistern">Dark cistern</option>
             </select>
           </label>
           <div className={vfx.flags}>
             <label><input type="checkbox" checked={onlyEffects} onChange={(event) => setOnlyEffects(event.currentTarget.checked)} /> Effects only</label>
-            <label><input type="checkbox" checked={reduced} onChange={(event) => setReduced(event.currentTarget.checked)} /> Reduced effects</label>
+            <label><input type="checkbox" checked={low || reduced} disabled={low} onChange={(event) => setReduced(event.currentTarget.checked)} /> Reduced effects</label>
+            {low && <span>Low graphics</span>}
             <label><input type="checkbox" checked={warning} onChange={(event) => setWarning(event.currentTarget.checked)} /> Enemy warning overlay</label>
           </div>
           {sampler.timeline.cues.length > 0 && (

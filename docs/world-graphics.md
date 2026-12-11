@@ -25,6 +25,8 @@ Filter the 20 scenes by Fire, Water, Sky, Land or Craft. **Texture tile** shows 
 
 ### Hand Gear
 
+Each design has six clips. Idle, Equip and Celebrate show how it fits the character. The named gesture, Attack and Special demonstrate its movement. The Attack lasts 48 frames and the Special lasts 72 frames. Try frame 37 of Supernova to see the two hands come together, then advance to frame 46 for the burst. The [authoring guide](texture-and-vfx-guide.md) covers the pose and effect timing.
+
 **Round hands** is the original silhouette. On **Cloud gloves**, play **Equip** and scrub through frames 11–23 to see the cuffs expand around the floating palms. Compare **Boxing combo** with **Brass clash** and **Star burst**. The glove poses follow the character's existing hand pivots, with animated fingers and a distinct shape for each design. The selected character supplies the face, palette, markings and clothing. All equipment choices live in the preview.
 
 The floating gloves take their cue from the separation between hands and body in Rayman. For the asymmetric Star cannon and the other variations, the silhouette and color make each power recognizable from a distance. [Ubisoft’s Rayman retrospective](https://www.ubisoft.com/en-us/games/rayman/editions/30th-anniversary) and [Capcom’s character designers on equipment silhouettes](https://news.capcomusa.com/lets/browse/mega-man-get-equipped-art-contest-winners-have-been-decided)

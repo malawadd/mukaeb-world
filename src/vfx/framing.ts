@@ -1,13 +1,16 @@
-import { CELL, DIRECTIONS } from '../character/animations/framing';
+import { CAMERA_ELEVATION, CELL, DIRECTIONS } from '../character/animations/framing';
 import { canvasProjection, elevationCos } from './drawing';
 import type { Fit, StudySampler } from './sampler';
 import type { Vec3 } from './model';
 
-export function measureStudy(sampler: StudySampler, directional = true, includeStage = false): Fit {
+export function measureStudy(sampler: StudySampler, directional = true, includeStage = false, elevation = CAMERA_ELEVATION): Fit {
   const points: { position: Vec3; radius: number }[] = [];
   for (let frame = 0; frame <= sampler.timeline.frames; frame++) {
     for (const primitive of sampler.sample(frame)) {
-      for (const position of primitive.points) points.push({ position, radius: (primitive.width ?? .02) * .6 });
+      const radius = (primitive.width ?? .02) * .6;
+      // The transparent atlas needs a gutter for the glow around the outermost facet.
+      const margin = includeStage || primitive.phase === 'tell' ? radius : Math.max(.52, radius);
+      for (const position of primitive.points) points.push({ position, radius: margin });
     }
     if (includeStage && frame % 4 === 0) {
       for (const { position: [x, y, z] } of sampler.actors(frame)) {
@@ -31,14 +34,21 @@ export function measureStudy(sampler: StudySampler, directional = true, includeS
   const center = [(minima[0] + maxima[0]) / 2, (minima[2] + maxima[2]) / 2] as const;
   const targetY = (minima[1] + maxima[1]) / 2;
   let extent = .6;
+  const views = [];
   for (const direction of directional ? DIRECTIONS : [0]) {
-    const project = canvasProjection(1, { x: 0, y: targetY * elevationCos }, direction, center);
+    const project = canvasProjection(1, { x: 0, y: targetY * Math.cos(elevation) }, direction, center, elevation);
+    let horizontal = 0, vertical = 0;
     for (const { position, radius } of points) {
       const { x, y } = project(position);
-      extent = Math.max(extent, Math.abs(x) + radius, Math.abs(y) + radius);
+      horizontal = Math.max(horizontal, Math.abs(x) + radius);
+      vertical = Math.max(vertical, Math.abs(y) + radius);
     }
+    extent = Math.max(extent, horizontal, vertical);
+    if (includeStage) views.push({
+      width: Math.max(4.9, 2 * horizontal + .7), height: Math.max(4.7, 2 * vertical + .89), targetY: targetY + .21, elevation,
+    });
   }
-  return { center, targetY, worldHeight: Math.ceil((extent * 2 * CELL / (CELL - 32) + .08) * 100) / 100 };
+  return { center, targetY, views, worldHeight: Math.ceil((extent * 2 * CELL / (CELL - 32) + .08) * 100) / 100 };
 }
 
 export function atlasProjection(framing: Fit, direction: number) {

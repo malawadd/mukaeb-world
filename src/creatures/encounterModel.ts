@@ -43,10 +43,12 @@ export type StageFrame = {
   actors: readonly StageActor[];
   props: readonly Prop[];
   effects: readonly StageEffect[];
-  view: Encounter['view'];
+  view: Encounter['view'] & { elevation?: number };
   direction: number;
   center?: readonly [x: number, z: number];
   vfx?: readonly Primitive[];
+  reducedEffects?: boolean;
+  courtyard?: boolean;
 };
 
 export const move = (frame: number, x: number, y: number, z: number, direction: number): MoveKey => [frame, x, y, z, direction];

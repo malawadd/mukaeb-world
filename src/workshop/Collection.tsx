@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { library, textures, type Item, type Mode } from './catalog';
+import { library, textures, thumbnailColumns, thumbnailRows, type Item, type Mode } from './catalog';
 import styles from './workshop.module.css';
 
 const categories = [...new Set(textures.map(({ category }) => category))];
@@ -26,9 +26,11 @@ export function Collection({ mode, item, onSelect }: { mode: Mode; item: Item; o
       <div className={styles.gallery} data-hands={hands}>
         {filtered.map(entry => {
           const index = full.indexOf(entry) + (hands ? textures.length : 0);
+          const x = index % thumbnailColumns / (thumbnailColumns - 1);
+          const y = Math.floor(index / thumbnailColumns) / Math.max(1, thumbnailRows - 1);
           return <button type="button" aria-pressed={entry === item} key={entry.id} onClick={() => onSelect(entry)}>
             <span className={styles.thumbnail} aria-hidden="true"
-              style={{ backgroundPosition: `${index % 4 / 3 * 100}% ${Math.floor(index / 4) / 6 * 100}%` }} />
+              style={{ backgroundSize: `${thumbnailColumns * 100}% ${thumbnailRows * 100}%`, backgroundPosition: `${x * 100}% ${y * 100}%` }} />
             <span>{entry.label}</span>
           </button>;
         })}

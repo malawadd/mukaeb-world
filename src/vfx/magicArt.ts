@@ -1,16 +1,17 @@
 import type { SpellId } from '../free-roam/sim/spells/types';
-import { clamp, fill, offset, ring, stroke } from './art';
+import { clamp, fill, mix, offset, ring, stroke } from './art';
+import { flare, glint, out } from './spellShapes';
 import type { EffectContext, Phase, Vec3 } from './model';
 
 export type MagicPalette = readonly [shade: number, color: number, light: number];
 
 export const spellPalette: Record<SpellId, MagicPalette> = {
-  'ember-bolt': [0xa13e2b, 0xf16b32, 0xffe5a2],
-  'frost-shard': [0x277987, 0x5dc9d1, 0xe4ffff],
-  'clay-orb': [0x804233, 0xc27651, 0xffcea0],
-  'ridge-lightning': [0x9c5829, 0xffb648, 0xfff4bf],
-  'fault-ring': [0x764634, 0xc17a51, 0xffc972],
-  'sunthread-beam': [0x996025, 0xf4b952, 0xfff8d2],
+  'ember-bolt': [0x9f2031, 0xff5d14, 0xfff3a3],
+  'frost-shard': [0x244ea8, 0x39d7ff, 0xecffff],
+  'clay-orb': [0x78392f, 0xd5713f, 0xffd691],
+  'ridge-lightning': [0x5233a8, 0xac89ff, 0xfffbdf],
+  'fault-ring': [0x602e2c, 0xc56236, 0xffca50],
+  'sunthread-beam': [0xb74b17, 0xffb929, 0xfffbd4],
 };
 
 export const enamel: MagicPalette = [0x164e51, 0x49b6ac, 0xd7ffdb];
@@ -64,29 +65,52 @@ export function orbitingTiles(ctx: EffectContext, phase: Phase, at: Vec3, t: num
 export function sparkBurst(ctx: EffectContext, phase: Phase, at: Vec3, t: number, palette: MagicPalette,
   size = 1, count = 12, horizontal = false) {
   if (t < 0 || t >= 1) return;
-  const fade = (1 - t) ** 1.55;
+  const fade = (1 - t) ** 1.18;
   const total = ctx.reduced ? Math.ceil(count / 2) : count;
   for (let index = 0; index < total; index++) {
     const angle = tau * index / total + ((index * 13) % 11) * .035;
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
-    const distance = (.12 + t * (.5 + (index % 4) * .18)) * size;
-    const height = (horizontal ? .08 : .16) + Math.sin(t * Math.PI) * (.19 + (index % 4) * .21);
+    const speed = .91 + index % 4 * .107;
+    const age = clamp(t * speed);
+    const distance = (.12 + out(age) * (.44 + (index % 4) * .18)) * size;
+    const height = (horizontal ? .054 : .118) + 4 * age * (1 - age) * (.18 + (index % 4) * .174);
     const point = offset(at, dx * distance, height * size, dz * distance);
-    const chip = Math.max(.04, size * (.15 - t * .08));
+    const chip = Math.max(.04, size * (.166 - t * .103));
+    if (!ctx.reduced && index % 2 === 0) {
+      const tail = mix(at, point, .54 + age * .44);
+      stroke(ctx, phase, [tail, point], palette[1], chip * .53, fade * .79);
+      if (index % 4 === 0) glint(ctx, phase, point, chip * 1.42, palette[2], fade);
+    }
     facetedCore(ctx, phase, point, [dx, 0, dz], chip * .55, chip * (1.1 + index % 3 * .3), palette, fade);
   }
 }
 
 export function gathering(ctx: EffectContext, at: Vec3, t: number, palette: MagicPalette, strength = 1) {
-  const alpha = (.32 + t * .47) * strength;
-  orbitingTiles(ctx, 'cast', at, t, .48 * (1 - t) + .15, palette, .10 + t * .05, alpha);
-  if (t > .34) facetedCore(ctx, 'cast', at, [0, 0, 1], .12 + t * .07, .11 + t * .1, palette, alpha);
+  const alpha = (.41 + t * .53) * strength;
+  const radius = .51 * (1 - t) + .243;
+  const amount = ctx.reduced ? 2 : 3;
+  for (let i = 0; i < amount; i++) {
+    const arc = Array.from({ length: 10 }, (_, j) => {
+      const u = j / 9;
+      const a = i * tau / amount + (ctx.reduced ? .4 : 4.4) * t + u * 1.49;
+      const r = radius * (1.21 - u * .44);
+      return offset(at, r * Math.cos(a), r * Math.sin(a + i * .8) * .82, r * Math.sin(a));
+    });
+    stroke(ctx, 'cast', arc, palette[0], .102, alpha * .68);
+    stroke(ctx, 'cast', arc, palette[1], .067, alpha);
+    stroke(ctx, 'cast', arc.slice(5), palette[2], .039, alpha);
+    glint(ctx, 'cast', arc[9], .119, palette[2], alpha);
+  }
+  const size = .119 + t ** 2 * .224;
+  facetedCore(ctx, 'cast', at, [0, 0, 1], size, size, palette, alpha);
+  if (t > .52) glint(ctx, 'cast', at, size * 1.56, palette[2], alpha * out((t - .52) * 2));
 }
 
 export function muzzle(ctx: EffectContext, at: Vec3, toward: Vec3, t: number, palette: MagicPalette) {
   if (t < 0 || t >= 1) return;
   const forward = forwardBetween(at, toward);
+  flare(ctx, 'cast', at, t * 1.21, .808, palette);
   const fade = (1 - t) * .87;
   const scale = .12 + t * .35;
   fill(ctx, 'cast', [local(at, forward, -scale, 0), offset(at, 0, scale * 1.4),
@@ -99,6 +123,7 @@ export function receiverGlyph(ctx: EffectContext, at: Vec3, t: number, palette: 
   if (t < 0 || t >= 1) return;
   const ground = onFloor(at, .08);
   const alpha = 1 - t;
+  glint(ctx, 'impact', offset(at, 0, .48), .42 * (1 - t), enamel[2], alpha);
   ring(ctx, 'impact', ground, .46 + t * .34, enamel[1], .065, alpha, 4);
   ring(ctx, 'impact', ground, .29 + t * .28, palette[2], .042, alpha, 4);
   for (const sign of [-1, 1]) {
@@ -125,10 +150,11 @@ export function wallContact(ctx: EffectContext, at: Vec3, direction: Vec3, t: nu
 
 export function dissipate(ctx: EffectContext, at: Vec3, direction: Vec3, t: number, palette: MagicPalette) {
   if (t < 0 || t >= 1) return;
-  const fade = (1 - t) ** 2 * .65;
+  const fade = (1 - t) ** 1.48 * .84;
   for (let index = 0; index < (ctx.reduced ? 3 : 6); index++) {
     const drift = index - 2.5;
-    const point = local(at, direction, drift * t * .13, Math.sin(index * 1.8) * t * .21, -.09 * index + t * .5);
-    facetedCore(ctx, 'aftermath', point, direction, .06, .14, palette, fade);
+    const point = local(at, direction, drift * t * .174, (.35 + Math.sin(index * 1.8) * .43) * t, -.143 * index + out(t) * .68);
+    if (!ctx.reduced) stroke(ctx, 'aftermath', [local(point, direction, 0, -.069, -.21 * fade), point], palette[1], .049, fade);
+    facetedCore(ctx, 'aftermath', point, direction, .073, .18, palette, fade);
   }
 }

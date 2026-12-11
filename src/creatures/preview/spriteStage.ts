@@ -1,4 +1,6 @@
 import { CanvasSource, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
+import { effectLayer } from '../../vfx/pixiLight';
+import { graphicsTier } from '../../graphics/quality';
 import { getClip } from '../../character/animations/catalog';
 import { createAnimationBaker } from '../../character/animations/baker';
 import { createAtlasRenderer } from '../../character/animations/atlasRenderer';
@@ -15,8 +17,9 @@ import { dressTraveler, extendedTravelerView, travelerLook, travelerPose } from 
 import type { MukaebAppearance } from '../../character/appearance';
 
 function textures(canvas: HTMLCanvasElement) {
-  const source = new CanvasSource({ resource: canvas, scaleMode: 'linear' });
-  const rows = Array.from({ length: canvas.height / CELL }, (_, row) =>
+  // Each stage page contains one facing. Resolution changes texel density, never its world-space pivot.
+  const source = new CanvasSource({ resource: canvas, scaleMode: 'linear', resolution: canvas.width / CELL });
+  const rows = Array.from({ length: canvas.height / canvas.width }, (_, row) =>
     new Texture({ source, frame: new Rectangle(0, row * CELL, CELL, CELL) }));
   return { rows, destroy() { rows.forEach((texture) => texture.destroy()); source.destroy(); } };
 }
@@ -28,8 +31,8 @@ const extendedFraming = creatureFraming(extendedTravelerView);
 type AtlasRenderer = ReturnType<typeof createAtlasRenderer>;
 type AtlasLease = { renderer: AtlasRenderer; release(): void };
 
-function privateAtlas(): AtlasLease {
-  const renderer = createAtlasRenderer();
+function privateAtlas(resolution = 1): AtlasLease {
+  const renderer = createAtlasRenderer(resolution);
   return { renderer, release: renderer.destroy };
 }
 
@@ -60,8 +63,8 @@ async function mountStage(host: HTMLElement, appearance: MukaebAppearance, onUna
   const pages = new Map<string, ReturnType<typeof textures>>();
   const sprites = new Map<string, Sprite>();
   const stage = new Container({ sortableChildren: true });
-  const ground = new Graphics(), groundEffects = new Graphics(), effects = new Graphics();
-  surface.app.stage.addChild(ground, groundEffects, stage, effects);
+  const ground = new Graphics(), groundEffects = effectLayer(), effects = effectLayer();
+  surface.app.stage.addChild(ground, groundEffects.root, stage, effects.root);
   let warden: ReturnType<typeof makeWarden> | undefined;
 
   function getPage(key: string, render: () => HTMLCanvasElement) {
@@ -201,4 +204,5 @@ async function mountStage(host: HTMLElement, appearance: MukaebAppearance, onUna
 }
 
 export const mount: Mount = (...args) => mountStage(...args, privateAtlas);
+export const mountVfx: Mount = (...args) => mountStage(...args, () => privateAtlas(graphicsTier() === 'high' ? 2 : 1));
 export const mountShared: Mount = (...args) => mountStage(...args, comparisonAtlas);

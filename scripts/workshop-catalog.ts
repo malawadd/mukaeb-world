@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { defaultAppearance } from '../src/character/appearance';
-import { textures, hands } from '../src/workshop/catalog';
+import { textures, hands, thumbnailColumns, thumbnailRows } from '../src/workshop/catalog';
 import { createExhibit } from '../src/workshop/exhibit';
 
 // Render once, so opening the library on a phone only loads the selected 3D model.
@@ -8,8 +8,8 @@ export function renderCatalog() {
   const cell = 240;
   const catalog = [...textures, ...hands];
   const sheet = document.createElement('canvas');
-  sheet.width = 4 * cell;
-  sheet.height = Math.ceil(catalog.length / 4) * cell;
+  sheet.width = thumbnailColumns * cell;
+  sheet.height = thumbnailRows * cell;
   const context = sheet.getContext('2d')!;
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setSize(cell, cell, false);
@@ -27,7 +27,7 @@ export function renderCatalog() {
         camera.position.set(gear ? 2.5 : 4, gear ? 3.15 : 5, 8);
         camera.lookAt(0, gear ? 1.48 : 1.4, 0);
         renderer.render(exhibit.scene, camera);
-        context.drawImage(renderer.domElement, index % 4 * cell, Math.floor(index / 4) * cell);
+        context.drawImage(renderer.domElement, index % thumbnailColumns * cell, Math.floor(index / thumbnailColumns) * cell);
       } finally {
         exhibit.destroy();
       }

@@ -5,6 +5,8 @@ export type Item = {
   category: string;
   material: string;
   action?: string;
+  attack?: string;
+  special?: string;
 };
 
 function scene(id: string, label: string, category: string, material: string): Item {
@@ -34,23 +36,26 @@ export const textures = [
   scene('kiln', 'Brick kiln', 'Craft', 'brick'),
 ];
 
-function gear(id: string, label: string, action: string): Item {
-  return { id, label, category: 'Hand gear', material: '', action };
+function gear(id: string, label: string, action: string, attack: string, special: string): Item {
+  return { id, label, category: 'Hand gear', material: '', action, attack, special };
 }
 
 export const hands = [
-  gear('gloves', 'Cloud gloves', 'Boxing combo'),
-  gear('gauntlets', 'Brass gauntlets', 'Brass clash'),
-  gear('cannon', 'Star cannon', 'Star burst'),
-  gear('frost', 'Frost claws', 'Ice fan'),
-  gear('bloom', 'Vine gloves', 'Bloom'),
-  gear('sun', 'Sun seals', 'Solar orbit'),
-  gear('magnet', 'Magnet mitts', 'Magnetic pull'),
-  gear('bare', 'Round hands', 'Wave'),
+  gear('gloves', 'Cloud gloves', 'Boxing combo', 'Slip & hook', 'Comet flurry'),
+  gear('gauntlets', 'Brass gauntlets', 'Brass clash', 'Hammer drop', 'Quake vault'),
+  gear('cannon', 'Star cannon', 'Star burst', 'Twin twinkle', 'Supernova'),
+  gear('frost', 'Frost claws', 'Ice fan', 'Crosscut', 'Glacier crown'),
+  gear('bloom', 'Vine gloves', 'Bloom', 'Vine whip', 'Briar spiral'),
+  gear('sun', 'Sun seals', 'Solar orbit', 'Sunwheel', 'Eclipse'),
+  gear('magnet', 'Magnet mitts', 'Magnetic pull', 'Polarity flip', 'Flux storm'),
+  gear('bare', 'Round hands', 'Wave', 'Palm pop', 'Meteor bounce'),
 ];
 
 export const library = { textures, hands };
-export const motions = ['idle', 'equip', 'action', 'celebrate'] as const;
+export const thumbnailColumns = 4;
+export const thumbnailRows = Math.ceil((textures.length + hands.length) / thumbnailColumns);
+export const motions = ['idle', 'equip', 'celebrate', 'action', 'attack', 'special'] as const;
 export type Motion = typeof motions[number];
+export const motionSeconds = { idle: 3, equip: 2, action: 2, celebrate: 3, attack: 2, special: 3 };
 export const views = ['Scene', 'Overhead', 'Tile'] as const;
 export type View = typeof views[number];

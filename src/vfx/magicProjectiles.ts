@@ -1,6 +1,8 @@
 import { getSpell, PROJECTILE_TRAVEL } from '../free-roam/sim/spells/catalog';
 import type { ProjectileSpell } from '../free-roam/sim/spells/types';
 import { fill, mix, offset, ring, stroke } from './art';
+import { drawEmber, drawFrost, emberBloom, frostSplinter } from './elementalArt';
+import { bearing, flare, out, streamer } from './spellShapes';
 import { cue, frameAtTick, study, type EffectContext, type Vec3 } from './model';
 import {
   dissipate, facetedCore, forwardBetween, gathering, local, muzzle, onFloor, progress,
@@ -49,61 +51,36 @@ function projectilePath(id: ProjectileSpell, from: Vec3, toward: Vec3, t: number
   return offset(base, 0, PROJECTILE_TRAVEL[id].arc * t * (1 - t) * fraction);
 }
 
-function drawEmber(ctx: EffectContext, from: Vec3, toward: Vec3, t: number) {
-  const palette = spellPalette['ember-bolt'];
-  const p = projectilePath('ember-bolt', from, toward, t);
-  const forward = forwardBetween(from, toward);
-  const back = Math.min(1.2, .25 + t * 1.05);
-  const tail = local(p, forward, Math.sin(ctx.frame * .32) * .13, .06, -back);
-  const lip = local(p, forward, -.23, -.08, -.09);
-  const shoulder = local(p, forward, .19, .20, -.23);
-  const tongue = local(p, forward, -.14, .25, -back * .77);
-  fill(ctx, 'travel', [lip, tail, tongue, local(p, forward, 0, .12, -back * .51),
-    shoulder, local(p, forward, .10, .02, .23)], palette[1], .79);
-  stroke(ctx, 'travel', [tail, local(p, forward, .02, .11, -.37), p], palette[2], .065, .94);
-  facetedCore(ctx, 'travel', p, forward, .21, .38, palette, 1);
-  for (let index = 0; index < (ctx.reduced ? 2 : 6); index++) {
-    const flicker = Math.sin(ctx.frame * .2 + index * 2.3);
-    const spark = local(p, forward, flicker * .18, (index % 2) * .17, -.31 - index * .16);
-    facetedCore(ctx, 'travel', spark, forward, .044, .10, palette, .77 - index * .09);
-  }
-}
-
-function drawFrost(ctx: EffectContext, from: Vec3, toward: Vec3, t: number) {
-  const palette = spellPalette['frost-shard'];
-  const p = projectilePath('frost-shard', from, toward, t);
-  const forward = forwardBetween(from, toward);
-  const rear = local(p, forward, 0, -.04, -Math.min(.95, .2 + t));
-  const crest = local(p, forward, 0, .24, .14);
-  const tip = local(p, forward, 0, .02, .59);
-  const flank = local(p, forward, .23, -.09, -.06);
-  fill(ctx, 'travel', [local(p, forward, -.23, -.09, -.06), rear, crest, tip], palette[0], .82);
-  fill(ctx, 'travel', [flank, crest, tip, local(p, forward, 0, -.14, .17)], palette[1], .94);
-  stroke(ctx, 'travel', [rear, crest, tip, flank], palette[2], .047, .96);
-  stroke(ctx, 'travel', [local(p, forward, -.16, .07, -.27), crest, flank], palette[2], .035, .73);
-  for (const sign of [-1, 1]) {
-    const chip = local(p, forward, sign * .34, .04, -.32);
-    facetedCore(ctx, 'travel', chip, forward, .07, .15, palette, .70);
-  }
-}
-
 function drawClay(ctx: EffectContext, from: Vec3, toward: Vec3, t: number) {
   const palette = spellPalette['clay-orb'];
   const p = projectilePath('clay-orb', from, toward, t);
   const turn = ctx.reduced ? .24 : t * tau * 1.5;
   const tumble: Vec3 = [Math.sin(turn), 0, Math.cos(turn)];
   const forward = forwardBetween(from, toward);
+  const trail = (u: number) => projectilePath('clay-orb', from, toward, Math.max(0, t - .33 * u));
+  if (!ctx.reduced) {
+    streamer(ctx, 'travel', trail, [0, .151, 0], 0xd06c3e, .68 * out(t * 3));
+    streamer(ctx, 'travel', trail, [.066, .027, 0], 0xffdb82, .76 * out(t * 3));
+  }
+  const seam = Array.from({ length: 9 }, (_, i) => {
+    const a = i * tau / 8;
+    return local(p, tumble, .535 * Math.cos(a), .18 * Math.sin(a), .515 * Math.sin(a));
+  });
+  const apex = offset(p, 0, .532);
+  for (let i = 0; i < 8; i++) {
+    fill(ctx, 'travel', [seam[i], seam[i + 1], offset(p, 0, -.48)], i % 2 ? palette[0] : 0x9c4830);
+    fill(ctx, 'travel', [seam[i], seam[i + 1], apex], i % 2 ? 0xed9756 : 0xc65c32);
+  }
+  stroke(ctx, 'travel', seam, 0xffb52b, .047, .88);
   const frontLip = local(p, tumble, -.45, -.14, .18);
   const end = local(p, tumble, .38, -.17, .40);
-  facetedCore(ctx, 'travel', p, tumble, .53, .50, palette, 1);
   fill(ctx, 'travel', [frontLip, end, local(p, tumble, .18, -.41, -.26), local(p, tumble, -.27, -.36, -.30)], palette[0], .88);
   const kink = local(p, tumble, -.21, .28, -.17);
   stroke(ctx, 'travel', [kink, local(p, tumble, .06, .45), local(p, tumble, .14, .34, .13),
     local(p, tumble, .32, .22, .25)], palette[2], .075, .86);
   ring(ctx, 'travel', onFloor(p), .37 + .10 * (1 - t), palette[0], .08, .38, 8);
   for (let index = 1; index <= (ctx.reduced ? 2 : 5); index++) {
-    const trail = projectilePath('clay-orb', from, toward, Math.max(0, t - index * .03));
-    const chip = offset(trail, Math.sin(index * 3.1) * .19, -.12 - index * .038);
+    const chip = offset(trail(index / 5), Math.sin(index * 2.41 + turn) * .3, -.12 - index * .057);
     facetedCore(ctx, 'travel', chip, forward, .11 - index * .009, .11, palette,
       Math.min(t * 4, 1) * (.66 - index * .10));
   }
@@ -112,6 +89,19 @@ function drawClay(ctx: EffectContext, from: Vec3, toward: Vec3, t: number) {
 function claySplat(ctx: EffectContext, at: Vec3, t: number, facing: Vec3) {
   const palette = spellPalette['clay-orb'];
   const ground = onFloor(at);
+  flare(ctx, 'impact', at, t * 3, 1.34, palette);
+  const wave = out(t * 1.58);
+  const count = ctx.reduced ? 6 : 13;
+  for (let i = 0; i < count; i++) {
+    const dir = bearing(tau * i / count);
+    const point = local(ground, dir, 0, .018, wave * (1.36 + .169 * (i % 4)));
+    const peak = local(point, dir, -.026, (.346 + .172 * (i % 3)) * Math.sin(Math.PI * out(t)), .261);
+    const left = local(point, dir, -.281, 0, -.156);
+    const right = local(point, dir, .205, 0, -.012);
+    const fade = (1 - t) ** 1.34;
+    fill(ctx, 'impact', [left, peak, right, mix(ground, point, .47)], i % 2 ? palette[1] : palette[0], fade);
+    stroke(ctx, 'impact', [left, peak, right], palette[2], .051, fade);
+  }
   ring(ctx, 'impact', ground, claySplashRadius * (.25 + t * .75), palette[0], .11, (1 - t) * .78, 14);
   ring(ctx, 'impact', ground, claySplashRadius * (.25 + t * .75), palette[2], .055, (1 - t) * .79, 14);
   for (let index = 0; index < (ctx.reduced ? 4 : 9); index++) {
@@ -122,21 +112,6 @@ function claySplat(ctx: EffectContext, at: Vec3, t: number, facing: Vec3) {
       palette[index % 2], (1 - t) * .54, 'ground');
   }
   sparkBurst(ctx, 'impact', at, t, palette, 1.48, 15, true);
-}
-
-function frostSplinter(ctx: EffectContext, at: Vec3, t: number) {
-  const palette = spellPalette['frost-shard'];
-  const ground = onFloor(at);
-  for (let index = 0; index < (ctx.reduced ? 4 : 7); index++) {
-    const angle = tau * index / 7;
-    const dir: Vec3 = [Math.cos(angle), 0, Math.sin(angle)];
-    const base = local(ground, dir, 0, 0, .21 + .60 * t + (index % 2) * .13);
-    const height = (.4 + (index % 3) * .24) * Math.min(1, t * 8 + .31);
-    const peak = local(base, dir, 0, height, .22);
-    fill(ctx, 'impact', [local(base, dir, -.17, 0), peak, local(base, dir, .18, 0)], palette[1], (1 - t) * .76);
-    stroke(ctx, 'impact', [local(base, dir, -.17, 0), peak], palette[2], .045, 1 - t);
-  }
-  sparkBurst(ctx, 'impact', at, t, palette, 1.05, 13);
 }
 
 function drawProjectile(id: ProjectileSpell, ctx: EffectContext, release: number, impact: number) {
@@ -162,6 +137,13 @@ function drawProjectile(id: ProjectileSpell, ctx: EffectContext, release: number
   }
   if (frame < impact || frame >= impact + 16) return;
   const after = (frame - impact) / 16;
+  if (!ctx.reduced && after < .31) {
+    // Let the wake travel the last stretch after the leading edge touches down.
+    const tail = 1 - after / .31;
+    const wake = (u: number) => projectilePath(id, from, target, 1 - .315 * u * tail);
+    streamer(ctx, 'aftermath', wake, [0, .173 * tail, 0], palette[1], .65 * tail);
+    streamer(ctx, 'aftermath', wake, [.068 * tail, .031 * tail, 0], palette[2], .84 * tail);
+  }
   if (kind === 'expiry') return dissipate(ctx, target, facing, after, palette);
   if (kind === 'receiver') return receiverGlyph(ctx, target, after, palette);
   if (after > .33) dissipate(ctx, offset(target, 0, -.09), facing, (after - .33) / .67, palette);
@@ -169,7 +151,7 @@ function drawProjectile(id: ProjectileSpell, ctx: EffectContext, release: number
   if (id === 'clay-orb') return claySplat(ctx, target, after, facing);
   if (kind === 'wall') return;
   if (id === 'frost-shard') return frostSplinter(ctx, target, after);
-  sparkBurst(ctx, 'impact', target, after, palette, 1.25);
+  emberBloom(ctx, target, after);
 }
 
 export function projectileStudy(id: ProjectileSpell) {

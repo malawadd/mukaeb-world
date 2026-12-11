@@ -1,6 +1,7 @@
 import '@pixi/3d/webgl';
 import { Camera3D, DirectionalLight, View3D } from '@pixi/3d';
 import { Graphics } from 'pixi.js';
+import { effectLayer } from '../../vfx/pixiLight';
 import { attachAnimationRig } from '../../character/animations/rig';
 import { CAMERA_ELEVATION, directionYaw } from '../../character/animations/framing';
 import { createNativeObject, createNativeRig } from '../../playground/renderers/pixiRig';
@@ -20,7 +21,7 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
   const surface = await createSurface(host, { onUnavailable }, { background: 0, backgroundAlpha: 0 });
   const actors = new Map<string, ActorObject>();
   const props = new Map<string, Native>();
-  const floor = new Graphics(), groundEffects = new Graphics(), effects = new Graphics();
+  const floor = new Graphics(), groundEffects = effectLayer(), effects = effectLayer();
 
   function buildActor({ species, wardrobe }: StageActor, look: typeof appearance, key: string): ActorObject {
     if (species === 'traveler') {
@@ -58,14 +59,15 @@ export const mount: Mount = async (host, appearance, onUnavailable) => {
     sun.position.set(-3, 6, 4);
     sun.lookAt({ x: 0, y: 0, z: 0 });
     view.root.addChild(sun);
-    surface.app.stage.addChild(floor, groundEffects, view, effects);
+    surface.app.stage.addChild(floor, groundEffects.root, view, effects.root);
     return {
       draw(frame) {
         surface.draw(() => {
           const { width, height } = surface.size;
           const y = frame.view.targetY;
           const layout = stageLayout(width, height, frame);
-          camera.position.set(0, y + Math.sin(CAMERA_ELEVATION) * 10, Math.cos(CAMERA_ELEVATION) * 10);
+          const elevation = frame.view.elevation ?? CAMERA_ELEVATION;
+          camera.position.set(0, y + Math.sin(elevation) * 10, Math.cos(elevation) * 10);
           camera.lookAt({ x: 0, y, z: 0 });
           camera.orthographicSize = width / layout.units / 2;
           paintFloor(floor, frame, layout);

@@ -4,21 +4,22 @@ import type { MukaebAppearance } from '../../character/appearance';
 import { stagePosition, type StageFrame } from '../encounterModel';
 import type { Vec3 } from '../model';
 import { drawPixiEffects } from '../../vfx/drawing';
+import type { effectLayer } from '../../vfx/pixiLight';
+import { graphicsTier } from '../../graphics/quality';
 
 export type View = 'sprites' | 'mesh';
 export type StageRenderer = { draw(frame: StageFrame): void; destroy(): void };
 export type Mount = (host: HTMLElement, appearance: MukaebAppearance, onUnavailable: () => void) => Promise<StageRenderer>;
 export const viewNames = ['Front', 'Front right', 'Right', 'Back right', 'Back', 'Back left', 'Left', 'Front left'];
 
-const elevationCos = Math.cos(CAMERA_ELEVATION);
-const elevationSin = Math.sin(CAMERA_ELEVATION);
-
 export function stageLayout(width: number, height: number, frame: StageFrame) {
   const { view, direction } = frame;
+  const elevation = view.elevation ?? CAMERA_ELEVATION;
+  const elevationCos = Math.cos(elevation), elevationSin = Math.sin(elevation);
   const units = Math.min(width * .94 / view.width, height * .92 / view.height);
   const x = width / 2, y = height / 2 + view.targetY * elevationCos * units;
   return {
-    units, x, y, direction,
+    units, x, y, direction, elevationSin,
     project(position: Vec3) {
       const [px, py, pz] = stagePosition(position, frame);
       return { x: x + px * units, y: y + (pz * elevationSin - py * elevationCos) * units, depth: pz * elevationCos + py * elevationSin };
@@ -29,23 +30,40 @@ export function stageLayout(width: number, height: number, frame: StageFrame) {
 type Layout = ReturnType<typeof stageLayout>;
 
 export function paintFloor(ground: Graphics, frame: StageFrame, layout: Layout) {
-  const { x, y, units, project } = layout;
+  const { x, y, units, project, elevationSin } = layout;
   const width = frame.view.width * .42 * units;
   ground.clear();
-  ground.ellipse(x, y, width, width * elevationSin * .55).fill({ color: 0x754d37, alpha: .21 });
-  ground.ellipse(x, y, width, width * elevationSin * .55).stroke({ color: 0xeac799, alpha: .36, width: 1 });
-  ground.ellipse(x, y, width * .82, width * elevationSin * .45).stroke({ color: 0xeac799, alpha: .15, width: 1 });
+  if (!frame.courtyard) {
+    ground.ellipse(x, y, width, width * elevationSin * .55).fill({ color: 0x754d37, alpha: .21 });
+    ground.ellipse(x, y, width, width * elevationSin * .55).stroke({ color: 0xeac799, alpha: .36, width: 1 });
+    ground.ellipse(x, y, width * .82, width * elevationSin * .45).stroke({ color: 0xeac799, alpha: .15, width: 1 });
+  }
   for (const actor of frame.actors) {
     const [ax, ay, az] = actor.position;
     const floor = project([ax, 0, az]);
     const radius = (actor.species === 'traveler' ? .65 : .43) * units * (actor.scale ?? 1);
+    if (frame.courtyard) {
+      ground.ellipse(floor.x + radius * .33, floor.y - radius * .24, radius * 1.43, radius * .88)
+        .fill({ color: 0x512b3f, alpha: .13 });
+      ground.ellipse(floor.x, floor.y, radius * 1.16, radius * .55).fill({ color: 0x602629, alpha: .15 });
+    }
     ground.ellipse(floor.x, floor.y, radius, radius * .43)
       .fill({ color: 0x301e19, alpha: .23 / (1 + Math.max(0, ay) * .65) });
   }
 }
 
-export function paintEffects(layer: Graphics, frame: StageFrame, layout: Layout) {
-  layer.clear();
+type EffectPlane = ReturnType<typeof effectLayer>;
+
+function paintPlane(plane: EffectPlane, frame: StageFrame, layout: Layout, ground: boolean) {
+  if (!frame.vfx?.length) return;
+  const marks = frame.vfx.filter(({ layer }) => (layer === 'ground') === ground);
+  const lights = !frame.reducedEffects && graphicsTier() === 'high';
+  drawPixiEffects(plane.ink, marks, layout.project, layout.units, lights ? plane.stamp : undefined);
+}
+
+export function paintEffects(plane: EffectPlane, frame: StageFrame, layout: Layout) {
+  plane.clear();
+  const layer = plane.ink;
   for (const effect of frame.effects) {
     const { x, y } = layout.project(effect.position);
     const { units } = layout;
@@ -61,10 +79,10 @@ export function paintEffects(layer: Graphics, frame: StageFrame, layout: Layout)
         .fill({ color, alpha: (1 - progress) * .77 });
     }
   }
-  if (frame.vfx) drawPixiEffects(layer, frame.vfx.filter(({ layer: kind }) => kind !== 'ground'), layout.project, layout.units);
+  paintPlane(plane, frame, layout, false);
 }
 
-export function paintGroundEffects(layer: Graphics, frame: StageFrame, layout: Layout) {
-  layer.clear();
-  if (frame.vfx) drawPixiEffects(layer, frame.vfx.filter(({ layer: kind }) => kind === 'ground'), layout.project, layout.units);
+export function paintGroundEffects(plane: EffectPlane, frame: StageFrame, layout: Layout) {
+  plane.clear();
+  paintPlane(plane, frame, layout, true);
 }

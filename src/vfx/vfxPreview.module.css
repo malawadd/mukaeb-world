@@ -1,3 +1,39 @@
+.workspace {
+  grid-template-columns: minmax(0, 1fr) clamp(19rem, 26vw, 23rem);
+}
+.stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  isolation: isolate;
+}
+.courtyard {
+  background: linear-gradient(#27101b21, #41232d2e), url('./practice-court.png') center / 100% 100% no-repeat;
+}
+.details {
+  align-content: start;
+  gap: .77rem;
+  padding: 1rem 1.15rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #547368 transparent;
+}
+.details select { min-height: 2.4rem; }
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .55rem 1.15rem 0;
+  font-size: .86rem;
+  color: #c8d9cd;
+}
+.controls span { flex: 1; }
+.controls label { display: flex; align-items: center; gap: .4rem; }
+.controls input { accent-color: var(--accent); }
+.controls + div { border-top: 0; padding-top: .52rem; }
+.controls + div button { background: #203733; border: 1px solid #506b5f; }
+.controls + div button:first-child { background: var(--accent); color: var(--accent-ink); }
+
 .sand {
   background: radial-gradient(ellipse at 52% 41%, #b89163, #8e6747 61%, #4d392e 100%);
 }
@@ -15,10 +51,16 @@
 .flags {
   display: grid;
   gap: .65rem;
-  margin: .75rem 0 1.1rem;
+  margin: .3rem 0;
   color: #d4e1d9;
   font-size: .86rem;
 }
 
 .flags label { display: flex; gap: .5rem; align-items: center; }
 .flags input { accent-color: #efc889; }
+@media (max-width: 53rem) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: clamp(17rem, 67vw, 29rem); }
+  .details { overflow: visible; }
+  .controls { padding-inline: .8rem; }
+}

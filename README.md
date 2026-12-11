@@ -72,7 +72,7 @@ Open **Animation Preview** from the title menu to explore 81 sword, spell, trave
 
 The **VFX** tab adds 54 spell, attack, and adventure effect studies with outcomes and frame cues. See the [VFX guide](assets/vfx/README.md) for the transparent sprite sheets and export workflow.
 
-**Textures** opens 20 animated dioramas with a repeatable material tile for each. **Hand Gear** shows the saved character wearing seven designs alongside the original round hands. Try **Equip** at quarter speed, then switch cameras on the same frame. The [preview guide](docs/world-graphics.md#previewing-materials-and-hand-gear) covers the art direction and how to refresh the gallery.
+**Textures** opens 20 animated dioramas with a repeatable material tile for each. **Hand Gear** shows the saved character wearing seven designs alongside the original round hands. Choose **Attack** or **Special**, then switch designs to compare the same kind of move. Try **Star cannon → Supernova** at quarter speed. See the [preview controls](docs/world-graphics.md#previewing-materials-and-hand-gear) and [texture and VFX authoring guide](docs/texture-and-vfx-guide.md).
 
 The **Combat Motion** tab compares four reach styles across 60 solo moves and nine staged encounters. See the [combat motion guide](docs/combat-motion.md) for the controls, research, and pose breakdowns.
 

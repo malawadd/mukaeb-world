@@ -138,7 +138,7 @@ export function createSceneSampler(scene: CombatScene, style: CombatStyle, gap: 
         ...recipes.flatMap((recipe) => recipe.sample(time, display.reduced)),
         ...strikes.flatMap((result) => [...trail(result, time, display.reduced), ...strikeFeedback(result, time, display.reduced)]),
       ] : [];
-      return { ...stage, actors, vfx: display.overlay ? [...vfx, ...diagnostics(stage, time)] : vfx };
+      return { ...stage, actors, reducedEffects: display.reduced, vfx: display.overlay ? [...vfx, ...diagnostics(stage, time)] : vfx };
     },
     destroy: rigs.destroy,
   };

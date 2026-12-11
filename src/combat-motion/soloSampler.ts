@@ -73,7 +73,8 @@ export function createSoloSampler(motion: CombatMotion, style: CombatStyle, spel
         clip: frame >= impact && frame < impact + 16 ? 'flinch' : 'idle', frame: frame >= impact ? Math.min(16, frame - impact) : 0,
         position: [target[0], 0, target[2] + .36] });
       const vfx = display.effects ? effect?.sample(frame, display.reduced) ?? [] : [];
-      return { direction, center, actors, vfx, props, effects: [], view: { width, height: Math.max(5.4, width * .64), targetY: 1.43 } };
+      return { direction, center, actors, vfx, props, effects: [], reducedEffects: display.reduced,
+        view: { width, height: Math.max(5.4, width * .64), targetY: 1.43 } };
     },
     destroy: rigs.destroy,
   };

@@ -4,14 +4,14 @@ import { useClipPlayback, usePreviewClock } from '../animations-preview/useClipP
 import { FPS } from '../character/animations/model';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import { useGraphicsTier } from '../graphics/quality';
-import { library, motions, views, type Item, type Mode, type Motion, type View } from './catalog';
+import { library, motions, motionSeconds, views, type Item, type Mode, type Motion, type View } from './catalog';
 import { createStudio, type CameraAction } from './studio';
 import { Collection } from './Collection';
 import styles from './workshop.module.css';
 
 type Props = { mode: Mode; saved: boolean; appearance: MukaebAppearance };
 const shotLabels = { Scene: '3D', Overhead: '2.5D', Tile: 'Texture tile' };
-const motionLabels = { idle: 'Idle', equip: 'Equip', celebrate: 'Celebrate' };
+const motionLabels = { idle: 'Idle', equip: 'Equip', celebrate: 'Celebrate', attack: 'Attack', special: 'Special' };
 
 export default function Workshop({ mode, appearance, saved }: Props) {
   const hands = mode === 'hands';
@@ -27,7 +27,7 @@ export default function Workshop({ mode, appearance, saved }: Props) {
   const [repeat, setRepeat] = useState(2);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
-  const seconds = !hands ? 4 : motion === 'idle' || motion === 'celebrate' ? 3 : 2;
+  const seconds = hands ? motionSeconds[motion] : 4;
   const timeline = useMemo(() => ({ frames: seconds * FPS, playback: 'loop' as const }), [seconds]);
   const playback = useClipPlayback(timeline);
   const ready = status === 'ready';
@@ -121,7 +121,8 @@ export default function Workshop({ mode, appearance, saved }: Props) {
           {hands && <div className={styles.motion} role="group" aria-label="Hand animation">
             {motions.map(id => <button key={id} type="button" aria-pressed={motion === id}
               onClick={() => { setMotion(id); playback.reset(); }}>
-              {id === 'action' ? item.action : motionLabels[id]}
+              {(id === 'attack' || id === 'special') && <small>{motionLabels[id]}</small>}
+              {id === 'attack' || id === 'special' || id === 'action' ? item[id] : motionLabels[id]}
             </button>)}
           </div>}
           <div className={styles.timeline}>

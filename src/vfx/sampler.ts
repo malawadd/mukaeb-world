@@ -70,17 +70,20 @@ export function createStudySampler(study: Study, variant: Variant) {
 }
 
 export type StudySampler = ReturnType<typeof createStudySampler>;
-export type Fit = { center: readonly [number, number]; worldHeight: number; targetY: number };
+export type Fit = { center: readonly [number, number]; worldHeight: number; targetY: number; views?: StageFrame['view'][] };
 
 export function studyStage(sampler: StudySampler, framing: Fit, frame: number, direction: number, options: {
-  reduced: boolean; onlyEffects: boolean; phase: Phase | 'all'; warning?: readonly Primitive[];
+  reduced: boolean; onlyEffects: boolean; phase: Phase | 'all'; warning?: readonly Primitive[]; courtyard?: boolean;
 }): StageFrame {
   const vfx = sampler.sample(frame, options.reduced, options.phase);
   const warning = options.warning?.map((primitive) => ({
     ...primitive, points: primitive.points.map((point) => offset(point, sampler.target[0], 0, sampler.target[2] * .73)),
   }));
   return {
-    view: { width: Math.max(5.8, framing.worldHeight), height: Math.max(5.8, framing.worldHeight), targetY: Math.max(1, framing.targetY) },
+    view: framing.views?.[direction] ?? {
+      width: Math.max(5.8, framing.worldHeight), height: Math.max(5.8, framing.worldHeight), targetY: Math.max(1, framing.targetY),
+    },
+    reducedEffects: options.reduced, courtyard: options.courtyard,
     center: framing.center, direction,
     actors: options.onlyEffects ? [] : sampler.actors(frame),
     props: options.onlyEffects ? [] : sampler.props.filter(({ visibleUntil }) => visibleUntil === undefined || frame < visibleUntil),

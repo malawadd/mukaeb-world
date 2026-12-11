@@ -63,11 +63,14 @@ export function createVfxExportSession() {
       const emptyRows: boolean[] = [];
       for (const [row, frame] of page.entries()) {
         const effects = active.sample(frame);
+        const ground = effects.filter(mark => mark.layer === 'ground');
+        const world = effects.filter(mark => mark.layer !== 'ground');
         emptyRows.push(!effects.length);
         for (const [column, { units, at }] of projections.entries()) {
           ctx.save();
           ctx.translate(column * CELL, row * CELL);
-          drawCanvasEffects(ctx, effects, at, units);
+          drawCanvasEffects(ctx, ground, at, units);
+          drawCanvasEffects(ctx, world, at, units);
           ctx.restore();
         }
       }

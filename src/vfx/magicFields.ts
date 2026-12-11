@@ -1,5 +1,6 @@
 import { BEAM_PULSE_TICKS, CHARGE_TICKS, getSpell } from '../free-roam/sim/spells/catalog';
-import { fill, mix, offset, ring, stroke } from './art';
+import { mix, ring, stroke } from './art';
+import { lightningArc, ribbon, risingFault } from './fieldArt';
 import { cue, frameAtTick, study, type EffectContext, type Vec3 } from './model';
 import {
   dissipate, enamel, facetedCore, forwardBetween, gathering, local, muzzle, onFloor, orbitingTiles,
@@ -21,32 +22,6 @@ function aimTell(ctx: EffectContext, from: Vec3, target: Vec3, age: number) {
     const point = mix(start, end, t);
     stroke(ctx, 'tell', [local(point, direction, -.19, 0, -.18), local(point, direction, 0, 0, .06),
       local(point, direction, .19, 0, -.18)], 0xffd891, .065, bright, 'ground');
-  }
-}
-
-function lightningArc(ctx: EffectContext, from: Vec3, target: Vec3, t: number) {
-  const palette = spellPalette['ridge-lightning'];
-  const bend = forwardBetween(from, target);
-  const zigzag: Vec3[] = [from];
-  for (let index = 1; index < 11; index++) {
-    const beat = (index % 2 ? 1 : -1) * (.12 + (index * 31 % 17) * .019);
-    const turn = ctx.reduced ? .55 : 1;
-    zigzag.push(local(mix(from, target, index / 11), bend,
-      beat * turn, .12 + Math.sin(index * 1.55) * .20 * turn));
-  }
-  zigzag.push(target);
-  const alpha = .96 * (1 - t ** 1.5);
-  stroke(ctx, 'travel', zigzag, palette[0], .34, alpha * .76);
-  stroke(ctx, 'travel', zigzag, palette[1], .18, alpha);
-  stroke(ctx, 'travel', zigzag, palette[2], .068, alpha);
-  for (const index of (ctx.reduced ? [4, 8] : [2, 4, 6, 8, 9])) {
-    const origin = zigzag[index];
-    const sign = index % 3 ? -1 : 1;
-    const width = .32 + (index % 3) * .23;
-    const elbow = local(origin, bend, sign * width * .53, .2 + (index % 2) * .07, .28);
-    const tip = local(origin, bend, sign * width, .48 + (index % 2) * .12, .56);
-    stroke(ctx, 'travel', [origin, elbow, tip], palette[1], .067, alpha * .79);
-    stroke(ctx, 'travel', [elbow, tip], palette[2], .036, alpha * .58);
   }
 }
 
@@ -120,27 +95,6 @@ function faultBoundary(ctx: EffectContext, center: Vec3, radius: number, t: numb
   }
 }
 
-function risingFault(ctx: EffectContext, at: Vec3, radius: number, t: number) {
-  const palette = spellPalette['fault-ring'];
-  const count = ctx.reduced ? 9 : 15;
-  for (let index = 0; index < count; index++) {
-    const angle = tau * index / count;
-    const direction: Vec3 = [Math.sin(angle), 0, Math.cos(angle)];
-    const rise = Math.min(1, t * 8 + .25) * Math.sin((1 - t) * 2);
-    const p = local(at, direction, 0, 0, (radius - .68 - (index % 3) * .15) * (.74 + t * .22));
-    const width = .18 + (index % 3) * .045;
-    const left = local(p, direction, -width, .02);
-    const right = local(p, direction, width, .02, -.14);
-    const crest = local(p, direction, .014, rise * (.53 + (index % 3) * .18), -.24);
-    const brow = local(crest, direction, .15, -.08, -.11);
-    fill(ctx, 'impact', [left, crest, brow, right], palette[0], (1 - t) * .93);
-    fill(ctx, 'impact', [left, local(p, direction, -.11, rise * .39, -.14), crest, brow], palette[1], (1 - t) * .94);
-    stroke(ctx, 'impact', [left, crest, brow], palette[2], .045, (1 - t) * .91);
-    stroke(ctx, 'aftermath', [p, local(at, direction, .19, .022, radius * .40), local(at, direction, 0, .022, radius * .18)],
-      palette[0], .09, (1 - t) * .78, 'ground');
-  }
-}
-
 function faultRing() {
   const spell = getSpell('fault-ring'), palette = spellPalette[spell.id];
   const release = frameAtTick(spell.release);
@@ -174,24 +128,6 @@ function faultRing() {
       if (variant.id === 'targets') sparkBurst(ctx, 'impact', target, t, palette, .86, 10, true);
     },
   });
-}
-
-function ribbon(ctx: EffectContext, start: Vec3, end: Vec3, pulse: number, alpha: number) {
-  const dir = forwardBetween(start, end);
-  const [shade, color, light] = spellPalette['sunthread-beam'];
-  const edge = .13 + (1 - pulse) * .11;
-  fill(ctx, 'travel', [local(start, dir, -edge, 0), local(end, dir, -edge, 0),
-    local(end, dir, edge, 0), local(start, dir, edge, 0)], shade, alpha * .72);
-  fill(ctx, 'travel', [offset(start, 0, -.09), offset(end, 0, -.11),
-    offset(end, 0, .11), offset(start, 0, .09)], color, alpha * .79);
-  stroke(ctx, 'travel', [start, end], light, .09, alpha);
-  for (const side of [-1, 1]) {
-    const begin = local(start, dir, side * edge, .03);
-    const finish = local(end, dir, side * edge, .03);
-    stroke(ctx, 'travel', [begin, mix(begin, finish, .64), finish], color, .051, alpha * .89);
-  }
-  const needle = mix(start, end, pulse);
-  facetedCore(ctx, 'travel', needle, dir, .18, .34, [shade, color, light], alpha);
 }
 
 function beamOutcome(ctx: EffectContext, target: Vec3, dir: Vec3, pulse: number) {

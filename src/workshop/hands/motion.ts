@@ -1,6 +1,9 @@
 import { MathUtils } from 'three';
 import { joint, type ResolvedPose } from '../../character/animations/model';
 import { tau } from './forms';
+import { boxing } from './boxing';
+import { enchantment } from './enchantment';
+import { stagePose } from './stagePose';
 
 const { smoothstep } = MathUtils;
 function accent(t: number, start: number, top: number, end: number) {
@@ -8,6 +11,16 @@ function accent(t: number, start: number, top: number, end: number) {
 }
 
 export function poseAt(id: string, motion: string, t: number) {
+  const combo = id === 'gloves' && motion === 'action';
+  if (!combo && motion !== 'attack' && motion !== 'special') return basePose(id, motion, t);
+  const frame = basePose(id, 'idle', t);
+  const stage = stagePose(frame, motion, t);
+  if (id === 'gloves') boxing(stage);
+  else enchantment(id, stage);
+  return frame;
+}
+
+function basePose(id: string, motion: string, t: number) {
   const time = t * tau;
   const action = motion === 'action' ? t : 0;
   const equip = motion === 'equip' ? t : 0;
@@ -17,14 +30,13 @@ export function poseAt(id: string, motion: string, t: number) {
   const brace = accent(action, 0, .16, .33) + accent(equip, .07, .26, .41);
   const pop = accent(equip, .25, .51, .94);
   const flourish = accent(action, .14, .49, .94);
-  const heavy = id === 'gauntlets', boxing = id === 'gloves';
-  const hitA = accent(action, .16, .295, .495), hitB = accent(action, .402, .54, .802);
-  const twist = boxing ? hitA - hitB : id === 'cannon' ? -flourish : 0;
+  const heavy = id === 'gauntlets';
+  const twist = id === 'cannon' ? -flourish : 0;
   const turn = .122 + .046 * bounce + .086 * twist;
   const rocking = leap * .135 * Math.sin(time) + .079 * flourish;
   const lift = .037 * bounce - .15 * brace + .145 * pop + .432 * leap + .133 * flourish;
   const blink = Math.round(8 * accent(t, .795, .821, .852)) / 8;
-  const focused = (heavy || boxing || id === 'cannon') && action > .12 && action < .74;
+  const focused = (heavy || id === 'cannon') && action > .12 && action < .74;
   const pose: ResolvedPose = {
     body: joint(.088 * twist, lift, -.07 * brace, .03 + .102 * brace - .09 * pop, -.18 * twist, rocking - .075 * twist),
     leftCoat: joint(0, 0, 0, 0, 0, -.055 - leap * .22 - .083 * flourish),
@@ -66,18 +78,6 @@ export function poseAt(id: string, motion: string, t: number) {
       y += (right ? 1.16 + wave * .19 : .2) * flourish;
       x += (right ? .24 * wave + .21 : .2) * flourish;
       roll += wave * flourish;
-    } else if (boxing) {
-      const jab = right ? hitB : hitA;
-      const salute = right ? accent(action, .57, .781, 1) : 0;
-      x += (right ? .028 : -.422) * jab + .18 * salute;
-      y += .37 * brace + .195 * flourish + .244 * jab + .895 * salute;
-      z += .876 * jab + .18 * flourish;
-      pitch += .13 * jab + .19 * salute;
-      yaw += .25 * jab + 2.981 * salute;
-      roll += .44 * jab + .49 * wave * salute;
-      curl += .55 * (brace + flourish) - .5 * salute;
-      power = jab;
-      scale += .263 * jab;
     } else if (heavy) {
       const slam = accent(action, .255, .438, .711);
       const rebound = accent(action, .431, .664, .996);

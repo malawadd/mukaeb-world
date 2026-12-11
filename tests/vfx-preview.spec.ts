@@ -25,7 +25,7 @@ test('scrubs spell outcomes at phone width and preserves the selected frame betw
   await head.press('ArrowRight');
   await expect(head).toHaveValue('1');
   await page.getByRole('checkbox', { name: 'Effects only' }).check();
-  await page.getByRole('button', { name: '3D', exact: true }).click();
+  await page.getByRole('button', { name: '2.5D', exact: true }).click();
   await expect(stage).toHaveAttribute('data-graphics', 'ready', { timeout: 20_000 });
   await expect(stage.locator('canvas')).toHaveCount(1);
   await expect(study).toHaveValue('frost-shard');
@@ -41,9 +41,14 @@ test('shows the saved Mukaeb and an overlapping warning in the interrupted beam 
   await page.addInitScript((appearance) => localStorage.setItem('mukaeb-world:appearance:v1', JSON.stringify(appearance)),
     { ...defaultAppearance, outfitId: 'traveler', paletteId: 'indigo', skinToneId: 'lavender' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('mukaeb-world:graphics-quality:v1', 'high'));
   await page.goto('/#/animations/vfx');
   const stage = page.getByRole('region', { name: 'VFX animation stage' });
   const slider = page.getByRole('slider', { name: 'Playhead' });
+  await expect(page.getByRole('combobox', { name: 'Backdrop' })).toHaveValue('courtyard');
+  await page.getByRole('checkbox', { name: 'Reduced effects' }).uncheck();
+  await page.getByRole('combobox', { name: 'Playback speed' }).selectOption('0.25');
+  await expect(page.getByRole('checkbox', { name: 'Loop' })).toBeChecked();
   await page.getByRole('combobox', { name: 'Effect study' }).selectOption('sunthread-beam');
   await page.getByRole('combobox', { name: 'Outcome' }).selectOption('interrupted');
   await page.getByRole('combobox', { name: 'Backdrop' }).selectOption('cistern');
@@ -52,6 +57,10 @@ test('shows the saved Mukaeb and an overlapping warning in the interrupted beam 
   const cueFrame = await slider.inputValue();
   expect(Number(cueFrame)).toBeGreaterThan(0);
   await expect(stage).toHaveAttribute('data-appearance-key', /^traveler:indigo:lavender:/);
+  await page.getByRole('checkbox', { name: 'Loop' }).uncheck();
+  await page.getByRole('button', { name: '2.5D', exact: true }).click();
+  await expect(stage).toHaveAttribute('data-graphics', 'ready', { timeout: 20_000 });
+  await expect(slider).toHaveValue(cueFrame);
   await page.getByRole('button', { name: '3D', exact: true }).click();
   await expect(stage).toHaveAttribute('data-graphics', 'ready', { timeout: 20_000 });
   await expect(stage).toHaveAttribute('data-variant', 'interrupted');

@@ -78,7 +78,23 @@ test('fits a saved character on a narrow low-quality display and swaps hand gear
     await button(page, item.action!).click();
     await playhead(page).fill('22');
     await expect(stage).toHaveAttribute('data-graphics', 'ready');
+    await button(page, 'Attack ' + item.attack).click();
+    await expect(playhead(page)).toHaveAttribute('max', '47');
+    await playhead(page).fill('20');
+    await expect(stage).toHaveAttribute('data-motion', 'attack');
+    await button(page, 'Special ' + item.special).click();
+    await expect(playhead(page)).toHaveAttribute('max', '71');
+    await playhead(page).fill('46');
+    await expect(stage).toHaveAttribute('data-motion', 'special');
+    await expect(stage).toHaveAttribute('data-graphics', 'ready');
   }
+  await button(page, 'Star cannon').click();
+  await playhead(page).fill('37');
+  const charge = await canvas.screenshot();
+  await playhead(page).fill('46');
+  expect((await canvas.screenshot()).equals(charge)).toBe(false);
+  await playhead(page).fill('37');
+  expect((await canvas.screenshot()).equals(charge)).toBe(true);
   await button(page, 'Brass gauntlets').click();
   await button(page, 'Equip').click();
   const original = await canvas.screenshot();
