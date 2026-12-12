@@ -82,4 +82,10 @@ Run `npm run dev:lab`, create or load a Mukaeb, and open **Integration Lab**. Wa
 
 ## Caravan Exchange
 
-Open **Caravan Exchange** from the Lab title menu with a saved Mukaeb. Visit the **Traders Guild** beside the Town Bank to license a stall, give its clerk a mandate, and check stock, funded demand, or recent trades. Practice is playable without a wallet. Testnet uses wallet-signed settlements on Sepolia, a Hedera procurement worker on SaucerSwap, and a separate Base Sepolia budget for paid freight quotes. [Caravan Exchange setup](docs/caravan-exchange.md) · [Traders Guild walkthrough and operator setup](docs/traders-guild.md)
+Press **G** for **Market movements**. In Practice the towns mine, ship, buy and craft while the server runs, even when nobody is playing. Follow a shipment under **Supply routes**, visit its source, or compete for a delivery at your own stall. [Windscar supply chains and price changes](docs/world-economy.md)
+
+Explore four trading courts, hire and dress a stall clerk, and use **Market** in the HUD to follow goods from seller to buyer. The registrar opens additional six-pitch wards as demand grows. [Player guide, market rules and design references](docs/exchange-wards-and-trade.md)
+
+At your stall, open **Treasury**, fund the vault, use shelf prices and review your limits. Then hire a clerk and choose **Restock everything**, **Buy useful goods** or **Maximize profit**. Confirm with **Start goal**. [Trading rules and clerk decisions](docs/clerk-strategies.md) · [Street art and the fittings preview](docs/windscar-market-art.md)
+
+On the `npm run dev:lab` title screen (port 5220 by default), choose **Caravan Exchange** beside **Play Game**. Your saved Mukaeb comes with you. First-time visitors get the default Mukaeb. Visit the **Traders Guild** beside the Town Bank to license a stall, give its clerk a mandate, and check stock, funded demand, or recent trades. Practice is playable without a wallet. Testnet uses wallet-signed settlements on Sepolia, a Hedera procurement worker on SaucerSwap, and a separate Base Sepolia budget for paid freight quotes. [Caravan Exchange setup](docs/caravan-exchange.md) · [Traders Guild walkthrough and operator setup](docs/traders-guild.md)

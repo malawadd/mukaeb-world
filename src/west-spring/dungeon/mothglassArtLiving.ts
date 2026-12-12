@@ -97,11 +97,11 @@ export function mothglassKeeperArt(state: MothglassState, reduced: boolean) {
   const { keeper, tick } = state, moving = keeper.job === 'walking' || keeper.job === 'returning';
   const holding = keeper.job === 'holding', offset = reduced ? 0 : Math.sin(tick * (moving ? .24 : .075));
   const boxes: CubeArt[] = [];
+  const headwear = [craft(0, 2.01, -.04, 1.38, .19, 1.20, p.ink, 'cloth', 'dressed'),
+    craft(0, 2.17, -.08, .93, .17, .88, p.glaze, 'cloth', 'dressed')];
   paintCitizen(boxes, keeper, p.storm, 0xae775c, { stride: moving ? offset * .60 : 0,
-    wave: moving ? 0 : holding ? .35 : .11 + offset * .09, working: holding });
-  const kit = [craft(0, 2.01, -.04, 1.38, .19, 1.20, p.ink, 'cloth', 'dressed'),
-    craft(0, 2.17, -.08, .93, .17, .88, p.glaze, 'cloth', 'dressed'),
-    craft(0, .495, .298, .51, .64, .12, p.copper, 'cloth', 'dressed'),
+    wave: moving ? 0 : holding ? .35 : .11 + offset * .09, working: holding, headwear });
+  const kit = [craft(0, .495, .298, .51, .64, .12, p.copper, 'cloth', 'dressed'),
     craft(.324, .92, .40, .134, .133, .097, p.gold, 'tile', 'dressed')];
   return mothglassGroup('keeper-tamin', keeper, [...boxes, ...mothglassPlaced(keeper, kit, keeper.yaw)], 1.14);
 }

@@ -1,11 +1,12 @@
 import { placeBoxes, shade, type CubeArt } from '../free-roam/renderers/cubeArt';
-import { lantern, packedGoods, shadeCanopy } from '../free-roam/renderers/spineKit';
+import { lantern, packedGoods } from '../free-roam/renderers/spineKit';
 import { colors, craft, pottery } from '../free-roam/renderers/storybookKit';
+import { marketCanopy } from './marketCanopy';
 import { marketDefinition } from './protocol';
 
 const { pale, terra, salt, darkStone, grout, oldTimber, wood, glaze, deepGlaze, warmGlaze, lamp } = colors;
 const { glasswind, windscar, stall, bank, rack, faucet } = marketDefinition.positions;
-const mintCloth = 0x3c5367;
+const mintCloth = 0x385596;
 const mintCopper = 0xdca363;
 const mintGlass = 0x76b8a7;
 const mintSignX = faucet.x + 1.54;
@@ -20,27 +21,6 @@ function rug(x: number, z: number, w: number, d: number, cloth: number, trim: nu
     ]),
     ...[-1, 0, 1].map((i) => craft(x + i * w * .24, .084, z, .37, .014, .37, trim, 'cloth', 'dressed', Math.PI / 4)),
   ];
-}
-
-function sail(x: number, z: number, w: number, d: number, h: number, tone: number, trim: number) {
-  const parts: CubeArt[] = [];
-  for (let i = 0; i < 9; i++) {
-    const offset = (i - 4) * w / 9;
-    const stripe = i % 4 === 1 || i % 4 === 2;
-    const base = stripe ? tone : trim;
-    const sag = (1 - Math.abs(i - 4) / 4) * .14;
-    parts.push({ ...craft(x + offset, h - sag, z, w / 9 + .012, .065, d, shade(base, .96 + i * .012), 'cloth'), riseZ: -.43 });
-    parts.push(craft(x + offset, h - .39 - sag, z + d / 2 - .012, w / 9 + .023, i % 2 ? .20 : .245, .071, base,
-      'cloth', 'dressed'));
-  }
-  for (const side of [-1, 1]) {
-    const px = x + side * (w / 2 - .18);
-    parts.push(craft(px, .02, z + d * .39, .14, h - .07, .15, oldTimber, 'timber'));
-    parts.push(craft(px, .03, z + d * .39, .31, .32, .30, grout, 'stone', 'dressed'));
-    parts.push(craft(px, h - .28, z + d * .39, .27, .28, .25, lamp, 'lamp', 'dressed'));
-    parts.push(craft(px, .02, z - d * .43, .16, h + .19, .17, oldTimber, 'timber'));
-  }
-  return parts;
 }
 
 function shelf(x: number, z: number, w: number, tone: number) {
@@ -80,7 +60,7 @@ function cargoBox(x: number, y: number, z: number, scale: number, tone: number) 
 
 const outfitter = [
   ...rug(glasswind.x, glasswind.z + .17, 3.72, 2.22, 0x488e87, pale),
-  ...sail(glasswind.x, glasswind.z - 2.23, 4.56, 2.72, 3.69, glaze, pale),
+  ...marketCanopy(glasswind.x, glasswind.z - 2.23, 4.56, 2.72, 3.69, 0x078d9d, 0xffc05e),
   ...shelf(glasswind.x - .11, glasswind.z - 2.39, 3.13, deepGlaze),
   ...pottery(glasswind.x - 1.25, 1.03, glasswind.z - 2.21, .43, warmGlaze),
   ...pottery(glasswind.x + 1.08, 1.60, glasswind.z - 2.44, .39, 0x7ba99a),
@@ -92,7 +72,7 @@ const outfitter = [
 
 const provisioner = [
   ...rug(windscar.x, windscar.z, 3.92, 2.07, 0xb56e4c, 0xebc788),
-  ...sail(windscar.x, windscar.z - 2.16, 4.67, 2.89, 3.44, 0xc58050, 0xe0b479),
+  ...marketCanopy(windscar.x, windscar.z - 2.16, 4.67, 2.89, 3.44, 0xd55235, 0xffc967),
   ...counter(windscar.x, windscar.z - 1.87, 3.42, 0x995e42, pale),
   ...cargoBox(windscar.x - .83, .845, windscar.z - 1.91, .63, 0xc29150),
   ...cargoBox(windscar.x + 1.82, .025, windscar.z - 1.28, .55, terra),
@@ -103,7 +83,7 @@ const provisioner = [
 
 const bazaarStall = [
   ...rug(stall.x, stall.z - .48, 4.75, 3.39, 0x876788, pale),
-  ...shadeCanopy(stall.x, .032, stall.z - 1.32, 4.87, 3.16, 0x9e789b, 3.36),
+  ...marketCanopy(stall.x, stall.z - 1.32, 4.87, 3.16, 3.36, 0x95365c, 0xffb368),
   ...counter(stall.x, stall.z - 1.61, 3.48, 0x6a526e, 0xd0acbf),
   ...pottery(stall.x - 1.23, .844, stall.z - 1.65, .50, 0xc999c5),
   ...pottery(stall.x + 1.26, .844, stall.z - 1.65, .53, terra),
@@ -124,7 +104,7 @@ const bankCounter = [
 
 const freightShed = [
   ...rug(rack.x, rack.z + 1.2, 4.9, 2.39, 0x826a56, 0xbca36b),
-  ...sail(rack.x, rack.z + 1.69, 5.09, 2.38, 3.75, 0x85875d, 0xd4b97d),
+  ...marketCanopy(rack.x, rack.z + 1.69, 5.09, 2.38, 3.75, 0x338379, 0xf7ba55),
   ...shelf(rack.x + .18, rack.z + 1.57, 3.41, 0x676444),
   ...cargoBox(rack.x + 1.17, .42, rack.z + 1.64, .69, 0xbc8c5b),
   ...cargoBox(rack.x - 1.09, 1.6, rack.z + 1.65, .52, 0xaaa276),
@@ -153,7 +133,7 @@ const mintStall = (() => {
   const boxes: CubeArt[] = [];
   placeBoxes(boxes, { ...faucet, y: 0, yaw: -Math.PI / 2 }, [
     ...rug(0, .23, 3.71, 2.30, 0x547483, 0xe4bf82),
-    ...sail(0, -1.80, 3.94, 1.94, 3.40, mintCloth, 0xdab984),
+    ...marketCanopy(0, -1.80, 3.94, 1.94, 3.40, mintCloth, 0xdab984),
     ...counter(0, -1.64, 3.38, mintCloth, mintCopper),
     craft(0, .822, -1.60, 2.39, .026, .62, 0x333f4b, 'tile', 'dressed'),
     ...coinPile(-.84, -1.55, 5, mintCopper),

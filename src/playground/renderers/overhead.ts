@@ -61,7 +61,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     const sheets = atlases = bakeSprites(appearance);
     const { app } = surface;
     const landscape = new Container();
-    const { ground, shade, objects, door, trim, facadePieces } = makeLandscape(surface.enhanced);
+    const { ground, shade, objects, door, trim, facadePieces } = makeLandscape(surface.settings.shade2d);
     const contact = new Graphics();
     const highlights = new Graphics();
     const avatar = new Sprite({ texture: sheets.avatar.texture(0, 0), anchor: { x: .5, y: spriteFloorAnchor } });

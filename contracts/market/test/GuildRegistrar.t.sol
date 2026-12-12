@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {GuildRegistrar} from "../src/GuildRegistrar.sol";
+import {GuildRegistrar, ILegacyGuild} from "../src/GuildRegistrar.sol";
 import {ShopVault} from "../src/ShopVault.sol";
 import {TownCurrency} from "../src/TownCurrency.sol";
 
@@ -31,7 +31,7 @@ contract GuildRegistrarTest {
         vm.warp(1000);
         wind = new TownCurrency("Windscar Marks", "WIND", 100_000_000, address(this));
         glass = new TownCurrency("Glasswind Seals", "GLASS", 100_000_000, address(this));
-        registrar = new GuildRegistrar(address(this), TREASURY, address(wind), address(glass));
+        registrar = new GuildRegistrar(address(this), TREASURY, address(wind), address(glass), ILegacyGuild(address(0)));
         _fund(OWNER);
         _fund(OTHER_OWNER);
     }
@@ -46,7 +46,7 @@ contract GuildRegistrarTest {
             bytes32 label,
             uint128 fee,
             uint64 refundAfter,
-            uint8 pitch,
+            uint16 pitch,
             GuildRegistrar.Status status,
             bytes32 proof
         ) = registrar.licenses(ID);
@@ -108,7 +108,7 @@ contract GuildRegistrarTest {
         registrar.buyLicense(otherId, 2, otherLabel, AGENT, type(uint64).max);
         vm.prank(OTHER_OWNER);
         vm.expectRevert(GuildRegistrar.UnavailablePitch.selector);
-        registrar.buyLicense(otherId, 7, otherLabel, AGENT, type(uint64).max);
+        registrar.buyLicense(otherId, type(uint16).max, otherLabel, AGENT, type(uint64).max);
         require(glass.balanceOf(address(registrar)) == FEE && glass.balanceOf(OTHER_OWNER) == 20_000_000, "extra fee");
     }
 
@@ -122,10 +122,20 @@ contract GuildRegistrarTest {
         require(glass.balanceOf(OWNER) == 20_000_000 && glass.balanceOf(TREASURY) == 0, "migration charged fee");
     }
 
+    function testWardPitchesDoNotAliasTheOriginalCourtyard() public {
+        _buy();
+        bytes32 next = keccak256("ward-forty-three");
+        vm.prank(OTHER_OWNER);
+        registrar.buyLicense(next, 257, keccak256("pottery trader"), AGENT, type(uint64).max);
+        registrar.finalizeLicense(next, PROOF);
+        require(registrar.pitchLicense(257) == next && registrar.pitchLicense(1) == ID, "ward collision");
+        require(registrar.ownerLicense(OTHER_OWNER) == next && registrar.ownerLicense(OWNER) == ID, "lost owner");
+    }
+
     function testMainnetDeploymentRejected() public {
         vm.chainId(1);
         vm.expectRevert(GuildRegistrar.InvalidConfiguration.selector);
-        new GuildRegistrar(address(this), TREASURY, address(wind), address(glass));
+        new GuildRegistrar(address(this), TREASURY, address(wind), address(glass), ILegacyGuild(address(0)));
     }
 
     function testExpiredWalletTicketCannotTakeAReleasedPitch() public {

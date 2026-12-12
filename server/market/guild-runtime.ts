@@ -1,4 +1,5 @@
 import type { GuildCommand, GuildSnapshot } from '../../src/market/guildProtocol';
+import { validGuildAppearance } from '../../src/market/guildPitches';
 import type { MarketCoin, MarketMode } from '../../src/market/protocol';
 import { MarketError, player, unit, type MarketBook } from './book';
 import { approveGuildMandate, runGuildAgent } from './guild-agent';
@@ -7,6 +8,8 @@ import { confirmGuildFill, reserveGuildFill } from './guild-fills';
 import { grantInventory, moveInventory, moveStock } from './guild-inventory';
 import { cancelGuildOrder, postGuildOrder, reservedFunds } from './guild-orders';
 import { readGuild } from './guild-read';
+import { packGuildStall } from './guild-packing';
+import { payPracticeClerk, setShiftPaused } from './guild-payroll';
 import { activateRegistration, completeLegacyMigration, stageLegacyMigration, stageRegistration, syncLegacyStall } from './guild-registration';
 
 type Transfer = Extract<GuildCommand, { type: 'fund' | 'withdraw' }>;
@@ -48,10 +51,21 @@ export function executeGuildAction(book: MarketBook, mode: MarketMode, owner: st
   const guild = guildJournal(book, mode, now);
   syncLegacyStall(book, guild);
   const type = action.type;
-  if (mode === 'testnet' && type !== 'freight' && type !== 'deposit' && type !== 'list') {
+  if (mode === 'testnet' && !['freight', 'deposit', 'list', 'appearance', 'pause-shift', 'resume-shift', 'pack-stall', 'reopen-stall'].includes(type)) {
     throw new MarketError('This action needs the verified Guild testnet workflow.');
   }
   switch (type) {
+    case 'pack-stall':
+    case 'reopen-stall': return packGuildStall(book, mode, owner, action, now);
+    case 'hire-clerk': return payPracticeClerk(book, owner, action, now);
+    case 'pause-shift':
+    case 'resume-shift': return setShiftPaused(book, mode, owner, action, now);
+    case 'appearance': {
+      const shop = ownedShop(guild, owner);
+      if (!validGuildAppearance(action.decor, action.outfit)) throw new MarketError('Choose a listed decoration and outfit.');
+      if (requestOnce(guild, owner, action.id, action)) shop.appearance = { decor: action.decor, outfit: action.outfit };
+      return 'Your stall decoration and clerk outfit are saved.';
+    }
     case 'license': {
       const registration = stageRegistration(book, mode, owner, action, now);
       activateRegistration(book, mode, owner, registration.id);

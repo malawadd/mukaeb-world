@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MarketIcon, type HudIcon } from '../marketHudIcons';
 import { GuildClerkPanel } from './GuildClerkPanel';
+import { GuildFittings } from './GuildFittings';
+import { GuildPacking } from './GuildPacking';
 import { GuildTradeDesk } from './GuildTradeDesk';
 import { GuildTreasuryPanel, GuildTreasurySummary } from './GuildTreasuryPanel';
 import { Coin, Item, Receipt } from './guildUi';
@@ -11,17 +13,26 @@ import styles from './guildWorkspace.module.css';
 const views: { name: GuildWorkspaceView; icon: HudIcon }[] = [
   { name: 'Sell', icon: 'stall' }, { name: 'Buy', icon: 'bag' }, { name: 'Orders', icon: 'ledger' },
   { name: 'Treasury', icon: 'bank' }, { name: 'Clerk', icon: 'target' },
+  { name: 'Fittings', icon: 'settings' },
 ];
 
 export function GuildShopkeeper(props: GuildWorkspaceProps) {
-  const [view, setView] = useState<GuildWorkspaceView>('Sell');
+  const [view, select] = useState<GuildWorkspaceView>('Sell');
+  const top = useRef<HTMLDivElement>(null);
+  function setView(next: GuildWorkspaceView) {
+    select(next);
+    top.current?.scrollIntoView({ block: 'start' });
+  }
   const { shop, guild } = props;
   const orders = guild.orders.filter((order) => order.shopId === shop.id);
   const openTreasury = () => setView('Treasury');
   const hasApproval = Boolean(shop.authority?.available);
-  return <div className={styles.workspace}>
+  const onShift = (shop.payroll?.last?.endsAt ?? 0) > Date.now() && !shop.payroll?.paused;
+  const active = shop.clerkGoal?.status === 'running';
+  const activity = shop.clerkGoal?.log.at(-1)?.text;
+  return <div className={styles.workspace} ref={top}>
     <div className={styles.workspaceBody}>
-      <GuildTreasurySummary shop={shop} />
+      {view !== 'Fittings' && <GuildTreasurySummary shop={shop} />}
       <div className={styles.workspaceTabs} aria-label="Shop management" role="group">
         {views.map(({ name, icon }) => <button key={name} type="button" aria-pressed={view === name}
           onClick={() => setView(name)}>
@@ -37,20 +48,31 @@ export function GuildShopkeeper(props: GuildWorkspaceProps) {
       </div>}
       {hasApproval && (view === 'Sell' || view === 'Buy') && <div className={styles.guide}>
         <MarketIcon name="target" />
-        <p>{shop.clerkGoal?.status === 'running' ? 'Clerk is working toward a goal' : 'Trading approved · Waiting for a goal'}</p>
-        <button type="button" onClick={() => setView('Clerk')}>{shop.clerkGoal?.status === 'running' ? 'View clerk goal' : 'Set clerk goal'}</button>
+        <p>{!onShift ? 'Trading approved · Clerk off duty' : active ? activity || 'Clerk at work'
+          : shop.clerkGoal?.status === 'paused' ? 'Goal paused' : 'Trading approved · Waiting for a goal'}</p>
+        <button type="button" onClick={() => setView('Clerk')}>{!onShift ? 'Clerk payroll' : active ? 'View clerk goal' : 'Set clerk goal'}</button>
       </div>}
       <div hidden={view !== 'Sell'}><GuildTradeDesk {...props} side="ask" openTreasury={openTreasury} /></div>
       <div hidden={view !== 'Buy'}><GuildTradeDesk {...props} side="bid" openTreasury={openTreasury} /></div>
       {view === 'Orders' && <ShopOrders {...props} orders={orders} />}
-      {view === 'Treasury' && <GuildTreasuryPanel {...props} />}
+      {view === 'Treasury' && <>
+        {hasApproval && <div className={styles.guide}><MarketIcon name="target" />
+          <p>{onShift ? 'Trading limit approved' : 'Trading limit approved · Clerk off duty'}</p>
+          <button type="button" onClick={() => setView('Clerk')}>Brief clerk →</button>
+        </div>}
+        <GuildTreasuryPanel {...props} />
+      </>}
       <div hidden={view !== 'Clerk'}><GuildClerkPanel {...props} openTreasury={openTreasury} /></div>
+      {view === 'Fittings' && <><GuildFittings key={shop.id} {...props} />
+        <GuildPacking {...props} /></>}
     </div>
   </div>;
 }
 
 function ShopOrders({ shop, guild, busy, canTrade, act, orders }: GuildWorkspaceProps & { orders: GuildWorkspaceProps['guild']['orders'] }) {
-  const fills = guild.fills.filter((fill) => fill.shopId === shop.id).slice(0, 5);
+  const fills = (guild.ownFills ?? guild.fills).filter((fill) => [fill.shopId, fill.buyerShopId, fill.sellerShopId].includes(shop.id))
+    .slice(0, 5).map((fill) => ({ ...fill, side: fill.sellerShopId === shop.id ? 'ask'
+      : fill.buyerShopId === shop.id ? 'bid' : fill.side }));
   return <div className={styles.treasuryGrid}>
     <section className={styles.workspaceCard}>
       <header><MarketIcon name="ledger" /><h3>Open orders · {orders.length}</h3></header>

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { MarketWaypoint } from './guild/guildLayout';
+import { guildPitchWaypoint, type MarketWaypoint } from './guild/guildLayout';
+import { guildWardName, guildWardPitches } from './guildPitches';
+import type { GuildShop } from './guildProtocol';
 import { MarketMap } from './MarketMap';
 import { MarketIcon } from './marketHudIcons';
-import { guildDestinations, guildDirections, guildMapDestination, marketDestinations, type MapDestination } from './marketMapDestinations';
+import { gatheringDestinations, guildDestinations, guildDirections, guildMapDestination, marketDestinations, type MapDestination } from './marketMapDestinations';
 import { mapSizes, marketMapPoint, type MapPlayer } from './marketMapDrawing';
 import { findMarketRoute } from './marketRoute';
 import styles from './marketMap.module.css';
@@ -10,16 +12,20 @@ import styles from './marketMap.module.css';
 const pins = [guildMapDestination, ...marketDestinations];
 
 type Props = {
+  shops?: readonly GuildShop[];
+  wards: readonly number[];
+  openWardIds: readonly number[];
   samplePlayer: () => MapPlayer;
   waypoint: MarketWaypoint | null;
   close: () => void;
   follow: (waypoint: MarketWaypoint | null) => void;
 };
 
-export function MarketMapPanel({ samplePlayer, waypoint, close, follow }: Props) {
+export function MarketMapPanel({ samplePlayer, waypoint, close, follow, shops, wards, openWardIds }: Props) {
   const panel = useRef<HTMLDialogElement>(null);
   const [selected, select] = useState<MarketWaypoint | null>(waypoint);
   const [player] = useState(samplePlayer);
+  const [ward, setWard] = useState(waypoint?.ward ?? 1);
   const route = useMemo(() => selected ? findMarketRoute(player, selected) : null, [player, selected]);
 
   useEffect(() => {
@@ -29,9 +35,9 @@ export function MarketMapPanel({ samplePlayer, waypoint, close, follow }: Props)
   }, []);
 
   const isSelected = (destination: MarketWaypoint) =>
-    selected?.label === destination.label && selected.x === destination.x && selected.z === destination.z;
+    selected?.ward === destination.ward && selected?.label === destination.label && selected.x === destination.x && selected.z === destination.z;
   function destinationButton(destination: MapDestination) {
-    return <button type="button" key={destination.label} className={styles.destination} aria-pressed={isSelected(destination)}
+    return <button type="button" key={`${destination.ward ?? 0}-${destination.x}-${destination.z}`} className={styles.destination} aria-pressed={isSelected(destination)}
       onClick={() => select(destination)}>
       <MarketIcon name={destination.icon} />
       <span>{destination.label}</span>
@@ -69,10 +75,25 @@ export function MarketMapPanel({ samplePlayer, waypoint, close, follow }: Props)
       </div>
       <nav className={styles.destinations} aria-label="Market destinations">
         {destinationButton(guildMapDestination)}
+        <details className={styles.guildList}>
+          <summary>Meeting places</summary>
+          {gatheringDestinations.map(destinationButton)}
+        </details>
         {marketDestinations.map(destinationButton)}
         <details className={styles.guildList}>
           <summary>Guild desks and pitches</summary>
           {guildDestinations.map(destinationButton)}
+          <label className={styles.wardPicker}>Courtyard
+            <select aria-label="Courtyard" value={ward} onChange={(event) => setWard(Number(event.target.value))}>
+              {Array.from(new Set([...openWardIds, ...wards, ward])).sort((a, b) => a - b).map((id) => <option key={id} value={id}>
+                {guildWardName(id)}{wards.includes(id) ? '' : ' · annex'}</option>)}
+            </select>
+          </label>
+          {guildWardPitches(ward).map((n) => {
+            const shop = shops?.find((entry) => entry.pitch === n);
+            const target = guildPitchWaypoint(n, shop ? `${shop.name} · Pitch ${n}` : undefined)!;
+            return destinationButton({ ...target, icon: 'stall' });
+          })}
         </details>
       </nav>
     </div>
@@ -80,7 +101,8 @@ export function MarketMapPanel({ samplePlayer, waypoint, close, follow }: Props)
       <div className={styles.selection} aria-live="polite">
         <strong>{selected?.label ?? 'Choose a destination'}</strong>
         {selected && <small>{route ? route.distance < 1.05 ? 'You’re here'
-          : selected.label === guildMapDestination.label ? guildDirections : 'Walking route ready' : 'No walking route found'}</small>}
+          : selected.label === guildMapDestination.label ? guildDirections
+            : gatheringDestinations.some(isSelected) ? 'Listen for deals and merchant news' : 'Walking route ready' : 'No walking route found'}</small>}
       </div>
       <div className={styles.actions}>
         {waypoint && <button type="button" className={styles.secondary} onClick={() => follow(null)}>Clear route</button>}

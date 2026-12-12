@@ -12,7 +12,7 @@ import type { Player, Position } from '../../free-roam/sim/types';
 import { desertSky } from '../../playground/renderers/desertSky';
 import { createNativeRig } from '../../playground/renderers/pixiRig';
 import { createSurface } from '../../playground/renderers/surface';
-import { outdoorShadow, worldPasses } from '../../playground/renderers/worldLight';
+import { outdoorShadow, shadowBias, worldPasses } from '../../playground/renderers/worldLight';
 import type { SpringFrame, SpringRenderer, SpringScenery } from '../rendererTypes';
 import { springPlayback } from './playback';
 import { mountStructureShadows } from './structureShadows';
@@ -126,27 +126,27 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
     const view = new View3D({
       camera, autoResize: true, cull: 'cpu',
       background: room?.background ?? (enhanced ? null : { skyColor: sky, groundColor: 0xffddbb }),
-      passes: worldPasses(enhanced),
+      passes: worldPasses(enhanced, true, surface.settings),
       environment: { skyColor: room?.fill ?? 0xb4d8ff, groundColor: room?.tint ?? 0xe9b7aa, intensity: room ? 1.2 : .68 },
       fog: { type: 'linear', color: room?.background ?? 0xb7d5ea, near: room ? 25 : 48, far: room ? 59 : 195 },
-      shadowQuality: 'medium',
-      shadowFilter: 'pcf-high',
+      shadowQuality: surface.shadowQuality,
+      shadowFilter: surface.shadowFilter,
     });
     surface.app.stage.addChild(view);
     surface.app.stage.eventMode = 'none';
     const dome = room || !enhanced ? undefined : desertSky(view);
     if (dome) release.push(dome.destroy);
-    const sun = new DirectionalLight({ color: room?.sun ?? 0xffebcf, intensity: room ? 1.10 : 3.22, castShadow: enhanced,
+    const sun = new DirectionalLight({ color: room?.sun ?? 0xffebcf, intensity: room ? 1.10 : 3.22, castShadow: surface.castShadow,
       shadow: room ? { bounds: Box.fromCenterSize({ x: 0, y: 6, z: 0 }, { x: 48, y: 24, z: 44 }),
-        bias: .0008, normalBias: .028 } : outdoorShadow });
+        bias: shadowBias(surface.shadowQuality, surface.shadowFilter) } : outdoorShadow(surface.shadowQuality, surface.shadowFilter) });
     sun.position.set(springSun.x, springSun.y, springSun.z);
     sun.lookAt({ x: 0, y: 0, z: 0 });
     view.root.addChild(sun);
-    const meshes = makeMeshBatches({ createTexture: makeSpringTexture, shadows: 'actors', enhanced });
+    const meshes = makeMeshBatches({ createTexture: makeSpringTexture, shadows: surface.castShadow ? 'actors' : undefined, enhanced: surface.settings.materials });
     release.push(meshes.destroy);
     release.push(meshes.tileMesh(view.root, scene.tiles, scene.heightAt));
-    release.push(mountSurfaceMeshes(view.root, scene.surfaces ?? [], enhanced ? meshes.water : undefined));
-    if (enhanced) release.push(mountStructureShadows(view.root, scene.art, new Set(scene.surfaces?.map(({ id }) => id))));
+    release.push(mountSurfaceMeshes(view.root, scene.surfaces ?? [], surface.settings.materials ? meshes.water : undefined));
+    if (surface.castShadow) release.push(mountStructureShadows(view.root, scene.art, new Set(scene.surfaces?.map(({ id }) => id))));
     release.push(meshes.staticCubes(view.root, scene.art.flatMap((group) => gateOverhead.has(group.id) ? [] : group.boxes)));
     const gate = scene.art.filter(({ id }) => gateOverhead.has(id)).map((group) => {
       const batch = meshes.staticCubes(view.root, group.boxes, 'blend');

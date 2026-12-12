@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_STEP } from '../playground/world';
-import { guildCourtDoor, guildCrossing, guildDesks, guildEntrance, guildPitches, pitchFacing } from './guild/guildLayout';
+import { guildCourtDoor, guildCrossing, guildDesks, guildEntrance, guildGoodsLane, guildPitches, pitchFacing } from './guild/guildLayout';
 import { createMarketWorld, marketPlaces, stepMarket, type MarketWorld } from './marketWorld';
 
 function go(world: MarketWorld, axis: 'x' | 'z', target: number) {
@@ -52,8 +52,11 @@ describe('Caravan Exchange streets', () => {
       const row = go(hall, 'z', place.publicPoint.z);
       expectGuildInteraction(go(row, 'x', place.publicPoint.x), place);
     }
-    for (const place of guildPitches) {
-      const aisle = go(hall, 'x', place.x);
+    const cartRoad = go(hall, 'x', guildGoodsLane.x);
+    expect(cartRoad.player.x).toBeGreaterThan(guildCourtDoor.x);
+    const court = go(cartRoad, 'z', guildGoodsLane.z);
+    for (const place of guildPitches.slice(0, 6)) {
+      const aisle = go(court, 'x', place.x);
       expectGuildInteraction(go(aisle, 'z', place.z + pitchFacing(place.pitch) * .82), place);
     }
   });

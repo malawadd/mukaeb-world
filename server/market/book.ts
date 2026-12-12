@@ -4,6 +4,7 @@ import { marketDefinition, type MarketCoin, type MarketHex, type MarketItem, typ
 import type { CreditTransaction } from './credit-chain';
 import type { GuildJournal } from './guild-book';
 import type { WindscarProcurement } from './windscar-freight';
+import type { WorldState } from './world-routes';
 
 type Player = { bag: Record<MarketItem, number>; coins: Record<MarketCoin, number>; delivered: boolean };
 type Stall = { owner: string; clerk: boolean; item: MarketItem | null; price: number | null };
@@ -26,6 +27,7 @@ export type MarketBook = {
   balanceBlocks?: Record<string, string>;
   guild?: GuildJournal;
   windscarFreight?: WindscarProcurement;
+  world?: WorldState;
   restock: { id: string; until: number } | null;
   workerAttempts: number[];
   pool: Record<MarketPool, { WIND: number; GLASS: number; netOutflow: number }>;
@@ -47,10 +49,14 @@ export function newBook(): MarketBook {
   };
 }
 
-export function player(book: MarketBook, identity: string, mode: MarketMode) {
-  return book.players[identity] ??= {
+export function playerView(book: MarketBook, identity: string, mode: MarketMode): Player {
+  return book.players[identity] ?? {
     bag: { 'storm-filter': 0, 'salt-crate': 0 }, coins: { WIND: mode === 'fixture' ? 40 * unit : 0, GLASS: 0 }, delivered: false,
   };
+}
+
+export function player(book: MarketBook, identity: string, mode: MarketMode) {
+  return book.players[identity] ??= playerView(book, identity, mode);
 }
 
 export function coins(amount: number) {
@@ -69,7 +75,7 @@ export function reserved(book: MarketBook, station: MarketSeller, now = Date.now
 }
 
 export function snapshot(book: MarketBook, identity: string, mode: MarketMode, wallet: MarketHex | null): MarketSnapshot {
-  const owner = player(book, identity, mode);
+  const owner = playerView(book, identity, mode);
   const operations = Object.values(book.operations)
     .filter((entry) => entry.owner === identity || entry.settlement.kind === 'restock').reverse();
   const unfinished = operations.filter(({ settlement }) => settlement.status === 'ready' || settlement.status === 'pending').slice(0, 16);
@@ -127,7 +133,8 @@ function saleTerms(book: MarketBook, station: MarketSeller, merchant: string):
     return { item: book.stall.item, coin: 'GLASS' as const, price: book.stall.price, seller: book.stall.owner, quantity: 1 };
   }
   const item = station === 'glasswind' ? 'storm-filter' : 'salt-crate';
-  const { coin, price } = marketDefinition.goods[item];
+  const { coin } = marketDefinition.goods[item];
+  const price = book.world?.routes[item].price ?? marketDefinition.goods[item].price;
   return { item, coin, price, seller: merchant, quantity: book.stock[item] };
 }
 
@@ -157,6 +164,7 @@ export function fulfill(book: MarketBook, mode: MarketMode, sale: Sale) {
     if (owner.coins[sale.coin] < sale.price * unit) throw new MarketError('You need more of the shop’s town currency.');
     owner.coins[sale.coin] -= sale.price * unit;
     if (sale.station === 'stall') player(book, sale.seller, mode).coins[sale.coin] += sale.price * unit;
+    else if (book.world && book.guild) book.guild.shops[sale.station].funds[sale.coin] += sale.price * unit;
   }
   if (sale.station === 'stall' && book.stall) Object.assign(book.stall, { item: null, price: null });
   else book.stock[sale.item]--;

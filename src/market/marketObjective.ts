@@ -1,4 +1,4 @@
-import { marketDefinition, type MarketSnapshot, type MarketStation } from './protocol';
+import { counterPrice, type MarketSnapshot, type MarketStation } from './protocol';
 
 type Objective = { title: string; detail: string; station: MarketStation | null; complete?: boolean };
 
@@ -11,7 +11,7 @@ export function marketObjective(state: MarketSnapshot | null): Objective {
   }
   if (state?.stock['storm-filter']) {
     const glass = Number(state.balances.GLASS);
-    if (Number.isFinite(glass) && glass < marketDefinition.goods['storm-filter'].price) {
+    if (Number.isFinite(glass) && glass < counterPrice(state, 'storm-filter')) {
       return { title: 'Exchange Marks for Seals', detail: 'Town bank', station: 'bank' };
     }
     return { title: 'Buy a storm filter', detail: 'Glasswind outfitter', station: 'glasswind' };

@@ -5,6 +5,7 @@ import { day, guildCoins, guildJournal, initialGuildMandate, ownedShop, requestO
 import { freeStock, postReviewedGuildAsk, remainingRuleUnits, termAmount } from './guild-orders';
 import { confirmedGuildFills, publicGuildOrders } from './guild-read';
 import { readGuildSaleIntent, type GuildSaleIntent } from './guild-sale-intent';
+import { requireClerkShift, shiftUnavailable } from './guild-payroll';
 
 type Proposal = Extract<GuildCommand, { type: 'propose-sale' }>;
 type SaleReply = { guildSalePlan?: GuildSalePlan; message: string; dialogueSource: 'authored' };
@@ -89,6 +90,8 @@ export function proposeGuildSale(book: MarketBook, mode: MarketMode, owner: stri
     plans[action.id] = { owner, shopId: shop.id, message, plan };
     return saleReply(message, plan);
   }
+  const shift = shiftUnavailable(shop, now);
+  if (shift) return save(shift);
   if (shop.mandate.paused && !initialGuildMandate(shop)) return save('Your clerk is paused. Resume it before preparing a market-price sale.');
   if (mode === 'testnet' && (!shop.vault || !shop.signer)) return save('The stall needs its verified vault and clerk before preparing sales.');
   const intent = readGuildSaleIntent(action.message);
@@ -111,6 +114,7 @@ export function postGuildSalePlan(book: MarketBook, mode: MarketMode, owner: str
   if (plan.status === 'posted') return saleReply(entry.message, plan);
   const shop = ownedShop(guild, owner);
   if (entry.shopId !== shop.id) throw new MarketError('This review is for another stall.');
+  requireClerkShift(shop, now);
   if (plan.expiresAt <= now) throw new MarketError('The market-price review expired. Ask the clerk to refresh it.');
   if (shop.mandate.paused && !initialGuildMandate(shop)) throw new MarketError('Your clerk is paused. Resume it before posting these listings.');
   const market = guildPriceBoard(book, guild, now);

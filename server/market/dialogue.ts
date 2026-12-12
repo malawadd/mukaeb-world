@@ -1,4 +1,4 @@
-import { marketDefinition, marketDialogueLimits, type MarketCoin, type MarketDialogueTurn, type MarketItem, type MarketSnapshot,
+import { counterPrice, marketDefinition, marketDialogueLimits, type MarketCoin, type MarketDialogueTurn, type MarketItem, type MarketSnapshot,
   type MarketStation } from '../../src/market/protocol';
 
 export type MarketDialogueIntent = 'bargain' | 'price' | 'stock' | 'restock' | 'delivery' | 'payment' | 'other';
@@ -37,7 +37,8 @@ function stockLine(item: MarketItem, count: number) {
 function outfittersLine(state: MarketSnapshot, intent: MarketDialogueIntent) {
   const item = 'storm-filter';
   const count = state.stock[item];
-  const { price, coin } = marketDefinition.goods[item];
+  const { coin } = marketDefinition.goods[item];
+  const price = counterPrice(state, item);
   const cost = priceIn(price, coin);
   const restock = 'Ask the quartermaster to restock.';
   const empty = state.operations.some(({ kind, status }) => kind === 'restock' && status === 'confirmed')
@@ -63,7 +64,8 @@ function outfittersLine(state: MarketSnapshot, intent: MarketDialogueIntent) {
 function provisionerLine(state: MarketSnapshot, intent: MarketDialogueIntent) {
   const item = 'salt-crate';
   const count = state.stock[item];
-  const { price, coin } = marketDefinition.goods[item];
+  const { coin } = marketDefinition.goods[item];
+  const price = counterPrice(state, item);
   const cost = priceIn(price, coin);
   if (intent === 'bargain') return `My price is firm at ${cost} per salt crate.${count ? '' : ' I have no crates to offer right now.'}`;
   if (intent === 'price') return `A salt crate costs ${cost}.${count ? '' : ' I’m sold out at the moment.'}`;

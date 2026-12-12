@@ -25,8 +25,8 @@ function bashirKit(): CubeArt[] {
 }
 
 function lumaKit(): CubeArt[] {
-  const saw = [beam({ x: -.70, y: .56, z: .29 }, { x: -.97, y: 1.19, z: .47 }, .15, .11, p.brass, 'tile')];
-  for (let i = 0; i < 4; i++) saw.push(craft(-.89 - i * .036, .70 + i * .113, .44 + i * .023,
+  const saw = [beam({ x: -.84, y: .56, z: .37 }, { x: -1.04, y: 1.19, z: .52 }, .15, .11, p.brass, 'tile')];
+  for (let i = 0; i < 4; i++) saw.push(craft(-.89 - i * .036, .70 + i * .113, .456 + i * .023,
     .105, .112, .066, p.chalk, 'tile', 'dressed'));
   return [
     ...saw, craft(0, 2.047, -.056, 1.39, .25, 1.21, dyed, 'cloth', 'dressed'),
@@ -42,7 +42,8 @@ function person(worker: Worker, position: Pose, working: boolean, stride: boolea
   const boxes: CubeArt[] = [], rigging = worker === 'bashir';
   const movement = reduced ? 0 : Math.sin(tick * (stride ? .244 : .112) + (rigging ? 1.21 : 0));
   paintCitizen(boxes, position, rigging ? indigo : jacket, rigging ? 0xa67560 : 0xc4936c,
-    { stride: stride ? movement * .48 : 0, wave: working ? Math.max(0, movement) * .198 : movement * .047, working });
+    { stride: stride ? movement * .48 : 0, wave: working ? Math.max(0, movement) * .198 : movement * .047,
+      working, toolHand: rigging ? 1 : -1 });
   placeBoxes(boxes, position, rigging ? bashirKit() : lumaKit());
   return orchardGroup(`crew-${worker}`, position, boxes, position.y + .88);
 }

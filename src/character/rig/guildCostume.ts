@@ -69,7 +69,7 @@ function stampCap(root: Group, p: Wardrobe) {
 }
 
 function mapVisor(root: Group, p: Wardrobe) {
-  box(root, [1.75, .20, 1.69], [0, 1.56, -.02], p.ink);
+  box(root, [1.75, .20, 1.69], [0, 1.56, 0], p.ink);
   const brim = box(root, [1.94, .09, .66], [0, 1.50, .825], '#4d9995');
   brim.rotation.x = .16;
   box(root, [1.75, .038, .046], [0, 1.46, 1.16], p.cream);
@@ -78,16 +78,16 @@ function mapVisor(root: Group, p: Wardrobe) {
   line(root, [-.56, 1.69], [-.42, 1.69], .614, .03, '#e3bd7c');
   polygon(root, [[-.82, -.09], [-.29, .055], [.59, -.11], [.72, -.24], [.19, -.35], [-.24, -.26]], .594, '#e3cea1');
   polygon(root, [[.16, -.20], [.56, -.18], [.73, -.72], [.39, -.63]], .619, '#a9c1ac');
-  line(root, [-.23, -.13], [.18, -.24], .644, .043, '#8a9b77');
+  line(root, [-.23, -.13], [.18, -.24], .655, .043, '#8a9b77');
   ring(root, .49, -.28, .682, .093, .022, '#ba8a55');
   const map = new Group();
   map.position.set(-.72, -.57, .585);
   map.rotation.z = -.13;
   root.add(map);
   polygon(map, [[-.42, -.21], [-.42, .24], [-.15, .18], [.15, .25], [.41, .16], [.41, -.27], [.15, -.19], [-.15, -.27]], 0, '#f4dfae');
-  polygon(map, [[-.15, .18], [.15, .25], [.15, -.18], [-.15, -.27]], .015, '#dabc85');
+  polygon(map, [[-.15, .17], [.15, .24], [.15, -.18], [-.15, -.27]], .015, '#dabc85');
   line(map, [-.33, -.08], [-.11, .08], .065, .041, '#568c81');
-  line(map, [-.11, .08], [.17, -.04], .065, .041, '#568c81');
+  line(map, [-.11, .08], [.17, -.04], .075, .041, '#568c81');
   line(map, [.16, -.04], [.32, .08], .065, .041, '#568c81');
   ring(map, .32, .08, .074, .055, .019, '#a45e49');
 }
@@ -134,7 +134,7 @@ function tallyHat(root: Group, p: Wardrobe) {
   box(root, [.28, .137, .05], [0, 1.77, .753], '#947296');
   ring(root, -.345, .627, .863, .228, .035, copper);
   ring(root, .365, .627, .863, .228, .035, copper);
-  line(root, [-.12, .66], [.14, .66], .875, .058, brass);
+  line(root, [-.12, .66], [.14, .66], .89, .058, brass);
   line(root, [-.57, .66], [-.79, .71], .867, .043, copper);
   line(root, [.59, .66], [.79, .71], .867, .043, copper);
 
@@ -142,7 +142,7 @@ function tallyHat(root: Group, p: Wardrobe) {
   abacus.position.set(-.64, -.54, .59);
   abacus.rotation.z = .15;
   root.add(abacus);
-  for (const x of [-.35, .35]) box(abacus, [.067, .46, .095], [x, 0, 0], oak);
+  for (const x of [-.35, .35]) box(abacus, [.067, .40, .08], [x, 0, 0], oak);
   for (const y of [-.2, .2]) box(abacus, [.78, .063, .097], [0, y, 0], oak);
   for (const [i, y] of [-.102, 0, .102].entries()) {
     box(abacus, [.675, .022, .026], [0, y, .02], copper);

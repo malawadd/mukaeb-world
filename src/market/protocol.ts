@@ -1,4 +1,6 @@
 import type { GuildClerkGoal, GuildCommand, GuildMandate, GuildOrderPreview, GuildSalePlan, GuildSnapshot } from './guildProtocol';
+import type { SpecialistId } from './marketSpecialists';
+import type { ExpediteShipment } from './worldEconomy';
 
 export const marketDefinition = {
   id: 'caravan-exchange',
@@ -16,8 +18,8 @@ export const marketDefinition = {
   },
   credit: { name: 'Caravan Mint', coin: 'WIND', amount: 100 },
   positions: {
-    glasswind: { x: -7.6, z: -2.4 },
-    windscar: { x: 6.6, z: -.6 },
+    glasswind: { x: -8.5, z: -2.4 },
+    windscar: { x: 7.5, z: -.45 },
     bank: { x: 0, z: -7.8 },
     stall: { x: -8.9, z: 6.4 },
     rack: { x: 9.7, z: 7.1 },
@@ -85,10 +87,11 @@ export type MarketSnapshot = {
   guild?: GuildSnapshot;
 };
 export type MarketCommand =
+  | ExpediteShipment
   | { type: 'guild'; action: GuildCommand }
   | { type: 'windscar-freight'; action: WindscarFreightAction }
   | { type: 'snapshot' | 'claim-stall' | 'assign-clerk' | 'deliver' | 'disconnect' }
-  | { type: 'talk'; station: MarketStation; message: string; history?: MarketDialogueTurn[] }
+  | { type: 'talk'; station: MarketStation | SpecialistId; message: string; history?: MarketDialogueTurn[] }
   | { type: 'restock'; id: string }
   | { type: 'claim-credit'; id: string }
   | { type: 'quote'; pool: MarketPool; from: MarketCoin; amount: number }
@@ -113,3 +116,7 @@ export type MarketResponse = {
   guildGoal?: GuildClerkGoal;
   windscarFreight?: WindscarFreightSnapshot;
 };
+
+export function counterPrice(state: MarketSnapshot | null, item: MarketItem) {
+  return state?.guild?.world?.routes.find(route => route.item === item)?.price ?? marketDefinition.goods[item].price;
+}

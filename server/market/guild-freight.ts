@@ -9,6 +9,7 @@ import { decodeFreightHeader, encodeFreightHeader, freightCatalog, freightEstima
   freightTimeout, freightTotal, makeFreightPayment, parseFreightPayment, paymentRequired, quoteResponse, validateFreightListing,
   type FreightAuthorization } from './guild-freight-protocol';
 import type { MarketStore } from './store';
+import { requireClerkShift } from './guild-payroll';
 
 type FreightTicket = {
   id: string; owner: string; shopId: string; authorization: FreightAuthorization; fromBlock: string;
@@ -27,6 +28,7 @@ export function practiceFreightQuote(book: MarketBook, owner: string, id: string
   const previous = quotes[shop.id];
   const fresh = requestOnce(guild, owner, id, 'freight-quote');
   if (previous && (!fresh || previous.at + day > now)) return previous;
+  requireClerkShift(shop, now);
   if (shop.mandate.paused) throw new MarketError('Resume your clerk before requesting a freight quote.');
   const quote = { id, at: now, total: freightTotal, estimate: freightEstimate };
   quotes[shop.id] = quote;
@@ -46,6 +48,7 @@ function existingTicket(store: MarketStore, guild: GuildJournal, shop: GuildShop
     store.savePayload(aliasKey(store, id), current.id);
     return current;
   }
+  requireClerkShift(shop, Date.now());
   if (shop.mandate.paused) throw new MarketError('Resume your clerk before requesting a freight quote.');
   return null;
 }

@@ -1,5 +1,5 @@
 import type { GuildItem } from '../../src/market/guildProtocol';
-import { MarketError, player, type MarketBook } from './book';
+import { MarketError, player, playerView, type MarketBook } from './book';
 import type { MarketMode } from '../../src/market/protocol';
 import type { GuildJournal } from './guild-book';
 
@@ -8,7 +8,7 @@ export type GuildStock = Partial<Record<GuildItem, number>>;
 const legacyItem = (item: GuildItem) => item === 'storm-filter' || item === 'salt-crate';
 
 export function inventory(book: MarketBook, guild: GuildJournal, owner: string, mode: MarketMode): GuildStock {
-  const legacy = player(book, owner, mode).bag;
+  const legacy = playerView(book, owner, mode).bag;
   return { ...guild.bags[owner], ...legacy };
 }
 

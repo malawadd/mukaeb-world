@@ -4,7 +4,7 @@
   --brass: #ecc788;
   --edge: #d9b37b56;
   width: 100%;
-  background: #29312b;
+  background: #142439;
 }
 .square {
   --market-view-top: clamp(4.65rem, 9.4vw, 6rem);
@@ -13,7 +13,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #b88b63;
+  background: #b88b63 url('../../assets/market/windscar-vista.webp') center 50% / cover;
 }
 .canvas, .canvas :global(.game-canvas) { position: absolute; inset: 0; overflow: hidden; }
 .canvas canvas { display: block; }
@@ -29,15 +29,15 @@
   overflow: auto;
   overscroll-behavior: contain;
   color: var(--parchment);
-  background-color: #192825;
+  background-color: #142536;
   background-image: radial-gradient(ellipse at 80% 0%, #dfb7861c, transparent 62%),
-    linear-gradient(150deg, #22312b, #182522 62%);
+    linear-gradient(150deg, #1a3348, #112030 62%);
   border: 1px solid var(--edge);
   border-block-start: 2px solid var(--station);
   border-radius: .65rem .65rem .43rem .43rem;
   box-shadow: 0 .7rem 2.4rem #20160e9e, inset 0 0 0 3px #e9c0820c;
   padding: clamp(.78rem, 2vw, 1.21rem);
-  scrollbar-color: #9c825f #202c26;
+  scrollbar-color: #9c825f #1a2f43;
   scrollbar-width: thin;
 }
 .panel[data-station='glasswind'] { --station: #8dc9b4; }
@@ -56,9 +56,15 @@
   max-height: none;
   padding: clamp(.95rem, 1.45vw, 1.45rem);
   background-image: radial-gradient(ellipse at 82% 0%, #c7935630, transparent 64%),
-    linear-gradient(150deg, #26372e, #172821 62%);
+    linear-gradient(150deg, #1c394d, #0f1e2d 62%);
 }
-.panel[data-shop-workspace='true'] > header { padding-bottom: .66rem; border-bottom: 1px solid var(--edge); }
+.panel[data-shop-workspace='true'] > header {
+  padding-bottom: .66rem; border-bottom: 1px solid var(--edge);
+  background: linear-gradient(90deg, #1e354700 0 3%, #1e334528 32%, #182d4222, #182d42 100%),
+    linear-gradient(90deg, #1b3346 0 15%, #192e43bb 42%, #15283945 70%, #1c3247cf),
+    url('../../assets/market/windscar-vista.webp') center 53% / cover;
+  text-shadow: 0 1px 5px #11212b;
+}
 .panel[data-shop-workspace='true'] h2 { font-size: clamp(1.48rem, 2.7vw, 2rem); }
 .shopName { margin: .3rem 0 0; color: #e3c892; font: 620 .86rem/1.2 var(--body); }
 .panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: .55rem; }
@@ -101,6 +107,19 @@
 .muted { margin: .55rem 0; color: var(--market-muted); font-size: .83rem; line-height: 1.4; }
 .settingsCoins { border-top: 1px solid var(--edge); margin-top: .85rem; padding-top: .65rem; display: flex; flex-wrap: wrap; gap: .7rem; }
 .settingsCoins span { display: inline-flex; gap: .25rem; align-items: center; font-size: .77rem; }
+.panel.settings[data-controls='true'] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: calc(100% - var(--market-view-top) - 4.15rem);
+  width: min(27.5rem, calc(100% - 1.4rem));
+}
+.settings > .tabs { flex-shrink: 0; }
+@media (max-height: 660px) {
+  .panel.settings[data-controls='true'] { bottom: .28rem; max-height: calc(100% - .56rem); padding: .55rem .8rem; }
+  .settings .kicker { display: none; }
+  .settings > .tabs { margin: .35rem 0; }
+}
 .inventory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .inventoryItem {
   min-width: 0;
@@ -133,7 +152,7 @@
 .panel .error { margin-top: .75rem; }
 .error button, .loading button { min-height: 2rem; padding: .3rem .62rem; white-space: nowrap; }
 .toast { position: absolute; z-index: 4; left: clamp(.7rem, 2.25vw, 2rem); bottom: 5.7rem; max-width: min(26rem, calc(100% - 1.4rem)); }
-.loading { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #202a23; border-color: var(--edge); }
+.loading { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #182f43; border-color: var(--edge); }
 @media (min-width: 761px) {
   .panel[data-shop-workspace='true']:not([data-owner-workspace='true']) {
     bottom: auto;

@@ -2,8 +2,10 @@ import { hash, shade, type CubeArt } from '../free-roam/renderers/cubeArt';
 import { lantern, windTower } from '../free-roam/renderers/spineKit';
 import { colors, craft, masonryBands } from '../free-roam/renderers/storybookKit';
 import { bankHall, marketBuildings, marketLandmarks, type MarketBuilding } from './marketLayout';
+import { exchangeHall } from './marketTreasury';
+import { roofGarden } from './marketFinials';
 
-const { pale, terra, grout, lintel, warmGlaze, deepGlaze, salt, lamp } = colors;
+const { pale, terra, grout, lintel, deepGlaze, salt, lamp } = colors;
 
 function pilaster(x: number, z: number, h: number, width: number, color: number): CubeArt[] {
   return [
@@ -31,14 +33,16 @@ function windows(x: number, y: number, z: number, count: number, spacing: number
     return [
       craft(px, y - .105, z + .045, .83 * scale, .17, .32, pale, 'stone', 'dressed'),
       craft(px, y, z, .67 * scale, .98 * scale, .13, shade(color, .82), 'tile'),
-      craft(px, y + .08, z + .07, .47 * scale, .80 * scale, .035, lintel, 'brick'),
+      craft(px, y + .08, z + .07, .47 * scale, .80 * scale, .035,
+        index % 2 ? 0xffb65b : 0x482943, index % 2 ? 'lamp' : 'brick'),
       ...[-1, 0, 1].map((slat) => craft(px + slat * .139 * scale, y + .08, z + .099, .049 * scale, .78 * scale, .029, color, 'timber')),
       craft(px, y + 1.01 * scale, z + .055, .83 * scale, .11, .22, shade(color, 1.12), 'tile', 'dressed'),
     ];
   }).flat();
 }
 
-function house({ x, z, w, d, h, color, trim, tower }: MarketBuilding): CubeArt[] {
+function house(site: MarketBuilding, distant = false): CubeArt[] {
+  const { x, z, w, d, h, color, trim, tower } = site;
   const front = z + d / 2;
   const result = [
     craft(x, 0, z, w + .12, .33, d + .14, shade(color, .75), 'brick', 'dressed'),
@@ -61,40 +65,7 @@ function house({ x, z, w, d, h, color, trim, tower }: MarketBuilding): CubeArt[]
     result.push(craft(x + side * .62, 1.99, front + .194, .22, .11, .25, shade(trim, .85), 'timber'));
   }
   if (tower) result.push(...windTower(x + w * .21, h + .19, z - d * .13, 1.9 + hash(Math.round(x), 37) * .82, color));
-  return result;
-}
-
-function exchangeHall(): CubeArt[] {
-  const { z, h, w, d, color, trim } = bankHall;
-  const front = z + d * .5;
-  const result = [
-    craft(0, 0, z, w, h, d, color, 'brick', 'dressed'),
-    craft(0, h, z, w + .21, .22, d + .23, pale, 'stone', 'dressed'),
-    craft(0, h + .22, z, w - .52, .39, d - .53, deepGlaze, 'tile', 'dressed'),
-    craft(0, h + .61, z - .23, w - 1.12, .31, d - 1.15, warmGlaze, 'tile', 'dressed'),
-    craft(0, h + .92, z - .35, w - 2.33, .45, d - 2.09, trim, 'tile', 'outcrop'),
-    craft(0, h + 1.39, z - .35, w - 4.15, .17, d - 3.35, pale, 'stone', 'dressed'),
-    craft(0, h + 1.55, z - .35, 2.62, .44, 1.8, trim, 'tile', 'outcrop'),
-    craft(0, h + 1.95, z - .35, .26, .73, .26, lamp, 'lamp', 'outcrop'),
-    craft(0, .04, front + .3, w + .36, .13, .75, pale, 'stone', 'dressed'),
-    craft(0, .16, front + .13, w + .11, .16, .62, shade(pale, .91), 'stone', 'dressed'),
-    craft(0, .2, front + .035, 3.29, 3.14, .18, deepGlaze, 'tile', 'dressed'),
-    craft(0, .34, front + .15, 2.43, 2.66, .12, lintel, 'timber', 'dressed'),
-    ...archway(0, front + .32, 2.33, 3.25, pale),
-    craft(0, 3.9, front + .12, 4.8, .20, .26, trim, 'tile', 'dressed'),
-    craft(0, 4.18, front + .12, 5.71, .10, .33, pale, 'stone', 'dressed'),
-    craft(0, 4.48, front + .08, 2.7, .9, .07, shade(deepGlaze, .78), 'tile', 'dressed'),
-    craft(0, 4.60, front + .18, .61, .61, .092, 0xe3b368, 'tile', 'dressed'),
-    craft(0, 4.70, front + .23, .41, .41, .075, trim, 'tile', 'dressed'),
-    craft(0, 4.82, front + .27, .19, .17, .052, lamp, 'lamp', 'dressed'),
-    ...windows(0, 4.56, front + .04, 2, 4.75, trim, .68),
-  ];
-  for (const side of [-1, 1]) {
-    const x = side * 3.63;
-    result.push(...pilaster(x, front, h, .83, shade(pale, .91)));
-    result.push(...windTower(x, h + .12, front - .7, 2.88, shade(color, .89)));
-    result.push(...lantern(side * 2.31, .07, front + .73, 1.18, true));
-  }
+  if (!distant) result.push(...roofGarden(site));
   return result;
 }
 
@@ -103,10 +74,10 @@ const remoteRoofs = [
   { x: -13.3, z: -24.1, w: 6.8, d: 5.4, h: 5.4, color: 0xbb8d75, trim: 0xa17670, tower: true },
   { x: -6.45, z: -22.0, w: 4.4, d: 5.8, h: 6.7, color: 0xb58a74, trim: 0xa7817b },
   { x: 4.2, z: -24.3, w: 5.6, d: 5.1, h: 7.8, color: 0xb4866e, trim: 0x8d7575, tower: true },
-  { x: 11.8, z: -23.4, w: 5.9, d: 4.5, h: 5.8, color: 0xbc8a73, trim: 0xa77e74 },
-  { x: 20.6, z: -22.8, w: 6.5, d: 6.4, h: 6.1, color: 0xb48974, trim: 0x8d7679, tower: true },
-  { x: -21.1, z: -2.0, w: 5.9, d: 6.4, h: 6.6, color: 0xa96f59, trim: 0x895f63 },
-  { x: 21.6, z: 1.0, w: 6.5, d: 5.8, h: 5.1, color: 0xb68166, trim: 0x997870 },
+  { x: -24.8, z: -23.4, w: 5.9, d: 4.5, h: 5.8, color: 0xbc8a73, trim: 0xa77e74 },
+  { x: -32.6, z: -22.8, w: 6.5, d: 6.4, h: 6.1, color: 0xb48974, trim: 0x8d7679, tower: true },
+  { x: -45.5, z: -2.0, w: 5.9, d: 6.4, h: 6.6, color: 0xa96f59, trim: 0x895f63 },
+  { x: 47.6, z: 3.0, w: 6.5, d: 5.8, h: 5.1, color: 0xb68166, trim: 0x997870 },
 ];
 
 const entrance = (() => {
@@ -122,7 +93,7 @@ const entrance = (() => {
   ];
 })();
 
-export const backdropRoofs = remoteRoofs.map((site) => ({ ...site, boxes: house(site) }));
+export const backdropRoofs = remoteRoofs.map((site) => ({ ...site, boxes: house(site, true) }));
 export const townArchitecture = [
   ...marketBuildings.map((site) => ({ ...site, z: site.z + site.d * .36, boxes: house(site) })),
   { x: bankHall.x, z: bankHall.z + bankHall.d * .38, boxes: exchangeHall() },

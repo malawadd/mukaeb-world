@@ -1,10 +1,10 @@
-import { guildCatalog, guildFillCap, type GuildClerkGoal, type GuildItem } from '../../src/market/guildProtocol';
+import { guildCatalog, guildFillCap, type GuildItemTerms, type GuildItem } from '../../src/market/guildProtocol';
 import type { MarketCoin } from '../../src/market/protocol';
 import { askIsolatedCodex } from '../integrations/model';
 import type { GuildShopState } from './guild-book';
 
 export type GoalIntent = {
-  kind: GuildClerkGoal['kind']; item: GuildItem; coin: MarketCoin | null;
+  kind: GuildItemTerms['kind']; item: GuildItem; coin: MarketCoin | null;
   quantity: number | null; limit: number | null;
 };
 

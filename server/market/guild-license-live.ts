@@ -8,8 +8,8 @@ import type { OperationStore } from '../integrations/store';
 import { walletCall } from './bank-chain';
 import { guildSignerTransaction } from './guild-bid-chain';
 import { MarketError } from './book';
-import { guildJournal } from './guild-book';
-import { guildAgent, guildChain, licenseCalls, onchainId, registrarAbi, townUnits, vaultAbi } from './guild-chain';
+import { day, guildJournal } from './guild-book';
+import { guildAgent, guildChain, licenseCalls, onchainId, registrarAbi, requireUniqueGuildIdentity, townUnits, vaultAbi } from './guild-chain';
 import { publishGuildNames } from './guild-ens';
 import { activateRegistration, ownedRegistration, refundRegistration, stageRegistration } from './guild-registration';
 import { guildBackground, guildReceipt, markGuildProof, saveWalletTicket, writeGuildSettlement } from './guild-operations';
@@ -26,16 +26,19 @@ export class GuildLicenseLive {
   constructor(readonly store: MarketStore, readonly journal: OperationStore) {}
 
   async buy(owner: string, action: License): Promise<MarketSettlement> {
-    const chain = await guildChain();
-    const loaded = this.store.change('testnet', (book) => {
+    const loaded = this.store.read('testnet', (book) => {
       const registration = stageRegistration(book, 'testnet', owner, action);
+      if (registration.phase === 'refunded') throw new MarketError('This registration has been refunded.');
       const shop = guildJournal(book, 'testnet').shops[registration.shopId];
       return { registration, shop };
     });
     const { registration, shop } = loaded;
+    if (registration.phase === 'active') return this.resume(owner, registration.id);
+    const chain = await guildChain(action.pitch);
     const expiresAt = registration.expiresAt - 23 * 60 * 60_000;
     const transactions = await licenseCalls(chain, getAddress(owner),
       { id: registration.id, shopId: shop.id, pitch: shop.pitch!, slug: shop.slug, expiresAt });
+    this.store.change('testnet', (book) => stageRegistration(book, 'testnet', owner, action, registration.expiresAt - day));
     if (!transactions.length) return this.resume(owner, action.id, chain);
     return saveWalletTicket(this.store, owner, action, transactions, expiresAt);
   }
@@ -53,7 +56,7 @@ export class GuildLicenseLive {
     if (hash) {
       const receipt = await chain.publicClient.getTransactionReceipt({ hash }).catch(() => null);
       if (receipt?.status === 'success') {
-        const event = parseEventLogs({ abi: registrarAbi, eventName: 'LicenseStarted', logs: receipt.logs, strict: true })
+        const event = parseEventLogs({ abi: chain.licenseAbi, eventName: 'LicenseStarted', logs: receipt.logs, strict: true })
           .find((log) => log.address.toLowerCase() === chain.registrar.toLowerCase()
             && log.args.licenseId === args.licenseId && log.args.owner === args.owner);
         if (event) return event;
@@ -66,7 +69,7 @@ export class GuildLicenseLive {
     // The original event stays indexed by license and wallet, including when a browser loses its submitted hash.
     for (let upper = head; upper > 0n && head - upper < 9_000n;) {
       const lower = upper > 1_500n ? upper - 1_500n : 0n;
-      const [event] = await chain.publicClient.getContractEvents({ address: chain.registrar, abi: registrarAbi,
+      const [event] = await chain.publicClient.getContractEvents({ address: chain.registrar, abi: chain.licenseAbi,
         eventName: 'LicenseStarted', args, fromBlock: lower, toBlock: upper, strict: true });
       if (event) return event;
       if (lower === 0n) break;
@@ -78,7 +81,7 @@ export class GuildLicenseLive {
     const { registration, shop, operation } = this.load(owner, id);
     if (registration.phase === 'active' && operation) return operation;
     if (!shop || registration.phase !== 'pending') throw new MarketError('This license is no longer pending.');
-    const chain = connection ?? await guildChain();
+    const chain = connection ?? await guildChain(shop.pitch ?? undefined);
     const payment = await this.purchase(chain, id, owner, hash ?? operation?.hash);
     if (!payment?.transactionHash) {
       if (operation?.status === 'pending' && !hash) return operation;
@@ -113,9 +116,12 @@ export class GuildLicenseLive {
     if ((await chain.publicClient.getBlock()).timestamp >= refundAfter) throw new MarketError('The escrow window ended. Reclaim your fee at the registrar.');
     return guildBackground(this.journal, `license:${id}`, async (context) => {
       const operator = await this.operator(chain);
+      const finalizing = context.stepState('license:finalize:hash')?.receipt || context.stepState('license:finalize')?.receipt;
+      if (!finalizing) await requireUniqueGuildIdentity(chain, getAddress(owner), label, onchainId(id));
       const names = await publishGuildNames(context, { parent: chain.parent, id: shop.id, slug: shop.slug, vault, signer: agent },
         guildSignerTransaction.bind(null, this.journal));
       await initializeClerkGas(this.journal, context, operator, agent);
+      if (!finalizing) await requireUniqueGuildIdentity(chain, getAddress(owner), label, onchainId(id));
       const { receipt } = await guildSignerTransaction(this.journal, context, operator, 'license:finalize', {
         to: chain.registrar, data: encodeFunctionData({ abi: registrarAbi, functionName: 'finalizeLicense',
           args: [onchainId(id), names.proof] }),
@@ -133,9 +139,9 @@ export class GuildLicenseLive {
   }
 
   async refund(owner: string, id: string) {
-    const { registration, operation } = this.load(owner, id);
+    const { registration, operation, shop } = this.load(owner, id);
     if (registration.phase !== 'pending') throw new MarketError('Only pending registrations may be refunded.');
-    const chain = await guildChain();
+    const chain = await guildChain(shop?.pitch ?? undefined);
     const safe = await chain.publicClient.getBlock({ blockTag: 'safe' });
     const current = await chain.publicClient.readContract({ address: chain.registrar, abi: registrarAbi,
       functionName: 'ownerLicense', args: [getAddress(owner)], blockNumber: safe.number });

@@ -1,4 +1,4 @@
-import { PostEffect } from '@pixi/3d';
+import { PostEffect, SHADOW_QUALITY_SIZE, type ShadowFilter, type ShadowQuality } from '@pixi/3d';
 import { SsaoEffect } from '@pixi/3d/extras';
 import { colorGrade } from './colorGrade';
 
@@ -13,18 +13,28 @@ class WorldGrade extends PostEffect {
   };
 }
 
-export function worldPasses(enhanced: boolean, perspective = true) {
-  if (!enhanced) return [];
-  const grade = new WorldGrade({ stage: 'afterToneMapping' });
+export function worldPasses(enhanced: boolean, perspective = true, settings?: { contact: boolean; grade: boolean }) {
+  const effects: PostEffect[] = [];
   // The depth reconstruction used by SSAO assumes perspective projection.
-  if (!perspective) return [grade];
-  const contact = new SsaoEffect({
+  if (perspective && (settings?.contact ?? enhanced)) effects.push(new SsaoEffect({
     stage: 'afterToneMapping', resolution: .5, samples: 10, radius: .62,
     maxDistance: .42, bias: .028, intensity: .85, power: 1.25, fadeDistance: [27, 56],
-  });
-  return [contact, grade];
+  }));
+  if (settings?.grade ?? enhanced) effects.push(new WorldGrade({ stage: 'afterToneMapping' }));
+  return effects;
 }
 
-export const outdoorShadow = {
-  cascades: 2 as const, maxDistance: 65, lambda: .43, bias: .00095, normalBias: .038, update: [1, 2],
-};
+// Larger filter kernels read farther across sloped surfaces. Scale the comparison
+// offset in texels and let Pixi choose the normal offset from each map's footprint.
+export function shadowBias(quality: ShadowQuality, filter: ShadowFilter) {
+  return { hard: .5, pcf: 1, 'pcf-high': 1.6 }[filter] / SHADOW_QUALITY_SIZE[quality];
+}
+
+export function marketShadow(quality: ShadowQuality, filter: ShadowFilter) {
+  // Reserve the near map for moving characters and close conversation shots.
+  return { cascades: 2 as const, maxDistance: 38, lambda: .47, bias: shadowBias(quality, filter) };
+}
+
+export function outdoorShadow(quality: ShadowQuality, filter: ShadowFilter) {
+  return { cascades: 2 as const, maxDistance: 65, lambda: .43, bias: shadowBias(quality, filter), update: [1, 2] };
+}

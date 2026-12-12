@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { guildCatalog, guildFillCap, type GuildItem, type GuildOrderPreview, type GuildSide } from '../guildProtocol';
+import { clerkSupplyBlock, guildCatalog, guildFillCap, type GuildItem, type GuildOrderPreview, type GuildSide } from '../guildProtocol';
 import { MarketIcon } from '../marketHudIcons';
 import type { MarketCoin } from '../protocol';
 import { Coin, CoinPicker, guildItems } from './guildUi';
@@ -31,8 +31,11 @@ export function GuildTradeDesk(props: GuildWorkspaceProps & { side: GuildSide; o
   const units = Number(quantity);
   const carried = guild.inventory[item] ?? 0;
   const stock = shop.stock[item] ?? 0;
-  const matches = selling ? [] : guild.orders.filter((order) => order.shopId !== shop.id && order.side === 'ask'
-    && order.item === item && order.coin === coin && order.available > 0).sort((a, b) => a.price - b.price).slice(0, 2);
+  const offers = selling ? [] : guild.orders.filter((order) => order.shopId !== shop.id && order.side === 'ask'
+    && order.item === item && order.coin === coin && order.available > 0).sort((a, b) => a.price - b.price);
+  const blockedSeller = (order: typeof offers[number]) => clerkSupplyBlock(order,
+    guild.shops.find((shop) => shop.id === order.shopId), props.mode === 'testnet');
+  const matches = offers.filter((order) => !blockedSeller(order)).slice(0, 2);
   const listed = guild.orders.filter((order) => order.shopId === shop.id && order.item === item && order.side === 'ask')
     .reduce((sum, order) => sum + order.remaining, 0);
   const freeStock = Math.max(0, stock - listed);
@@ -85,7 +88,7 @@ export function GuildTradeDesk(props: GuildWorkspaceProps & { side: GuildSide; o
         {matches.length > 0 ? <ul>{matches.map((order) => <li key={order.id}>
           <span>{guild.shops.find((entry) => entry.id === order.shopId)?.name ?? 'Guild shop'}<small>{order.available} available</small></span>
           <span><Coin coin={coin} amount={order.price} /> each</span>
-        </li>)}</ul> : <small>No {guildCatalog[item].name.toLowerCase()} listed in this currency.</small>}
+        </li>)}</ul> : <small>{offers.length ? blockedSeller(offers[0]) : `No ${guildCatalog[item].name.toLowerCase()} listed in this currency.`}</small>}
       </div>}
     </section>
     <form className={styles.orderDesk} onSubmit={(event) => {
@@ -120,7 +123,7 @@ export function GuildTradeDesk(props: GuildWorkspaceProps & { side: GuildSide; o
         <input type="number" min={1} max={guildFillCap} value={fixedPrice} onChange={(event) => setFixedPrice(event.target.value)} />
       </label>}
       <div className={styles.orderTotal}><span>{selling ? 'Sale value' : 'Funds to reserve'}</span><Coin coin={coin} amount={total || '—'} /></div>
-      {!selling && <p className={common.note}>Goods enter your stockroom when someone fills the order.</p>}
+      {!selling && <p className={common.note}>Matching goods go straight to your stockroom at your bid price.</p>}
       {feedback && <p className={styles.tradeHint}>{feedback}</p>}
       {total > guildFillCap && <p className={styles.tradeHint}>The limit per fill is {guildFillCap} town coins.</p>}
       <button type="submit" className={common.primary} disabled={!post}>{selling ? 'Post listing' : 'Place buy order'}</button>

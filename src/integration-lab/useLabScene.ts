@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { MukaebAppearance } from '../character/appearance';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { appearanceKey, type MukaebAppearance } from '../character/appearance';
+import { useWorldGraphics } from '../graphics/quality';
 import type { GameControls } from '../playground/controls';
 import { WORLD_STEP, type WorldInput } from '../playground/world';
 import { reportGuildWork } from './labGuildWork';
-import type { LabFrame, LabRenderer, PlazaArt, PlazaWorld } from './labRender';
+import type { LabFrame, PlazaArt, PlazaWorld } from './labRender';
+import { createPlazaCameras, type CameraStatus, type LabView } from './plazaCameras';
 import { createLabWorld, stepLab, type CourierRoute, type LabState, type WaymarkId } from './labWorld';
 
 const views = {
@@ -11,7 +13,7 @@ const views = {
   perspective: () => import('./labPerspective'),
 };
 
-export type LabView = keyof typeof views;
+export type { LabView };
 
 function hud<World extends PlazaWorld>({ nearby, open, route, seals }: World): Pick<World, 'nearby' | 'open' | 'route' | 'seals'> {
   return { nearby, open, route, seals };
@@ -31,24 +33,28 @@ export function usePlazaScene<World extends PlazaWorld>(
 ) {
   const [initial] = useState(model.create);
   const current = useRef(initial);
+  const cameras = useRef<ReturnType<typeof createPlazaCameras> | null>(null);
   const timestamp = useRef(0);
   const advice = useRef<{ station: World['open']; key: string; text: string; startedAt: number } | null>(null);
   const cargo = useRef(false);
   const shopWorkspace = useRef(false);
   const map = useRef<HTMLDivElement>(null);
   const input = useRef<GameControls | null>(null);
-  const [player] = useState(appearance);
+  const worldQuality = useWorldGraphics();
+  const look = appearanceKey(appearance);
+  const player = useMemo(() => appearance, [look]);
   const [nearby, setNearby] = useState(() => hud<World>(current.current));
   const [guildCall, setGuildCall] = useState<number | null>(null);
   const lastCall = useRef<number | null>(null);
   const [view, setView] = useState(initialView);
   const [conversationUnavailable, setConversationUnavailable] = useState(false);
-  const conversationRequested = firstPersonConversation && Boolean(nearby.open);
+  const conversationRequested = firstPersonConversation && Boolean(nearby.open)
+    && !model.art?.stations.find((station) => station.id === nearby.open)?.vacant;
   const conversationView = conversationRequested && !conversationUnavailable;
   const renderView = conversationView ? 'perspective' : conversationRequested && conversationUnavailable ? 'overhead' : view;
   const currentConversation = useRef(conversationView);
   const [request, setRequest] = useState(0);
-  const [graphics, setGraphics] = useState<{ view: LabView; status: 'loading' | 'ready' | 'unavailable' }>({
+  const [graphics, setGraphics] = useState<CameraStatus>({
     view: initialView, status: 'loading',
   });
   const status = graphics.view === renderView ? graphics.status : 'loading';
@@ -72,33 +78,43 @@ export function usePlazaScene<World extends PlazaWorld>(
   const setShopWorkspace = useCallback((active: boolean) => { shopWorkspace.current = active; }, []);
   const samplePlayer = useCallback(() => current.current.player, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const host = map.current!;
     const target = document.createElement('div');
     target.className = 'game-canvas';
     host.append(target);
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let alive = true, unavailable = false;
-    let renderer: LabRenderer | undefined;
     let frame = 0, balance = 0;
     let previous: number | undefined;
     let lastX: number | undefined, lastZ: number | undefined;
-    setGraphics({ view: renderView, status: 'loading' });
-    input.current?.clear();
-
-    function fail() {
-      if (!alive || unavailable) return;
-      unavailable = true;
-      cancelAnimationFrame(frame);
-      renderer?.destroy();
-      renderer = undefined;
-      input.current?.clear();
-      if (renderView === 'perspective' && currentConversation.current) setConversationUnavailable(true);
-      else setGraphics({ view: renderView, status: 'unavailable' });
+    function drawing(): LabFrame {
+      const line = advice.current;
+      const speech = line && line.station === current.current.open
+        ? { text: line.text, seconds: timestamp.current - line.startedAt } : undefined;
+      return {
+        elapsed: timestamp.current, reducedMotion: preference.matches, speech, cargo: cargo.current,
+        firstPersonConversation: currentConversation.current, shopWorkspace: shopWorkspace.current,
+      };
     }
 
-    function draw(now: number) {
-      if (!alive || unavailable || !renderer) return;
+    function updateHud() {
+      const { x, z } = current.current.player;
+      if (lastX !== x || lastZ !== z) {
+        target.setAttribute(`data-${model.attributes}-x`, String(x));
+        target.setAttribute(`data-${model.attributes}-z`, String(z));
+        lastX = x;
+        lastZ = z;
+      }
+      if (model.art?.guildWorkArea) {
+        const call = reportGuildWork(target, model.art, current.current, drawing());
+        if (lastCall.current !== call) {
+          lastCall.current = call;
+          setGuildCall(call);
+        }
+      }
+    }
+
+    function tick(now: number) {
       if (!document.hidden) {
         if (previous !== undefined) balance += Math.min(.2, (now - previous) / 1000);
         previous = now;
@@ -108,55 +124,40 @@ export function usePlazaScene<World extends PlazaWorld>(
           timestamp.current += WORLD_STEP;
           balance -= WORLD_STEP;
         }
-        const { x, z } = current.current.player;
-        if (lastX !== x || lastZ !== z) {
-          target.setAttribute(`data-${model.attributes}-x`, String(x));
-          target.setAttribute(`data-${model.attributes}-z`, String(z));
-          lastX = x;
-          lastZ = z;
-        }
-        try {
-          const line = advice.current;
-          const speech = line && line.station === current.current.open
-            ? { text: line.text, seconds: timestamp.current - line.startedAt } : undefined;
-          const drawing: LabFrame = {
-            elapsed: timestamp.current, reducedMotion: preference.matches, speech, cargo: cargo.current,
-            firstPersonConversation: currentConversation.current, shopWorkspace: shopWorkspace.current,
-          };
-          renderer.draw(current.current, drawing);
-          if (model.art?.guildWorkArea) {
-            const call = reportGuildWork(target, model.art, current.current, drawing);
-            if (lastCall.current !== call) {
-              lastCall.current = call;
-              setGuildCall(call);
-            }
-          }
-        } catch {
-          fail();
-          return;
-        }
+        updateHud();
+        pair.draw();
       } else previous = undefined;
-      if (!unavailable) frame = requestAnimationFrame(draw);
+      if (pair.ready()) frame = requestAnimationFrame(tick);
     }
 
-    async function mount() {
-      const scene = await views[renderView]();
-      if (!alive) return;
-      const instance = await scene.mount(target, player, { onUnavailable: fail }, model.art);
-      if (!alive || unavailable) { instance.destroy(); return; }
-      renderer = instance;
-      draw(performance.now());
-      if (!unavailable) setGraphics({ view: renderView, status: 'ready' });
-    }
-
-    void mount().catch(fail);
+    const pair = createPlazaCameras({
+      target, player, art: model.art, load: views,
+      world: () => current.current, frame: drawing,
+      status(next) {
+        cancelAnimationFrame(frame);
+        previous = undefined;
+        if (next.status === 'ready') {
+          updateHud();
+          frame = requestAnimationFrame(tick);
+        } else input.current?.clear();
+        if (next.status === 'unavailable' && next.view === 'perspective' && currentConversation.current) {
+          setConversationUnavailable(true);
+        } else setGraphics(next);
+      },
+    });
+    cameras.current = pair;
     return () => {
-      alive = false;
+      cameras.current = null;
       cancelAnimationFrame(frame);
-      renderer?.destroy();
+      pair.destroy();
       target.remove();
     };
-  }, [apply, model, player, renderView, request]);
+  }, [apply, model, player, worldQuality]);
+
+  useLayoutEffect(() => {
+    input.current?.clear();
+    cameras.current?.select(renderView);
+  }, [model, player, renderView, request, worldQuality]);
 
   return {
     map, input, status, view, renderView, conversationView, ...nearby,

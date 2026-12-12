@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { guildCatalog, guildFillCap, type GuildItem } from '../guildProtocol';
+import { clerkSupplyBlock, guildCatalog, guildFillCap, type GuildItem } from '../guildProtocol';
 import { MarketIcon } from '../marketHudIcons';
 import type { MarketCoin } from '../protocol';
 import { Coin, CoinPicker, guildItems, townCoins } from './guildUi';
@@ -26,6 +26,7 @@ export function GuildTreasurySummary({ shop }: Pick<GuildWorkspaceProps, 'shop'>
 export function GuildTreasuryPanel(props: GuildWorkspaceProps) {
   const { shop, act, busy, mode, canTrade } = props;
   const [coin, setCoin] = useState<MarketCoin>(() => preferredShopCoin(shop));
+  const [funded, setFunded] = useState(coin);
   const [amount, setAmount] = useState('10');
   const value = Number(amount);
   const valid = capValid(value);
@@ -45,19 +46,21 @@ export function GuildTreasuryPanel(props: GuildWorkspaceProps) {
       </div>
       <div className={common.row}>
         <button type="button" className={common.primary} disabled={blocked || !valid}
-          onClick={() => void act({ type: 'fund', id: crypto.randomUUID(), coin, amount: value })}>Fund vault</button>
+          onClick={() => void act({ type: 'fund', id: crypto.randomUUID(), coin, amount: value }).then((result) => {
+            if (result && result.settlement?.status !== 'failed') setFunded(coin);
+          })}>Fund vault</button>
         <button type="button" className={common.small} disabled={blocked || !valid || value > shop.available[coin]}
           onClick={() => void act({ type: 'withdraw', id: crypto.randomUUID(), coin, amount: value })}>Withdraw</button>
       </div>
       <p className={common.note}>{mode === 'testnet' ? 'Your wallet signs deposits and withdrawals.' : 'Deposits move coins from your purse into the shop vault.'}</p>
     </section>
-    <TradingLimits {...props} />
+    <TradingLimits key={funded} {...props} initialCoin={funded} />
   </div>;
 }
 
-function TradingLimits({ shop, act, busy, mode, canTrade }: GuildWorkspaceProps) {
+function TradingLimits({ shop, act, busy, mode, canTrade, guild, initialCoin }: GuildWorkspaceProps & { initialCoin: MarketCoin }) {
   const authority = shop.authority;
-  const [coin, setCoin] = useState<MarketCoin>(() => preferredShopCoin(shop));
+  const [coin, setCoin] = useState(initialCoin);
   const [budget, setBudget] = useState(() => String(authority?.approved[coin] ?? shop.mandate.budget[coin]));
   const entries = authority?.items ?? [];
   const [caps, setCaps] = useState(() => limitsFor(coin));
@@ -65,6 +68,15 @@ function TradingLimits({ shop, act, busy, mode, canTrade }: GuildWorkspaceProps)
   const chosen = guildItems.filter((item) => caps[item] !== undefined);
   const valid = budget.trim() !== '' && capValid(limit, 0)
     && (limit === 0 || chosen.length > 0 && chosen.every((item) => capValid(Number(caps[item]))));
+  const prices: Partial<Record<GuildItem, string>> = {};
+  const shops = new Map(guild.shops.map((seller) => [seller.id, seller]));
+  for (const order of guild.orders) {
+    const seller = shops.get(order.shopId);
+    if (order.side !== 'ask' || order.coin !== coin || order.shopId === shop.id || order.available <= 0
+      || (order.expiresAt > 0 && order.expiresAt <= Date.now()) || !capValid(order.price) || seller?.status !== 'active' || seller.packed
+      || clerkSupplyBlock(order, seller, mode === 'testnet')) continue;
+    prices[order.item] = String(Math.min(order.price, Number(prices[order.item] ?? Infinity)));
+  }
 
   function limitsFor(value: MarketCoin) {
     return Object.fromEntries(entries.filter((entry) => entry.coin === value)
@@ -87,7 +99,14 @@ function TradingLimits({ shop, act, busy, mode, canTrade }: GuildWorkspaceProps)
     } });
   }}>
     <header><MarketIcon name="register" /><h3>Clerk trading limits</h3></header>
-    <p className={common.note}>Set how much the clerk can spend and the most it can pay per item.</p>
+    <div className={common.row}>
+      <button className={common.small} type="button" disabled={!Object.keys(prices).length || (!limit && shop.available[coin] < 1)} onClick={() => {
+        setCaps(prices);
+        if (!limit) setBudget(String(Math.min(10, Math.floor(shop.available[coin]))));
+      }}>Use shelf prices</button>
+      <small className={common.note}>{!Object.keys(prices).length ? `No eligible sellers in ${coin}.`
+        : !limit && shop.available[coin] < 1 ? `Fund the vault in ${coin} first.` : 'Preview the lowest asks as price limits.'}</small>
+    </div>
     <div className={styles.fieldPair}>
       <label className={common.field}>Spending limit<input type="number" min={0} max={guildFillCap} value={budget}
         onChange={(event) => setBudget(event.target.value)} /></label>

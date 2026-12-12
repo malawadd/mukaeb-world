@@ -1,4 +1,5 @@
-import { guildPitchCount, type GuildCommand, type GuildShop } from '../../src/market/guildProtocol';
+import type { GuildCommand, GuildShop } from '../../src/market/guildProtocol';
+import { guildOpenWards, guildWardName, guildWardOf } from '../../src/market/guildPitches';
 import type { MarketMode } from '../../src/market/protocol';
 import { MarketError, player, reserved, type MarketBook } from './book';
 import { day, guildJournal, guildLicenseFee, newShop, requestOnce, type GuildJournal } from './guild-book';
@@ -7,7 +8,13 @@ import { moveStock } from './guild-inventory';
 type License = Extract<GuildCommand, { type: 'license' }>;
 type Identity = Pick<GuildShop, 'ens' | 'clerkEns' | 'vault' | 'signer' | 'receipts'>;
 
-function pitchLocation(pitch: number) { return `Caravan Stall ${pitch}`; }
+function pitchLocation(pitch: number) { return `${guildWardName(guildWardOf(pitch))} · Pitch ${pitch}`; }
+
+function requireOpenWard(guild: GuildJournal, pitch: number) {
+  if (!Number.isInteger(pitch) || pitch < 1 || !guildOpenWards(Object.values(guild.shops)).includes(guildWardOf(pitch))) {
+    throw new MarketError('Choose a pitch in an open Guild ward.');
+  }
+}
 
 export function stageRegistration(book: MarketBook, mode: MarketMode, owner: string,
   action: Omit<License, 'type'>, now = Date.now()) {
@@ -18,12 +25,10 @@ export function stageRegistration(book: MarketBook, mode: MarketMode, owner: str
   if (name.length < 3 || name.length > 40 || slug.length < 3 || slug.length > 40 || /[\u0000-\u001f]/.test(name)) {
     throw new MarketError('Give the shop a short name with at least three letters or numbers.');
   }
-  if (!Number.isInteger(action.pitch) || action.pitch < 1 || action.pitch > guildPitchCount) {
-    throw new MarketError('Choose one of the six Guild stall pitches.');
-  }
   if (!requestOnce(guild, owner, action.id, { type: 'license', name, pitch: action.pitch })) {
     return ownedRegistration(guild, owner, action.id);
   }
+  requireOpenWard(guild, action.pitch);
   const entries = Object.values(guild.shops);
   const prior = entries.find((shop) => shop.owner === owner);
   if (prior) throw new MarketError(prior.status === 'pending' ? 'Resume your existing registration at the desk.'
@@ -85,8 +90,8 @@ export function stageLegacyMigration(book: MarketBook, mode: MarketMode, owner: 
   syncLegacyStall(book, guild);
   const shop = guild.shops['legacy-stall'];
   if (!shop?.legacy || shop.owner !== owner || book.stall?.owner !== owner) throw new MarketError('Only the existing stall owner can migrate it.');
-  if (!Number.isInteger(pitch) || pitch < 1 || pitch > guildPitchCount) throw new MarketError('Choose one of the six Guild stall pitches.');
   if (!requestOnce(guild, owner, id, { type: 'migrate', pitch })) return { shop, registration: ownedRegistration(guild, owner, id) };
+  requireOpenWard(guild, pitch);
   if (shop.registrationId || shop.vault) throw new MarketError('Resume the existing stall migration at the registrar.');
   if (Object.values(guild.shops).some((entry) => entry.pitch === pitch)) throw new MarketError('That pitch has already been taken.');
   const registration = { id, owner, shopId: shop.id, expiresAt: now + day, phase: 'pending' as const };

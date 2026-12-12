@@ -9,7 +9,7 @@ const cedar = 0x754934, reed = 0xc6a267, jade = 0x358483, copper = 0xae6648;
 const workerColors: Record<VillageStop, number> = { weaver: copper, guest: 0x4b7090, market: jade };
 
 function crate(color = 0xc69850) {
-  return [box(0, .61, .77, .70, .42, .61, cedar), box(0, .98, .77, .74, .082, .65, reed),
+  return [box(0, .61, .77, .70, .42, .61, cedar), box(0, .96, .77, .74, .102, .65, reed),
     ...[-.20, 0, .20].map((x) => box(x, 1.03, .79, .16, .15, .19, color))];
 }
 
@@ -27,13 +27,10 @@ function worker(id: VillageStop, world: SpringWorld, reduced: boolean): PropGrou
   const motion = reduced ? 0 : Math.sin(world.tick * (walk ? .16 : .081));
   const boxes: CubeArt[] = [];
   const hauling = walk && (id !== 'weaver' || world.village.mat !== 'carried');
+  const load = !hauling ? undefined : id === 'weaver' ? matRoll() : crate(id === 'market' ? 0xe5a54b : 0x82a557);
   paintCitizen(boxes, { x, y, z, yaw }, workerColors[id], 0xd4ab88,
     { stride: walk ? motion * .57 : 0, wave: speaking ? .18 : motion * .14, working: !walk && !speaking,
-      seated: id === 'guest' && !walk && at.station === 2 && world.village.mat === 'hung', carrying: hauling });
-  if (hauling) {
-    const load = id === 'weaver' ? matRoll() : crate(id === 'market' ? 0xe5a54b : 0x82a557);
-    placeBoxes(boxes, { x, y, z, yaw }, load);
-  }
+      seated: id === 'guest' && !walk && at.station === 2 && world.village.mat === 'hung', load });
   return { id: `spring-worker-${id}`, x, y, z, boxes };
 }
 
@@ -80,8 +77,7 @@ function porter(world: SpringWorld, reduced: boolean): PropGroup[] {
   if (!at) return [];
   const y = springHeightAt(at.x, at.z), pose = { ...at, y }, boxes: CubeArt[] = [];
   paintCitizen(boxes, pose, 0xad8050, 0xcda181,
-    { stride: reduced ? 0 : Math.sin(world.tick * .16) * .59, wave: 0, carrying: true });
-  placeBoxes(boxes, pose, crate(world.branch === 'orchard' ? 0xf5a956 : 0xa2ac63));
+    { stride: reduced ? 0 : Math.sin(world.tick * .16) * .59, wave: 0, load: crate(world.branch === 'orchard' ? 0xf5a956 : 0xa2ac63) });
   return [{ ...pose, id: 'spring-produce-porter', boxes }];
 }
 

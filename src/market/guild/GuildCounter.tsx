@@ -1,3 +1,4 @@
+import { guildWardName, guildWardOf } from '../guildPitches';
 import { useEffect, useState } from 'react';
 import { recoverMarketHash } from '../client';
 import { useExpiry } from '../marketControls';
@@ -5,11 +6,12 @@ import type { MarketHex, MarketSettlement } from '../protocol';
 import type { MarketSession } from '../useMarketSession';
 import { GuildClerkWelcome } from './GuildClerkWelcome';
 import { guildDeskClerks, isGuildDesk } from './guildDeskClerks';
-import { guildPlaces, guildWorkBays, type GuildStation } from './guildLayout';
+import { guildWorkBays, type GuildStation } from './guildLayout';
 import { GuildOrders } from './GuildOrders';
 import { GuildDirectory, GuildLedger } from './GuildRecords';
 import { GuildRegistrar } from './GuildRegistrar';
 import { GuildShopkeeper } from './GuildShopkeeper';
+import { GuildPacking } from './GuildPacking';
 import { Item, Pin, Receipt, ShopIdentity, type GuildAction, type MarkWaypoint } from './guildUi';
 import styles from './guild.module.css';
 
@@ -49,7 +51,10 @@ export function GuildCounter({ station, session, onWaypoint, speak }: {
       announce(settled?.message ?? settled?.settlement?.message ?? settlement.message);
       return settled ?? response;
     }
-    announce(response?.message ?? settlement?.message);
+    if (response?.guildGoal && action.type === 'start-goal') {
+      setNotice('');
+      if (response.message) speak?.(response.message);
+    } else announce(response?.message ?? settlement?.message);
     return response;
   };
 
@@ -63,7 +68,7 @@ export function GuildCounter({ station, session, onWaypoint, speak }: {
   };
   const { busy, mode } = session;
   const canTrade = mode === 'fixture' || Boolean(state.wallet && guild.live);
-  const pitch = guildPlaces.find((place) => place.id === station)?.pitch;
+  const pitch = station.startsWith('guild-pitch-') ? Number(station.slice('guild-pitch-'.length)) : undefined;
   const shop = pitch ? guild.shops.find((entry) => entry.pitch === pitch) : undefined;
   const owned = guild.own?.id === shop?.id && guild.own?.status === 'active' ? guild.own : null;
   const registrar = <GuildRegistrar guild={guild} busy={busy} mode={mode} wallet={state.wallet}
@@ -84,7 +89,11 @@ export function GuildCounter({ station, session, onWaypoint, speak }: {
     </> : station === 'guild-directory' ? <GuildDirectory guild={guild} mark={mark} />
       : station === 'guild-board' ? <GuildOrders guild={guild} act={act} busy={busy} canTrade={canTrade} mark={mark} />
         : station === 'guild-ledger' ? <GuildLedger guild={guild} />
-          : owned ? <>
+          : shop?.packed ? <div className={styles.stack}>
+            <h3>The stall is packed</h3>
+            {owned ? <GuildPacking shop={owned} act={act} busy={busy} canTrade={canTrade} />
+              : <p className={styles.note}>Its keeper holds this pitch and can open the counter again.</p>}
+          </div> : owned ? <>
             <GuildShopkeeper shop={owned} guild={guild} act={act} busy={busy} mode={mode} canTrade={canTrade} />
             <ShopIdentity shop={owned} />
           </> : shop?.status === 'active' ? <>
@@ -95,7 +104,7 @@ export function GuildCounter({ station, session, onWaypoint, speak }: {
             <ShopIdentity shop={shop} />
             {shop.mine && <Pin waypoint={registrarWaypoint} mark={mark}>Resume at Registrar</Pin>}
           </div> : <div className={styles.stack}>
-            <div className={styles.emblem}><div><span>Guild Court</span><strong>Vacant pitch</strong></div><b>Pitch {pitch}</b></div>
+            <div className={styles.emblem}><div><span>{guildWardName(guildWardOf(pitch!))}</span><strong>Vacant pitch</strong></div><b>Pitch {pitch}</b></div>
             <Pin waypoint={registrarWaypoint} mark={mark} />
             <p className={styles.note}>The Registrar handles stall licenses inside the Guild.</p>
           </div>}

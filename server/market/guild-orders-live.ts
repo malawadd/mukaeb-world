@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getAddress, type Hex } from 'viem';
 import type { GuildCommand } from '../../src/market/guildProtocol';
+import { isMarketSpecialist } from '../../src/market/marketSpecialists';
 import type { MarketSettlement } from '../../src/market/protocol';
 import { OperationPending, ProviderFailure } from '../integrations/provider';
 import type { OperationStore } from '../integrations/store';
@@ -45,6 +46,10 @@ export class GuildOrdersLive {
   bid(owner: string, action: Post, expiresAt?: number) { return this.bids.bid(owner, action, undefined, expiresAt); }
 
   cancel(owner: string, action: Cancel) { return this.bids.cancel(owner, action); }
+
+  async match(owner: string, id: string) {
+    return this.bids.fill(owner, id, await guildChain());
+  }
 
   async agent(owner: string, id: string): Promise<string> {
     const chain = await guildChain();
@@ -142,7 +147,7 @@ export class GuildOrdersLive {
       const guild = guildJournal(book, 'testnet');
       const now = Date.now();
       const clerkPending = new Set(Object.values(guild.clerkGoals ?? {}).map((goal) => goal.pending?.action.id));
-      const candidates = Object.values(guild.reservations).filter((candidate) => candidate.phase === 'issued'
+      const candidates = Object.values(guild.reservations).filter((candidate) => candidate.phase === 'issued' && !candidate.matchedAskId
         && !clerkPending.has(candidate.id)
         && (candidate.actor === owner || candidate.expiresAt <= now && guild.orders[candidate.orderId]?.side === 'ask'));
       const bids = Object.values(guild.orders).filter((order) => order.side === 'bid' && !order.closed && order.remaining > 0);
@@ -150,7 +155,8 @@ export class GuildOrdersLive {
       const cancellations = bids.filter((order) => !clerkPending.has(order.id)).flatMap((order) => {
         const manager = guild.shops[order.shopId]?.owner;
         const expired = order.expiresAt <= now;
-        const expiredNpc = expired && (manager === guildNpcOwner || manager === 'guild:windscar');
+        const expiredNpc = expired && (manager === guildNpcOwner || manager === 'guild:windscar'
+          || isMarketSpecialist(order.shopId) && manager === `guild:${order.shopId}`);
         return manager && (expiredNpc || manager === owner && (expired || order.releaseId)) ? [{ order, manager, expired }] : [];
       }).slice(0, 2);
       const pendingBid = owned.find((order) => order.pending && !order.releaseId && order.expiresAt > now && !clerkPending.has(order.id));

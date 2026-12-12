@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
+import { validOverrides, worldDefaults, type Overrides } from './worldSettings';
 
 export type GraphicsMode = 'auto' | 'low' | 'high';
 type Tier = Exclude<GraphicsMode, 'auto'>;
 const storageKey = 'mukaeb-world:graphics-quality:v1';
+const overridesKey = 'mukaeb-world:world-graphics:v1';
 const listeners = new Set<() => void>();
 
 function readMode(): GraphicsMode {
@@ -13,7 +15,7 @@ function readMode(): GraphicsMode {
   return 'auto';
 }
 
-function initialTier(): Tier {
+export function initialTier(): Tier {
   if (typeof navigator === 'undefined') return 'high';
   const { hardwareConcurrency: cores, deviceMemory: memory } = navigator as Navigator & { deviceMemory?: number };
   if ((cores > 0 && cores <= 4) || (memory && memory <= 4)) return 'low';
@@ -22,18 +24,39 @@ function initialTier(): Tier {
 
 let mode = readMode();
 let automatic = initialTier();
+let overrides: Overrides = {};
+try { overrides = validOverrides(JSON.parse(localStorage.getItem(overridesKey) ?? '{}')); }
+catch { /* Private browsing or an invalid saved setting. */ }
+
+function snapshot() {
+  const enhanced = graphicsTier() === 'high';
+  return { enhanced, overrides, settings: { ...worldDefaults(enhanced), ...overrides } };
+}
+
+let world = snapshot();
+function publish() {
+  world = snapshot();
+  listeners.forEach(listener => listener());
+}
+
+export function worldGraphics() { return world; }
+export function useWorldGraphics() { return useSyncExternalStore(subscribe, worldGraphics); }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
 
-export function setGraphicsMode(next: GraphicsMode) {
+export function setGraphicsMode(next: GraphicsMode, changes: Overrides = {}) {
+  if (next === 'auto' && (mode !== next || !Object.keys(changes).length)) automatic = initialTier();
   mode = next;
-  if (next === 'auto') automatic = initialTier();
-  try { localStorage.setItem(storageKey, next); }
-  catch { /* The selected mode still applies for this page. */ }
-  listeners.forEach(listener => listener());
+  overrides = validOverrides(changes);
+  try {
+    localStorage.setItem(storageKey, next);
+    if (Object.keys(overrides).length) localStorage.setItem(overridesKey, JSON.stringify(overrides));
+    else localStorage.removeItem(overridesKey);
+  } catch { /* The selected mode still applies for this page. */ }
+  publish();
 }
 
 export function graphicsTier(): Tier {
@@ -74,7 +97,7 @@ export function createQualityMonitor() {
     frames = 0;
     if (slowWindows === 2) {
       automatic = 'low';
-      listeners.forEach(listener => listener());
+      publish();
     }
   };
 }

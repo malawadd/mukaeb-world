@@ -1,5 +1,7 @@
 import { createWalletClient, getAddress, http, parseAbi, parseEventLogs, type Address } from 'viem';
 import { sepolia } from 'viem/chains';
+import { pitchesPerWard } from '../../src/market/guildPitches';
+import { isMarketSpecialist } from '../../src/market/marketSpecialists';
 import { ProviderFailure, type ProviderContext } from '../integrations/provider';
 import { sepoliaContext, sepoliaTransaction, type SepoliaSigner } from '../integrations/signing/sepolia';
 import type { OperationStore } from '../integrations/store';
@@ -33,9 +35,11 @@ export async function verifiedVault(chain: Chain, shop: GuildShopState) {
     publicClient.readContract({ ...call, functionName: 'active' }),
     publicClient.readContract({ address: vault, abi: vaultAbi, functionName: 'owner' }),
   ]);
-  const operatorShop = shop.id === 'glasswind' && shop.owner === guildNpcOwner || shop.id === 'windscar' && shop.owner === 'guild:windscar';
+  const operatorShop = shop.id === 'glasswind' && shop.owner === guildNpcOwner
+    || (shop.id === 'windscar' || isMarketSpecialist(shop.id)) && shop.owner === `guild:${shop.id}`;
   if (operatorShop && !shop.signer) throw new ProviderFailure('The Guild has not registered this shop’s clerk.', 'denied');
-  const issuer = operatorShop ? chain.operator : chain.registrar;
+  const shopRegistrar = shop.pitch !== null && shop.pitch > pitchesPerWard && chain.wardRegistrar ? chain.wardRegistrar : chain.baseRegistrar;
+  const issuer = operatorShop ? chain.operator : shopRegistrar;
   const controller = operatorShop ? chain.operator : getAddress(shop.owner);
   if (registrar !== issuer || operator !== chain.operator || !active || owner !== controller) {
     throw new ProviderFailure('The vault is outside the configured Guild registrar or ownership policy.', 'denied');

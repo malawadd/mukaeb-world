@@ -1,10 +1,11 @@
-import { guildCatalog, type GuildClerkGoal, type GuildClerkLog, type GuildCommand, type GuildGoalCommand } from '../../src/market/guildProtocol';
+import { guildCatalog, guildStrategies, type GuildClerkGoal, type GuildClerkLog, type GuildCommand, type GuildGoalCommand } from '../../src/market/guildProtocol';
 import type { MarketMode } from '../../src/market/protocol';
 import { MarketError, type MarketBook } from './book';
 import { day, guildJournal, ownedShop, requestOnce, type GuildJournal, type GuildShopState } from './guild-book';
 import { broadGuildStockRequest, interpretGuildGoal } from './guild-goal-intent';
 import { goalAvailability, goalProgress, goalTerms, starterGoalTerms, type GoalTrade } from './guild-goal-market';
 import { answerGuildClerk, guildClerkQuestion } from './guild-goal-status';
+import { reviewStrategy, strategyIntent, strategyTrade } from './guild-strategy';
 import type { MarketStore } from './store';
 
 type Proposal = Extract<GuildGoalCommand, { type: 'propose-goal' }>;
@@ -13,7 +14,7 @@ type Interpretation = Awaited<ReturnType<typeof interpretGuildGoal>>;
 type GoalReply = { guildGoal?: GuildClerkGoal; message: string; dialogueSource?: 'ai' | 'authored' };
 export type GuildGoalRecord = {
   owner: string; shopId: string; message: string; source: Interpretation['source']; goal?: GuildClerkGoal;
-  draftUntil: number; listings: string[]; deliveries: string[]; attempts: number;
+  draftUntil: number; listings: string[]; bids?: string[]; deliveries: string[]; attempts: number;
   pending?: { action: GoalTrade; text: string };
 };
 
@@ -51,7 +52,9 @@ function saveProposal(book: MarketBook, mode: MarketMode, owner: string, action:
     requestOnce(guild, owner, `goal-proposal:${action.id}`, { message: action.message.trim() });
     return reply(existing);
   }
-  const terms = interpretation.intent ? goalTerms(book, guild, shop, mode, interpretation.intent, now)
+  const strategy = strategyIntent(action.message);
+  const terms = strategy ? reviewStrategy(shop, strategy)
+    : interpretation.intent ? goalTerms(book, guild, shop, mode, interpretation.intent, now)
     : broadGuildStockRequest(action.message) ? starterGoalTerms(book, guild, shop, mode, action.message, now)
       : 'Give me one goal, like “keep 4 rough hide stocked at up to 3 GLASS” or “sell 2 copper ore for at least 2 GLASS.”';
   if (typeof terms === 'string') return { message: terms, dialogueSource: interpretation.source };
@@ -59,6 +62,17 @@ function saveProposal(book: MarketBook, mode: MarketMode, owner: string, action:
   const record: GuildGoalRecord = { owner, shopId: shop.id, message: '', source: interpretation.source,
     draftUntil: now + goalDraftLife, listings: [], deliveries: [], attempts: 0 };
   (guild.clerkGoals ??= {})[action.id] = record;
+  if (terms.kind === 'strategy') {
+    const strategy = guildStrategies[terms.strategy];
+    record.goal = { ...terms, id: action.id, summary: strategy.description, status: 'draft',
+      quantity: maxGoalTrades, expiresAt: record.draftUntil, progress: 0, log: [] };
+    const unavailable = goalAvailability(shop, mode, terms, now);
+    const next = strategyTrade(book, guild, shop, record, terms, mode, now, 'preview');
+    record.goal.preview = 'wait' in next ? next.wait : next.text;
+    record.goal.reason = unavailable;
+    record.message = unavailable ?? record.goal.preview;
+    return reply(record);
+  }
   const { kind, quantity, item, limit, coin } = terms;
   const name = guildCatalog[item].name.toLowerCase();
   const summary = kind === 'stock' ? `Stock ${quantity} ${name}. Pay up to ${limit} ${coin} each.`
@@ -74,6 +88,9 @@ export async function proposeGuildGoal(store: MarketStore, mode: MarketMode, own
   interpret = interpretGuildGoal, time = Date.now): Promise<GoalReply> {
   const question = guildClerkQuestion(action.message);
   if (question) return { message: store.read(mode, (book) => answerGuildClerk(book, mode, owner, question, time())), dialogueSource: 'authored' };
+  if (strategyIntent(action.message)) {
+    return store.change(mode, (book) => saveProposal(book, mode, owner, action, { intent: null, source: 'authored' }, time()));
+  }
   const prepared = store.read(mode, (book) => {
     const now = time();
     const guild = guildJournal(book, mode, now);

@@ -1,9 +1,11 @@
 import { useId, useState } from 'react';
 import { guildLicenseFee, type GuildSnapshot } from '../guildProtocol';
 import type { MarketMode, MarketSettlement } from '../protocol';
-import { guildPitchWaypoint, guildPitches } from './guildLayout';
+import { guildPitchWaypoint } from './guildLayout';
+import { guildOpenWards, guildWardName, guildWardOf, guildWardPitches } from '../guildPitches';
 import { Coin, Pin, Receipt, ShopIdentity, type GuildAction, type MarkWaypoint } from './guildUi';
 import styles from './guild.module.css';
+import { GuildPacking } from './GuildPacking';
 
 type Props = {
   guild: GuildSnapshot; busy: boolean; mode: MarketMode; wallet: string | null;
@@ -13,19 +15,29 @@ type Props = {
 export function GuildRegistrar({ guild, busy, mode, wallet, act, mark, connect, preferredPitch, settlement }: Props) {
   const [name, setName] = useState('');
   const [chosen, setChosen] = useState(preferredPitch);
+  const [ward, setWard] = useState(preferredPitch ? guildWardOf(preferredPitch) : 1);
   const field = useId();
   const { own } = guild;
   const taken = new Map(guild.shops.map((shop) => [shop.pitch, shop.status]));
-  const pitch = chosen && !taken.has(chosen) ? chosen : undefined;
+  const wards = guildOpenWards(guild.shops);
+  const activeWard = wards.includes(ward) ? ward : wards[0];
+  const liveLimit = guild.licensePitchLimit ?? Infinity;
+  const pitch = chosen && guildWardOf(chosen) === activeWard && !taken.has(chosen) && chosen <= liveLimit ? chosen : undefined;
   const migration = own?.id === 'legacy-stall';
   const available = mode === 'fixture' || Boolean(wallet && guild.live);
-  const pitches = <fieldset className={styles.pitches}>
+  const pitches = <div className={styles.stack}>
+    <label className={styles.field}>Market ward<select value={activeWard} onChange={(event) => {
+      setWard(Number(event.target.value)); setChosen(undefined);
+    }}>{wards.map((number) => <option key={number} value={number}>{guildWardName(number)} · Ward {number}</option>)}</select></label>
+    <fieldset className={styles.pitches}>
     <legend>Choose a pitch</legend>
-    {guildPitches.map(({ pitch: number }) => <button className={styles.pitch} type="button" key={number}
-      aria-pressed={pitch === number} disabled={taken.has(number ?? null)} onClick={() => setChosen(number)}>
-      <b>{number}</b><span>{taken.get(number ?? null) === 'pending' ? 'Reserved' : taken.has(number ?? null) ? 'Taken' : 'Vacant'}</span>
+    {guildWardPitches(activeWard).map((number) => <button className={styles.pitch} type="button" key={number}
+      aria-pressed={pitch === number} disabled={taken.has(number) || number > liveLimit} onClick={() => setChosen(number)}>
+      <b>{number}</b><span>{taken.get(number) === 'pending' ? 'Reserved' : taken.has(number) ? 'Taken' : number > liveLimit ? 'Unissued' : 'Vacant'}</span>
     </button>)}
-  </fieldset>;
+    </fieldset>
+    {guildWardPitches(activeWard)[0] > liveLimit && <small>Expanded Sepolia wards await registrar deployment.</small>}
+  </div>;
 
   if (own) return <div className={styles.stack}>
     <div className={styles.emblem} data-state={own.status}>
@@ -33,6 +45,7 @@ export function GuildRegistrar({ guild, busy, mode, wallet, act, mark, connect, 
       <b>{own.pitch ? `Pitch ${own.pitch}` : 'Caravan Stall'}</b>
     </div>
     <ShopIdentity shop={own} />
+    {own.status === 'active' && own.pitch !== null && <GuildPacking shop={own} act={act} busy={busy} canTrade={available} />}
     {own.status === 'pending' ? <>
       <p className={styles.note}>{migration ? 'The Guild is moving your existing stall without a new license fee.'
         : 'Your pitch is reserved while the Guild verifies its shop and clerk names.'}</p>

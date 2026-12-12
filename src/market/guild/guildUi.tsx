@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { guildCatalog, type GuildCommand, type GuildItem, type GuildShop } from '../guildProtocol';
 import { MarketIcon } from '../marketHudIcons';
+import { isMarketSpecialist, marketSpecialists } from '../marketSpecialists';
 import { marketDefinition, type MarketCoin, type MarketReceipt, type MarketResponse } from '../protocol';
 import { guildFreight, guildPitchWaypoint, type MarketWaypoint } from './guildLayout';
 import styles from './guild.module.css';
@@ -18,6 +19,10 @@ export function acquisitionWaypoint(item: GuildItem): MarketWaypoint {
 
 export function shopWaypoint(shop: GuildShop): MarketWaypoint | undefined {
   if (shop.pitch) return guildPitchWaypoint(shop.pitch, shop.name);
+  if (isMarketSpecialist(shop.id)) {
+    const { x, z } = marketSpecialists[shop.id];
+    return { x, z, label: shop.name };
+  }
   if (shop.id === 'legacy-stall') return { ...marketDefinition.positions.stall, label: shop.name };
   const district = shop.id.includes('glasswind') ? 'glasswind' : shop.id.includes('windscar') ? 'windscar' : null;
   return district ? { ...marketDefinition.positions[district], label: shop.name } : undefined;

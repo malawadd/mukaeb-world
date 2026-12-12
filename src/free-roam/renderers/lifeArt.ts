@@ -17,12 +17,13 @@ type ViewWindow = (x: number, z: number, radius?: number, y?: number) => boolean
 
 type Gesture = {
   stride: number; wave: number; seated?: boolean; carrying?: boolean; working?: boolean; lantern?: boolean;
-  speech?: ResolvedPose;
+  speech?: ResolvedPose; headwear?: readonly CubeArt[]; toolHand?: -1 | 1; load?: readonly CubeArt[];
 };
 
 export function paintCitizen(parts: CubeArt[], position: Position & { yaw: number }, color: number, face: number, gesture: Gesture, small = false) {
   const h = small ? 1.33 : 1.92;
-  const { stride, wave, seated, carrying, working, lantern, speech } = gesture;
+  const { stride, wave, seated, working, lantern, speech, load } = gesture;
+  const carrying = gesture.carrying || Boolean(load);
   const seat = seated ? -.26 : 0;
   const shiftX = (speech?.body.position[0] ?? 0) * .56;
   const shiftZ = ((speech?.body.position[2] ?? 0) + (speech?.body.rotation[0] ?? 0) * .23) * .56;
@@ -35,7 +36,7 @@ export function paintCitizen(parts: CubeArt[], position: Position & { yaw: numbe
     box(shiftX, head + h * .58, -.018 + shiftZ, h * .73, .11, h * .64, shade(ivory, .86)),
   ];
   if (!small) {
-    local.push(box(shiftX, head + h * .522, .02 + shiftZ, h * .70, .08, h * .61, shade(color, .68)));
+    local.push(box(shiftX, head + h * .522, shiftZ, h * .70, .08, h * .61, shade(color, .68)));
     local.push(box(0, .39 * h + seat, h * .161, h * .40, .095, .09, amber));
     local.push(box(-.18 * h, .222 * h + seat, h * .14, h * .095, .18, .14, shade(color, .52)));
   }
@@ -47,14 +48,18 @@ export function paintCitizen(parts: CubeArt[], position: Position & { yaw: numbe
   }
   for (const side of [-1, 1]) {
     const foot = seated ? .47 : stride * side * .20;
-    const hand = side < 0 ? speech?.leftHand.position : speech?.rightHand.position;
+    // A hand gripping a load or tool stays on it while the other hand gestures.
+    const holding = carrying || gesture.toolHand === side;
+    const hand = holding ? undefined : side < 0 ? speech?.leftHand.position : speech?.rightHand.position;
     const handX = (carrying || seated ? side * .23 * h : side * .42 * h) + (hand?.[0] ?? 0) * .42;
-    const handY = (carrying ? .51 : .46) * h + seat + (side > 0 ? wave : 0) + (hand?.[1] ?? 0) * .68;
-    const handZ = (carrying ? .65 : seated ? .64 : .12 + stride * side * .15 + (working ? .22 : 0)) + (hand?.[2] ?? 0) * .67;
-    local.push(box(side * .11 * h, .052 + Math.max(0, stride * side) * .15, foot, h * .14, .18, h * .18, ink));
+    const handY = (carrying ? .51 * h + bounce : .46 * h + (side > 0 ? wave : 0)) + seat + (hand?.[1] ?? 0) * .68;
+    const grip = small ? .65 : .755;
+    const swing = holding ? 0 : stride * side * .15;
+    const handZ = (carrying || seated ? grip : .12 + swing + (working ? .22 : 0)) + (hand?.[2] ?? 0) * .67;
+    local.push(box(side * .10 * h, .052 + Math.max(0, stride * side) * .15, foot, h * .14, .18, h * .18, ink));
     local.push(box(handX, handY, handZ, h * .13, h * .12, h * .13, face));
     if (!small) {
-      local.push(box(handX, handY - .052, handZ - .05, h * .13, .084, h * .14, shade(color, .65)));
+      local.push(box(handX, handY - .052, handZ - .05, h * .145, .084, h * .14, shade(color, .65)));
     }
     if (speech || !small) {
       const eye = .12 * (1 - .79 * (reaction?.blink ?? 0)) * (small ? .8 : 1);
@@ -69,6 +74,14 @@ export function paintCitizen(parts: CubeArt[], position: Position & { yaw: numbe
     local.push(box(.42 * h, .245, .385, .146, .137, .152, flame));
   }
   placeBoxes(parts, position, local);
+  if (load) placeBoxes(parts, { ...position, y: position.y + bounce + seat }, load);
+  // Brims and trim must follow the cap through the full stride and conversation pose.
+  if (gesture.headwear) {
+    const { x, y, z, yaw } = position;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    placeBoxes(parts, { x: x + shiftX * cos + shiftZ * sin, y: y + bounce + seat,
+      z: z + shiftZ * cos - shiftX * sin, yaw }, gesture.headwear);
+  }
 }
 
 function npcGesture(npc: LiveNpc, frame: RoamFrame, index: number, dialogue?: Dialogue): Gesture {

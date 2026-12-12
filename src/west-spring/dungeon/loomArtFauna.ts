@@ -87,16 +87,16 @@ export function prismMoth(state: LoomState, reduced: boolean) {
 
 function crewArt(id: 'izel' | 'idris', pose: Position & { yaw: number }, tick: number, walk: boolean, reduced: boolean) {
   const helper = id === 'izel', parts: CubeArt[] = [], motion = reduced ? 0 : Math.sin(tick * (walk ? .24 : .079) + (helper ? 1.4 : 0));
-  paintCitizen(parts, pose, helper ? p.cobalt : p.celadon, helper ? 0xba8769 : 0xa57157,
-    { stride: walk ? motion * .56 : 0, wave: walk ? 0 : .11 + motion * .092, working: !walk });
-  const kit = [craft(0, 2.04, -.045, 1.44, .23, 1.30, helper ? p.cobalt : p.cream, 'cloth', 'dressed'),
-    craft(0, 2.19, -.136, 1.02, .18, .90, helper ? p.ink : p.honey, 'cloth', 'dressed'),
-    craft(0, .160, .32, .56, .55, .18, helper ? p.cream : p.teak, 'cloth', 'dressed')];
+  const headwear = [craft(0, 2.04, -.045, 1.44, .23, 1.30, helper ? p.cobalt : p.cream, 'cloth', 'dressed'),
+    craft(0, 2.19, -.136, 1.02, .18, .90, helper ? p.ink : p.honey, 'cloth', 'dressed')];
   for (const side of [-1, 1]) {
-    kit.push(craft(side * .26, 2.085, .60, .115, .09, .072, p.brass, 'tile', 'dressed'));
-    if (helper) kit.push(craft(side * .173, 1.59, .732, .24, .089, .092, p.brass, 'tile', 'dressed'),
+    headwear.push(craft(side * .26, 2.085, .60, .115, .09, .072, p.brass, 'tile', 'dressed'));
+    if (helper) headwear.push(craft(side * .173, 1.59, .732, .24, .089, .092, p.brass, 'tile', 'dressed'),
       craft(side * .172, 1.62, .786, .149, .066, .063, p.sky, 'tile', 'dressed'));
   }
+  paintCitizen(parts, pose, helper ? p.cobalt : p.celadon, helper ? 0xba8769 : 0xa57157,
+    { stride: walk ? motion * .56 : 0, wave: walk ? 0 : .11 + motion * .092, working: !walk, headwear });
+  const kit = [craft(0, .160, .32, .56, .55, .18, helper ? p.cream : p.teak, 'cloth', 'dressed')];
   if (!walk) kit.push(craft(.66, .91 + motion * .067, .38, .30, .056, .18, helper ? p.lens : p.honey, 'tile', 'dressed', .3));
   placeBoxes(parts, pose, kit);
   return loomGroup(`worker-${id}`, pose, parts, 1.27);

@@ -13,8 +13,11 @@ const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 
 export class MarketStore {
   readonly #db: DatabaseSync;
+  readonly #testnet?: MarketStore;
+  readonly #viewBooks = new Map<MarketMode, { version: number; book: MarketBook }>();
 
-  constructor(path: string, readonly marketId: string) {
+  constructor(path: string, readonly marketId: string, testnetPath?: string) {
+    if (testnetPath && path !== testnetPath) this.#testnet = new MarketStore(testnetPath, marketId);
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.#db = new DatabaseSync(path);
     this.#db.exec(`
@@ -31,6 +34,7 @@ export class MarketStore {
   }
 
   change<T>(mode: MarketMode, change: (state: MarketBook) => T): T {
+    if (mode === 'testnet' && this.#testnet) return this.#testnet.change(mode, change);
     const scope = `${this.marketId}:${mode}`;
     this.#db.exec('BEGIN IMMEDIATE');
     try {
@@ -39,6 +43,7 @@ export class MarketStore {
       const value = change(state);
       this.#db.prepare('INSERT OR REPLACE INTO market_book VALUES (?, ?)').run(scope, JSON.stringify(state));
       this.#db.exec('COMMIT');
+      this.#viewBooks.delete(mode);
       return value;
     } catch (error) {
       this.#db.exec('ROLLBACK');
@@ -47,16 +52,32 @@ export class MarketStore {
   }
 
   read<T>(mode: MarketMode, select: (state: MarketBook) => T): T {
+    if (mode === 'testnet' && this.#testnet) return this.#testnet.read(mode, select);
     const row = this.#db.prepare('SELECT body FROM market_book WHERE scope = ?').get(`${this.marketId}:${mode}`);
     return select(row ? JSON.parse(String(row.body)) as MarketBook : newBook());
   }
 
+  // Only snapshot projections use this cache. They recompute time-sensitive fields on every read.
+  readSnapshot<T>(mode: MarketMode, project: (book: MarketBook) => T): T {
+    if (mode === 'testnet' && this.#testnet) return this.#testnet.readSnapshot(mode, project);
+    const version = Number(this.#db.prepare('PRAGMA data_version').get()?.data_version);
+    let cached = this.#viewBooks.get(mode);
+    if (!cached || cached.version !== version) {
+      cached = { version, book: this.read(mode, (book) => book) };
+      this.#viewBooks.set(mode, cached);
+    }
+    return structuredClone(project(cached.book));
+  }
+
   payload<T>(id: string): T | undefined {
+    // Only signed Testnet operations and real quotes use these recovery payloads.
+    if (this.#testnet) return this.#testnet.payload<T>(id);
     const row = this.#db.prepare('SELECT body FROM market_payload WHERE id = ?').get(id);
     return row ? JSON.parse(String(row.body)) as T : undefined;
   }
 
-  savePayload(id: string, value: unknown) {
+  savePayload(id: string, value: unknown): void {
+    if (this.#testnet) return this.#testnet.savePayload(id, value);
     this.#db.prepare('INSERT OR REPLACE INTO market_payload VALUES (?, ?)').run(id, JSON.stringify(value));
   }
 
@@ -107,5 +128,5 @@ export class MarketStore {
     session.wallet = null;
   }
 
-  close() { this.#db.close(); }
+  close() { this.#testnet?.close(); this.#db.close(); }
 }

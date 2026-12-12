@@ -6,6 +6,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OperationPending } from '../integrations/provider';
 import { newBook } from './book';
+import { recordShift } from './guild-payroll';
 import { day, guildJournal, newShop } from './guild-book';
 import { exactFreightReceipt, freightRead, settleFreightPayment, signFreightAuthorization, validFreightSignature } from './guild-freight-chain';
 import { decodeFreightHeader, freightCatalog, freightEstimate, freightListing, freightQuotePath, freightUsdc,
@@ -32,6 +33,7 @@ function createShop(book: ReturnType<typeof newBook>, mode: 'fixture' | 'testnet
   const shop = newShop({ id: 'sandbox-shop', owner, name: 'Sandbox', slug: 'sandbox', agent: 'Clerk', pitch: 1,
     location: 'Pitch 1', status: 'active' });
   shop.mandate.paused = false;
+  recordShift(shop, { type: 'hire-clerk', period: 1, id: 'first-shift' }, mode === 'fixture' ? 50 : Date.now());
   guild.shops[shop.id] = shop;
   return shop;
 }
@@ -88,6 +90,7 @@ describe('Guild freight service', () => {
     expect(first).toEqual({ id: 'first', at: 50, total: '0.01 test USDC', estimate: freightEstimate });
     expect(practiceFreightQuote(book, owner, 'second', 50 + day - 1)).toEqual(first);
     shop.mandate.paused = true;
+    recordShift(shop, { type: 'hire-clerk', period: 2, id: 'second-shift' }, 50 + day);
     expect(() => practiceFreightQuote(book, owner, 'paused', 50 + day)).toThrow('Resume');
     shop.mandate.paused = false;
     expect(practiceFreightQuote(book, owner, 'next-day', 50 + day).id).toBe('next-day');

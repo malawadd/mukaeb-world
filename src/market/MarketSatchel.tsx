@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GraphicsControls } from '../graphics/GraphicsControls';
 import { Item } from './guild/guildUi';
 import { itemName, MarketCoinMark, MarketItemArt, Settlement, trimAddress } from './marketControls';
 import { MarketIcon } from './marketHudIcons';
@@ -53,9 +54,15 @@ export function MarketSettings({ session, close, firstPerson, toggleFirstPerson 
 }) {
   const { mode, state, busy, testnetAvailable } = session;
   const wallet = state?.wallet;
-  return <section className={`${styles.panel} ${styles.settings}`} aria-labelledby="market-settings">
+  const [graphics, setGraphics] = useState(false);
+  return <section className={`${styles.panel} ${styles.settings}`} aria-labelledby="market-settings" data-controls={graphics}>
     <header><div><p className={styles.kicker}>Caravan Exchange</p><h2 id="market-settings">Market settings</h2></div>
       <SheetClose close={close} label="Close settings" /></header>
+    <div className={styles.tabs} role="group" aria-label="Settings section">
+      <button type="button" aria-pressed={!graphics} onClick={() => setGraphics(false)}>Play &amp; wallet</button>
+      <button type="button" aria-pressed={graphics} onClick={() => setGraphics(true)}>Graphics</button>
+    </div>
+    {graphics ? <GraphicsControls /> : <>
     <button type="button" role="switch" aria-checked={firstPerson} className={styles.cameraToggle} onClick={toggleFirstPerson}>
       First-person conversations <span aria-hidden="true">{firstPerson ? 'On' : 'Off'}</span>
     </button>
@@ -78,5 +85,6 @@ export function MarketSettings({ session, close, firstPerson, toggleFirstPerson 
         <MarketCoinMark coin={coin} /> {state?.balances[coin] ?? '—'} {coin}
       </span>)}
     </div>
+    </>}
   </section>;
 }

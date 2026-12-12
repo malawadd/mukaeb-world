@@ -7,6 +7,7 @@ import { guildJournal, ownedShop, requestOnce, type GuildJournal, type GuildShop
 import { confirmGuildFill, reserveGuildFill } from './guild-fills';
 import { freeStock, heldUnits, orderOpen, postGuildOrder, remainingRuleUnits } from './guild-orders';
 import { validGuildMandate } from './guild-requests';
+import { requireClerkShift } from './guild-payroll';
 
 type MandateAction = Extract<GuildCommand, { type: 'mandate' }>;
 const coins = ['WIND', 'GLASS'] as const;
@@ -84,6 +85,7 @@ type AgentOffer = { action: 'post'; terms: GuildRule } | { action: 'deliver'; or
 
 export function guildAgentCandidates(guild: GuildJournal, owner: string, mode: MarketMode, now: number): AgentOffer[] {
   const shop = ownedShop(guild, owner);
+  requireClerkShift(shop, now);
   if (shop.mandate.paused) throw new MarketError('The clerk is paused. Review its mandate at your stall.');
   const offers: AgentOffer[] = [];
   for (const setting of shop.mandate.rules) {

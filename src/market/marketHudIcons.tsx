@@ -1,10 +1,12 @@
 import type { MarketStation } from './protocol';
-import type { MarketWorldStation } from './marketWorld';
+import { marketService, type MarketWorldStation } from './marketWorld';
 
-type GuildIcon = 'guild' | 'register' | 'directory' | 'ledger';
+type GuildIcon = 'guild' | 'register' | 'directory' | 'ledger' | 'movement' | 'gather';
 export type HudIcon = 'back' | 'bag' | 'coin' | 'sun' | 'map' | 'target' | 'settings' | 'close' | 'arrow' | GuildIcon | MarketStation;
 
 const strokes: Record<HudIcon, string> = {
+  gather: 'M3 9h14v3a7 7 0 0 1-14 0z M17 10h2a3 3 0 0 1 0 6h-3 M2 21h17 M7 6c2-2-2-2 0-4 M12 6c2-2-2-2 0-4',
+  movement: 'M3 4v16h18M6 15l4-5 4 2 6-7m-5 0h5v5',
   back: 'M15 5l-7 7 7 7M8 12h13',
   bag: 'M4 10h16l1 9H3l1-9Zm4 0V7a4 4 0 0 1 8 0v3m-6 4h4v3h-4z',
   coin: 'M12 2l9 5v10l-9 5-9-5V7l9-5Zm0 5v10m-4-5h8',
@@ -32,7 +34,7 @@ export function marketStationIcon(station: MarketWorldStation): HudIcon {
   if (station === 'guild-ledger') return 'ledger';
   if (station === 'guild-board') return 'guild';
   if (station.startsWith('guild-pitch-')) return 'stall';
-  return station as MarketStation;
+  return marketService(station) ?? 'stall';
 }
 
 export function MarketIcon({ name, className }: { name: HudIcon; className?: string }) {

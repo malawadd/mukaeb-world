@@ -1,21 +1,16 @@
-import { encodeFunctionData, getAddress, parseAbi, parseEventLogs, zeroHash, type Hex } from 'viem';
+import { encodeFunctionData, getAddress, parseEventLogs, zeroHash, type Hex } from 'viem';
 import type { MarketSettlement } from '../../src/market/protocol';
 import { OperationPending, ProviderFailure } from '../integrations/provider';
 import type { OperationStore } from '../integrations/store';
 import { MarketError } from './book';
 import { bidAbi, bidOperator, guildSignerTransaction } from './guild-bid-chain';
 import { guildJournal } from './guild-book';
-import { guildAgent, guildChain, onchainId, registrarAbi, vaultAbi } from './guild-chain';
+import { guildAgent, guildChain, onchainId, registrarAbi, requireUniqueGuildIdentity, vaultAbi } from './guild-chain';
 import { publishGuildNames } from './guild-ens';
 import { initializeClerkGas } from './guild-license-live';
 import { guildBackground, guildReceipt, markGuildProof, writeGuildSettlement } from './guild-operations';
 import { clearLegacyMigration, completeLegacyMigration, ownedRegistration, stageLegacyMigration } from './guild-registration';
 import type { MarketStore } from './store';
-
-const migrationAbi = parseAbi([
-  'function beginMigration(bytes32 licenseId,uint8 pitch,bytes32 label,address owner,address agent)',
-  'function licenses(bytes32 licenseId) view returns (address owner,address vault,address agent,bytes32 label,uint128 fee,uint64 refundAfter,uint8 pitch,uint8 status,bytes32 ensProof)',
-]);
 
 export function guildMigrationPitch(store: MarketStore, owner: string, id: string) {
   return store.change('testnet', (book) => {
@@ -28,14 +23,20 @@ export function guildMigrationPitch(store: MarketStore, owner: string, id: strin
 export async function migrateLegacyGuildShop(store: MarketStore, journal: OperationStore, owner: string, id: string,
   pitch: number): Promise<MarketSettlement> {
   const address = getAddress(owner);
+  const completed = store.read('testnet', (book) => {
+    if (book.operations[id]?.settlement.status !== 'confirmed') return;
+    const { registration } = stageLegacyMigration(book, 'testnet', owner, id, pitch);
+    if (registration.phase === 'active') return book.operations[id].settlement;
+  });
+  if (completed) return completed;
+  const chain = await guildChain(pitch);
   const { shop, registration } = store.change('testnet', (book) => stageLegacyMigration(book, 'testnet', owner, id, pitch));
   if (registration.phase === 'refunded') throw new MarketError('This migration was restored. Choose a pitch again.');
   const previous = writeGuildSettlement(store, owner, id, { status: 'pending', message: 'The Guild is moving your existing stall and its clerk.' });
   if (previous.status === 'confirmed') return previous;
   const action = `migration:${id}`;
   try {
-    const chain = await guildChain();
-    const { registrar, publicClient } = chain;
+    const { registrar, publicClient, licenseAbi } = chain;
     const licenseId = onchainId(id);
     const label = onchainId(shop.slug);
     const agent = guildAgent(shop.id).address;
@@ -43,7 +44,7 @@ export async function migrateLegacyGuildShop(store: MarketStore, journal: Operat
       const operator = await bidOperator(chain);
       const safe = await publicClient.getBlock({ blockTag: 'safe' });
       const [licenseOwner, , , , , refundAfter, , status] = await publicClient.readContract({ address: registrar,
-        abi: migrationAbi, functionName: 'licenses', args: [licenseId], blockNumber: safe.number });
+        abi: licenseAbi, functionName: 'licenses', args: [licenseId], blockNumber: safe.number });
       if (status === 1 && safe.timestamp >= refundAfter) {
         if (licenseOwner !== address) throw new ProviderFailure('A different wallet owns this migration ID.', 'denied');
         const { receipt } = await guildSignerTransaction(journal, context, operator, 'migration:release', { to: registrar,
@@ -64,9 +65,11 @@ export async function migrateLegacyGuildShop(store: MarketStore, journal: Operat
       }
       const used = await publicClient.readContract({ address: registrar, abi: registrarAbi, functionName: 'ownerLicense', args: [address] });
       if (used !== zeroHash && used !== licenseId) throw new ProviderFailure('This wallet already owns a different registered stall.', 'denied');
+      const finalizing = context.stepState('migration:finalize:hash')?.receipt || context.stepState('migration:finalize')?.receipt;
+      if (!finalizing) await requireUniqueGuildIdentity(chain, address, label, licenseId);
       const start = await guildSignerTransaction(journal, context, operator, 'migration:start', { to: registrar, maximumGas: 24_000_000n,
-        data: encodeFunctionData({ abi: migrationAbi, functionName: 'beginMigration', args: [licenseId, pitch, label, address, agent] }) });
-      const payment = parseEventLogs({ abi: registrarAbi, eventName: 'LicenseStarted', strict: true, logs: start.receipt.logs })
+        data: encodeFunctionData({ abi: licenseAbi, functionName: 'beginMigration', args: [licenseId, pitch, label, address, agent] }) });
+      const payment = parseEventLogs({ abi: licenseAbi, eventName: 'LicenseStarted', strict: true, logs: start.receipt.logs })
         .find(({ address: from, args }) => getAddress(from) === registrar && args.licenseId === licenseId && args.owner === address
           && args.pitch === pitch && args.agent === agent && args.label === label && args.fee === 0n);
       if (!payment) throw new ProviderFailure('The receipt did not create a fee-free stall migration.', 'denied');
@@ -86,6 +89,7 @@ export async function migrateLegacyGuildShop(store: MarketStore, journal: Operat
       const names = await publishGuildNames(context, { parent: chain.parent, id: shop.id, slug: shop.slug, vault, signer: agent },
         guildSignerTransaction.bind(null, journal));
       await initializeClerkGas(journal, context, operator, agent);
+      if (!finalizing) await requireUniqueGuildIdentity(chain, address, label, licenseId);
       const { receipt } = await guildSignerTransaction(journal, context, operator, 'migration:finalize', { to: registrar,
         data: encodeFunctionData({ abi: registrarAbi, functionName: 'finalizeLicense', args: [licenseId, names.proof] }) });
       const finalized = parseEventLogs({ abi: registrarAbi, eventName: 'LicenseFinalized', strict: true, logs: receipt.logs })

@@ -22,7 +22,7 @@ function newerSnapshot(next: MarketSnapshot, previous: MarketSnapshot | null): M
   return unavailable || older ? { ...next, balances: previous.balances, balanceBlock: previous.balanceBlock } : next;
 }
 
-export function useMarketSession() {
+export function useMarketSession(watchMarket: 'roam' | 'book' | false = false) {
   const [mode, setMode] = useState<MarketMode>('fixture');
   const [state, setState] = useState<MarketSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,8 +32,10 @@ export function useMarketSession() {
   const background = useRef<AbortController | null>(null);
   const live = state?.live;
   const wallet = state?.wallet;
-  const clerkGoal = state?.guild?.own?.clerkGoal;
-  const followClerk = clerkGoal?.status === 'running' || clerkGoal?.status === 'paused' && Boolean(clerkGoal.nextRunAt);
+  const shop = state?.guild?.own;
+  const clerkGoal = shop?.clerkGoal;
+  const followClerk = clerkGoal?.status === 'running' || clerkGoal?.status === 'paused' && Boolean(clerkGoal.nextRunAt)
+    || Boolean(shop && state?.guild?.orders.some((order) => order.shopId === shop.id));
   const testnetAvailable = Boolean(live && (live.enabled ?? (live.bank || live.checkout || live.worker)));
 
   const apply = useCallback((next: MarketSnapshot) => {
@@ -64,7 +66,7 @@ export function useMarketSession() {
   useEffect(() => { void run(() => marketAction('fixture', { type: 'snapshot' })); }, [run]);
 
   useEffect(() => {
-    if (mode === 'testnet' ? !wallet : !followClerk) return;
+    if (!watchMarket && (mode === 'testnet' ? !wallet : !followClerk)) return;
     let cursor = 0;
     let active: AbortController | undefined;
 
@@ -96,7 +98,7 @@ export function useMarketSession() {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [apply, followClerk, mode, wallet]);
+  }, [apply, followClerk, mode, wallet, watchMarket]);
 
   function changeMode(next: MarketMode) {
     if (mode === next || lock.current) return;

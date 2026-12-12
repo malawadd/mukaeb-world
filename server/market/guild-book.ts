@@ -4,6 +4,9 @@ import type { MarketCoin, MarketHex, MarketMode, MarketReceipt } from '../../src
 import { MarketError, unit, type MarketBook } from './book';
 import type { GuildStock } from './guild-inventory';
 import type { GuildGoalRecord } from './guild-goals';
+import type { WorldHistory } from './world-history';
+import { openSpecialistShops } from './guild-specialists';
+import type { GuildPayrollState } from '../../src/market/guildProtocol';
 
 export const day = 86_400_000;
 export const sevenDays = 7 * day;
@@ -25,16 +28,22 @@ export type GuildShopState = Omit<GuildShop, 'mine'> & {
   legacy?: boolean;
   registrationId?: string;
   clerkGoalId?: string;
+  payroll?: GuildPayrollState;
 };
 
 export type GuildVaultAuthority = { block: string; paused: boolean; cash: Record<MarketCoin, number>;
   remaining: Record<MarketCoin, number>; deadlines: Record<MarketCoin, number> };
 
-export type GuildOrderState = GuildOrder & { closed?: boolean; pending?: boolean; releaseId?: string; fundedBlock?: string; manual?: true };
+export type GuildOrderState = GuildOrder & {
+  closed?: boolean; pending?: boolean; releaseId?: string; fundedBlock?: string; manual?: true;
+  excludedBuyers?: string[];
+};
 export type GuildReservation = {
   id: string; orderId: string; actor: string; quantity: number; expiresAt: number;
   phase: 'reserved' | 'issued' | 'settled' | 'expired';
   actorShopId?: string;
+  matchedAskId?: string;
+  retryAt?: number;
   payment?: { recipient: MarketHex; hash?: MarketHex; receipt?: MarketReceipt };
 };
 export type GuildRegistration = {
@@ -47,6 +56,7 @@ export type GuildJournal = {
   orders: Record<string, GuildOrderState>;
   reservations: Record<string, GuildReservation>;
   fills: Record<string, GuildFill>;
+  worldHistory?: WorldHistory;
   registrations: Record<string, GuildRegistration>;
   bags: Record<string, GuildStock>;
   sources: Record<string, string>;
@@ -54,6 +64,7 @@ export type GuildJournal = {
   clerkOrders?: Record<string, { owner: string; order: Extract<GuildCommand, { type: 'list' | 'bid' | 'fill' }> | null }>;
   salePlans?: Record<string, { owner: string; shopId: string; message: string; plan?: GuildSalePlan }>;
   clerkGoals?: Record<string, GuildGoalRecord>;
+  caravan?: { openedAt: number; lotId: string; sourceId: string };
   freightQuotes?: Record<string, GuildServiceReceipt>;
 };
 
@@ -89,11 +100,15 @@ export function requestOnce(guild: GuildJournal, owner: string, id: string, inte
 }
 
 export function guildJournal(book: MarketBook, mode: MarketMode, now = Date.now()): GuildJournal {
-  if (book.guild) return book.guild;
+  if (book.guild) {
+    openSpecialistShops(book.guild, mode);
+    return book.guild;
+  }
   const guild: GuildJournal = {
     shops: {}, orders: {}, reservations: {}, fills: {}, registrations: {}, bags: {}, sources: {}, requests: {},
   };
   seedGuild(guild, mode, now);
+  openSpecialistShops(guild, mode);
   book.guild = guild;
   return guild;
 }

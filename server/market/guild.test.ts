@@ -26,6 +26,7 @@ describe('Guild practice ledger', () => {
   const register = (who = owner, pitch = 1) => act(who, { type: 'license', id: id(), name: pitch === 1 ? 'Copper Dune' : 'Sand Loom', pitch });
   const setup = () => {
     register();
+    act(owner, { type: 'hire-clerk', period: 1, id: id() });
     act(owner, { type: 'freight', id: id() });
     act(owner, { type: 'deposit', id: id(), item: 'copper-ore', quantity: 4 });
     act(owner, { type: 'fund', id: id(), coin: 'GLASS', amount: 20 });
@@ -150,6 +151,7 @@ describe('Guild practice ledger', () => {
       Object.assign(book.stall!, { clerk: true, item: 'salt-crate', price: 5 });
     });
     const moved = act(owner, { type: 'migrate', id: id(), pitch: 6 });
+    act(owner, { type: 'hire-clerk', period: 1, id: id() });
     expect(moved.own?.stock['salt-crate']).toBe(1);
     expect(moved.orders.find((order) => order.shopId === 'legacy-stall')).toMatchObject({ available: 1, price: 5 });
     act(owner, { type: 'freight', id: id() });

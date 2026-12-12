@@ -5,12 +5,15 @@ import { bankBalances, bankReadiness } from './bank';
 import { assignClerk, claimStall, deliver, listItem, MarketError, offerSale, snapshot } from './book';
 import { MarketCredit } from './credit';
 import { GuildService } from './guild-service';
+import { legacyShiftIssue, requireLegacyClerk } from './guild-legacy-clerk';
 import { marketWorkerReadiness } from './hedera';
 import { MerchantDialogue } from './merchant-model';
+import { isMarketSpecialist } from '../../src/market/marketSpecialists';
 import { MarketSettlements } from './settlements';
 import type { MarketStore } from './store';
 import { MarketWorker } from './worker';
 import { freightSnapshot, updateWindscarFreight } from './windscar-freight';
+import { expedite, runWorld } from './world-economy';
 
 type Session = ReturnType<MarketStore['session']>['session'];
 type Readiness = Awaited<ReturnType<typeof bankReadiness>>;
@@ -31,7 +34,11 @@ export class MarketRuntime {
     this.#guild = new GuildService(store, journal, options);
   }
 
-  startGoalWorker() { return this.#guild.startGoalWorker(); }
+  startGoalWorker() {
+    const stopWorld = process.env.MUKAEB_STATIC_MARKET === '1' ? undefined : runWorld(this.store);
+    const stopGoals = this.#guild.startGoalWorker();
+    return () => { stopWorld?.(); stopGoals(); };
+  }
 
   private readiness() {
     if (!this.options.testnet) return Promise.resolve({ live: false, reason: 'Start the Lab with --testnet for on-chain trading.' });
@@ -39,15 +46,18 @@ export class MarketRuntime {
     return this.#bank.result;
   }
 
-  private async state(session: Session, mode: MarketMode) {
+  private async state(session: Session, mode: MarketMode, reconcile = true) {
     const wallet = mode === 'testnet' ? session.wallet : null;
     const identity = wallet ?? `fixture:${session.key}`;
-    const { state, balanceFloor } = this.store.change(mode, (book) => ({
-      state: snapshot(book, identity, mode, wallet),
-      balanceFloor: wallet ? BigInt(book.balanceBlocks?.[wallet] ?? '0') : 0n,
-    }));
-    state.guild = this.#guild.snapshot(identity, mode);
-    if (wallet) this.#guild.refresh(wallet, () => this.#settlements.releaseExpired());
+    const { state, balanceFloor } = this.#guild.view(identity, mode, (book, guild) => {
+      const state = snapshot(book, identity, mode, wallet);
+      state.guild = guild;
+      if (state.stall?.clerk && legacyShiftIssue(book, mode)) state.stall.clerk = false;
+      return { state,
+        balanceFloor: wallet ? BigInt(book.balanceBlocks?.[wallet] ?? '0') : 0n,
+      };
+    });
+    if (wallet && reconcile) this.#guild.refresh(wallet, () => this.#settlements.releaseExpired());
     if (mode === 'fixture') {
       state.credit = await this.#credit.status(mode, null);
       state.live.enabled = this.options.testnet;
@@ -70,6 +80,7 @@ export class MarketRuntime {
   }
 
   async handle(session: Session, mode: MarketMode, command: MarketCommand): Promise<MarketResponse> {
+    if (command.type === 'expedite-shipment' && mode !== 'fixture') throw new MarketError('Priority dispatch is available in Practice.');
     if (command.type === 'windscar-freight' && mode !== 'fixture') throw new MarketError('Windscar freight is available in Practice.');
     if (mode === 'testnet' && !this.options.testnet) throw new MarketError('The market is in fixture mode.');
     let result: Reply = {};
@@ -81,7 +92,7 @@ export class MarketRuntime {
       await this.store.authenticate(session, command.challengeId, command.signature);
     } else if (command.type === 'disconnect') this.store.disconnect(session);
     else if (command.type === 'talk') {
-      const current = await this.state(session, mode);
+      const current = await this.state(session, mode, !isMarketSpecialist(command.station));
       return { state: current, ...await this.#dialogue.reply(current, command) };
     } else if (command.type !== 'snapshot') {
       if (mode === 'testnet' && !session.wallet) throw new MarketError('Connect and sign in with your Sepolia wallet first.');
@@ -93,6 +104,8 @@ export class MarketRuntime {
 
   private async command(mode: MarketMode, owner: string, command: MarketCommand): Promise<Reply> {
     switch (command.type) {
+      case 'expedite-shipment':
+        return this.store.change('fixture', (book) => ({ message: expedite(book, command, Date.now()) }));
       case 'guild': return this.#guild.command(mode, owner, command.action);
       case 'windscar-freight': {
         const action = command.action;
@@ -129,6 +142,11 @@ export class MarketRuntime {
           if (mode === 'testnet' && command.station !== 'stall') {
             seller = book.guild?.shops[command.station]?.vault ?? seller;
           }
+          if (command.station === 'stall') {
+            const previous = Object.values(book.sales).some((sale) => sale.buyer === owner && sale.station === 'stall'
+              && (sale.phase === 'issued' || sale.phase === 'offered' && sale.expiresAt > Date.now()));
+            if (!previous) requireLegacyClerk(book, mode);
+          }
           const { id, item, coin, price, expiresAt, seller: recipient } = offerSale(book, owner, command.station, seller);
           return { offer: { id, item, coin, price, expiresAt, seller: recipient } };
         });
@@ -144,6 +162,7 @@ export class MarketRuntime {
       });
       case 'assign-clerk': return this.store.change(mode, (book) => {
         if (book.guild?.shops['legacy-stall']?.pitch) throw new MarketError('Manage the clerk at your Guild pitch.');
+        requireLegacyClerk(book, mode);
         assignClerk(book, owner); return { message: 'The clerk is ready to speak with shoppers.' };
       });
       case 'deliver': return this.store.change(mode, (book) => ({ message: deliver(book, owner, mode) }));

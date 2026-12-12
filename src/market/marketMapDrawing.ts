@@ -1,7 +1,8 @@
 import type { GroundPoint } from '../playground/world';
 import type { MarketWaypoint } from './guild/guildLayout';
-import { guildMainApproach, marketBounds, marketLandmarks, marketObstacles, marketWalkZones, townRoads } from './marketLayout';
+import { guildMainApproach, marketBounds, marketLandmarks, marketObstacles, marketPalms, marketWalkZones, meetingTables, townRoads } from './marketLayout';
 import type { MarketRoute } from './marketRoute';
+import { marketCourts } from './marketDistricts';
 import { allMarketPlaces } from './marketWorld';
 
 export type MapPlayer = GroundPoint & { yaw: number };
@@ -20,8 +21,8 @@ export function marketMapPoint({ x, z }: GroundPoint, variant: MapVariant) {
 }
 
 type Area = GroundPoint & { w: number; d: number };
-const hues = { walk: '#263b37', walls: '#182b28', road: '#46564b', avenue: '#766b51',
-  guild: '#574963', bank: '#59604c', water: '#467973', boundary: '#627870', route: '#f6cf87', pin: '#ffdf9d' };
+const hues = { walk: '#304e49', walls: '#192f31', road: '#55655a', avenue: '#8a714c',
+  guild: '#385a78', bank: '#6e5739', water: '#529f93', boundary: '#859988', route: '#f6cf87', pin: '#ffdf9d' };
 const { guildEntrance, guildHall, hall, waterCourt } = marketLandmarks;
 
 function fillArea(ctx: CanvasRenderingContext2D, area: Area, variant: MapVariant, tone: string, stroke?: string) {
@@ -39,16 +40,44 @@ export function drawMarketMapBase(ctx: CanvasRenderingContext2D, variant: MapVar
   const { width, height } = mapSizes[variant];
   ctx.fillStyle = '#152523';
   ctx.fillRect(0, 0, width, height);
+  if (variant === 'chart') {
+    for (let i = 11; i < width; i += 24) {
+      ctx.fillStyle = '#bbd6af0c';
+      ctx.fillRect(i, 0, 1, height);
+      ctx.fillRect(0, i, width, 1);
+    }
+  }
   ctx.lineWidth = variant === 'chart' ? 1.5 : 1.25;
   for (const area of marketWalkZones) fillArea(ctx, area, variant, hues.walk, hues.boundary);
   for (const area of marketWalkZones) fillArea(ctx, area, variant, hues.walk);
   ctx.lineWidth = 1;
   for (const road of townRoads) fillArea(ctx, road, variant, hues.road);
   for (const road of guildMainApproach) fillArea(ctx, road, variant, hues.avenue);
-  fillArea(ctx, guildHall, variant, hues.guild, '#ad90bc');
+  fillArea(ctx, guildHall, variant, hues.guild, '#d8c692');
+  fillArea(ctx, { ...guildHall, w: 5.25, d: guildHall.d - 2 }, variant, '#527890');
   for (const solid of marketObstacles) fillArea(ctx, solid, variant, hues.walls, variant === 'chart' ? '#536256' : undefined);
   fillArea(ctx, hall, variant, hues.bank, '#aaa171');
   fillArea(ctx, waterCourt, variant, hues.water, '#79aaa3');
+  if (variant === 'chart') {
+    for (const [x, z] of marketPalms) {
+      const at = marketMapPoint({ x, z }, variant);
+      diamond(ctx, at.x, at.y, 3.4, '#80aa70');
+    }
+    for (const spot of meetingTables) {
+      fillArea(ctx, { ...spot, w: 4.6, d: 2.26 }, variant, '#98523f', '#e1af72');
+    }
+    for (const area of [guildHall, hall]) {
+      const p = marketMapPoint(area, variant);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.strokeStyle = '#ffe1a578';
+      for (let i = 0; i < 2; i++) {
+        ctx.strokeRect(-12, -12, 24, 24);
+        ctx.rotate(Math.PI / 4);
+      }
+      ctx.restore();
+    }
+  }
   const door = marketMapPoint(guildEntrance, variant);
   const span = variant === 'chart' ? 12 : 4;
   ctx.fillStyle = '#e3bd80';
@@ -103,11 +132,14 @@ export function drawMarketMapOverlay(ctx: CanvasRenderingContext2D, variant: Map
   waypoint: MarketWaypoint | null, route: MarketRoute | null, objective: GroundPoint | null) {
   const expanded = variant === 'chart';
   if (expanded) {
-    mapLabel(ctx, 'Town Bank', hall, '#f2d39c');
-    mapLabel(ctx, 'Traders Guild', { x: guildHall.x, z: guildHall.z - 5.2 }, '#efccf0');
-    mapLabel(ctx, 'Guild Court', { x: 25.4, z: -12.75 }, '#e2c9e5');
+    mapLabel(ctx, 'Town Bank', { ...hall, z: hall.z - 2.15 }, '#f2d39c', 13);
+    mapLabel(ctx, 'Traders Guild', { x: guildHall.x, z: guildHall.z - guildHall.d / 2 - 1.81 }, '#ffe1a5', 15);
+    mapLabel(ctx, 'Guild Court', marketCourts[0], '#e2c9e5');
+    mapLabel(ctx, 'Glassworks', { x: -31.9, z: 2.2 }, '#b9e3d4', 13);
+    mapLabel(ctx, 'Copper Weighyard', { x: 31.8, z: 7 }, '#edc291', 13);
+    mapLabel(ctx, 'Loom Court', { x: -.5, z: 24.4 }, '#efd2e2', 13);
     mapLabel(ctx, 'Market Square', { x: -.65, z: 3.4 }, '#e3d1ab', 13);
-    mapLabel(ctx, 'Caravan Gate', { x: .4, z: 12 }, '#e3d1ab', 13);
+    mapLabel(ctx, 'Caravan Gate', { x: .4, z: 16.35 }, '#e3d1ab', 12);
   }
   if (route && route.points.length > 1) paintRoute(ctx, route, variant);
   for (const place of allMarketPlaces) {

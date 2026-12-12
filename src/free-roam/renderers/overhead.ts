@@ -112,7 +112,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
           const displayLight = appearanceLightKey(world, visualFrame);
           if (lightBefore !== displayLight) {
             const atmosphere = displayLight === requestedLight ? requestedAtmosphere : storybookAtmosphere(world, visualFrame);
-            if (!inside && surface.enhanced) scenery.sunlight(atmosphere.sunDirection);
+            if (!inside && surface.settings.shade2d) scenery.sunlight(atmosphere.sunDirection);
             pools.alpha = atmosphere.lanterns;
             pools.clear();
             if (glow && pools.alpha > .01) {

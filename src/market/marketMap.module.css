@@ -80,3 +80,6 @@
   .pin { width: 1.35rem; height: 1.35rem; }
   .pin svg { width: .81rem; height: .81rem; }
 }
+
+.wardPicker { display: grid; gap: .28rem; padding: .62rem 0; font-size: .78rem; color: #e9d7b4; }
+.wardPicker select { padding: .45rem; background: #263832; color: #f2ddba; border: 1px solid #7d826c; border-radius: .3rem; }

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { Direction, GameControls } from '../playground/controls';
 import type { LabView } from '../integration-lab/useLabScene';
 import { MarketMap } from './MarketMap';
+import { MarketPulse } from './MarketPulse';
+import { shopWaypoint } from './guild/guildUi';
 import { guildMapDestination } from './marketMapDestinations';
 import { MarketIcon, marketStationIcon, type HudIcon } from './marketHudIcons';
 import { marketObjective } from './marketObjective';
@@ -18,6 +20,7 @@ type HudProps = {
   onView: (view: LabView) => void;
   samplePlayer: () => { x: number; z: number; yaw: number };
   onJournal: () => void;
+  onFlows?: () => void;
   onSettings: () => void;
   onMap: () => void;
   open: boolean;
@@ -27,7 +30,7 @@ type HudProps = {
   onWaypoint: (waypoint: MarketWaypoint | null) => void;
 };
 
-export function MarketHud({ session, onBack, view, onView, samplePlayer, onJournal, onSettings, onMap, open,
+export function MarketHud({ session, onBack, view, onView, samplePlayer, onJournal, onFlows, onSettings, onMap, open,
   conversationView, waypoint, route, onWaypoint }: HudProps) {
   const objective = marketObjective(session.state);
   const arrived = Boolean(waypoint && route && route.distance < 1.05);
@@ -38,6 +41,8 @@ export function MarketHud({ session, onBack, view, onView, samplePlayer, onJourn
   const count = (bag?.['storm-filter'] ?? 0) + (bag?.['salt-crate'] ?? 0)
     + Object.values(freight ?? {}).reduce((total, quantity) => total + quantity, 0);
   const wallet = session.state?.wallet;
+  const guild = session.state?.guild;
+  const home = guild?.own?.status === 'active' && !guild.own.packed ? shopWaypoint(guild.own) : undefined;
   return <>
     <header className={styles.header}>
       <div className={styles.location}>
@@ -57,6 +62,9 @@ export function MarketHud({ session, onBack, view, onView, samplePlayer, onJourn
             <b>{session.state?.balances[coin] ?? '—'}</b>{' '}<small>{coin}</small>
           </span>)}
         </div>
+        {onFlows && <button type="button" className={styles.flowButton} onClick={onFlows}
+          aria-label="Market movements" aria-haspopup="dialog" title="Market movements · G">
+          <MarketIcon name="movement" /><span>Market</span></button>}
         <button type="button" className={styles.iconButton} onClick={onJournal} aria-label="Satchel" title="Satchel · B">
           <MarketIcon name="bag" />{count > 0 && <span className={styles.count}>{count}</span>}
         </button>
@@ -73,12 +81,17 @@ export function MarketHud({ session, onBack, view, onView, samplePlayer, onJourn
       {waypoint && <button type="button" className={styles.clearRoute} onClick={() => onWaypoint(null)}
         aria-label="Clear waypoint"><MarketIcon name="close" /></button>}
     </div>
+    {!open && guild && onFlows && <MarketPulse guild={guild} mark={onWaypoint} history={onFlows} />}
     <div className={styles.mapAnchor} data-hidden={open}>
       {!open && <button className={styles.compassButton} type="button" onClick={onMap}
         aria-label="Open market map from compass" aria-haspopup="dialog">
         <MarketMap samplePlayer={samplePlayer} target={objective.station} waypoint={waypoint} route={route ?? null} />
       </button>}
       <div className={styles.mapActions}>
+        {home && <button type="button" className={styles.guildRoute}
+          onClick={() => onWaypoint(home)} aria-label="Mark my shop on map" title={home.label}>
+          <MarketIcon name="stall" /><span className={styles.myShop}>My shop</span>
+        </button>}
         <button type="button" className={styles.guildRoute}
           onClick={() => onWaypoint(guildMapDestination)} aria-label="Mark Traders Guild on map">
           <MarketIcon name="guild" /><span>Traders Guild</span>
@@ -113,8 +126,8 @@ export function MarketMovement({ controls, nearby, ready, interaction }: {
   }, [ready]);
   if (!ready) return null;
   const action = interaction ?? (nearby && {
-    label: nearby.kind === 'guild' ? `Visit ${nearby.service}` : prompt[nearby.id],
-    text: nearby.kind === 'guild' ? nearby.service : verb[nearby.id as keyof typeof verb] ?? 'Talk',
+    label: nearby.kind ? `Visit ${nearby.service}` : prompt[nearby.id],
+    text: nearby.kind ? nearby.service : verb[nearby.id as keyof typeof verb] ?? 'Talk',
     icon: marketStationIcon(nearby.id),
   });
   return <>

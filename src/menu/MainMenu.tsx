@@ -34,6 +34,7 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
         <p className={styles.description}>A cube-built desert adventure.</p>
         <div className={styles.actions}>
           <a className={styles.primary} href="#/story">Play Game</a>
+          {labEnabled && <a className={styles.secondary} href="#/market">Caravan Exchange</a>}
           <a className={styles.secondary} href="#/west-spring">West Spring</a>
         </div>
         <div className={styles.graphics}><GraphicsQuality /></div>
@@ -59,8 +60,6 @@ export function MainMenu({ profile, labEnabled = false }: { profile: Profile; la
             <a className={styles.secondary} href="#/animations">Animation Preview</a>
             <a className={styles.secondary} href="#/seal-preview">Seal Interaction Preview</a>
             {labEnabled && sandboxOpen && <a className={styles.secondary} href="#/integration-lab">Integration Lab</a>}
-            {labEnabled && (profile.appearance || profile.storySlots[0]?.appearance || profile.sealPreview?.characters[0]?.appearance)
-              && <a className={styles.secondary} href="#/market">Caravan Exchange</a>}
           </div>
           <details className={styles.actions}>
             <summary className={styles.secondary}>Windscar Districts</summary>

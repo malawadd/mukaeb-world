@@ -71,7 +71,7 @@ export default function Keepers({ route, appearance, profile }: Props) {
       <header className={styles.header}>
         <a href="#/">← Title menu</a>
         <a href="#/training/combos">Training grounds</a>
-        <GraphicsQuality />
+        <GraphicsQuality basic />
       </header>
       <div className={styles.intro}>
         <div><span className={styles.eyebrow}>Windscar Basin</span>

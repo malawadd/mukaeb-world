@@ -2,17 +2,17 @@
   container: trader-workspace / inline-size;
   min-width: 0;
   --work-ink: #f8e9cb;
-  --work-muted: #cab997;
+  --work-muted: #d5c7ac;
   --work-line: #c4a46a57;
   --work-gold: #edc98c;
-  --work-floor: #182923;
+  --work-floor: #132535;
 }
 .workspaceBody, .catalog { display: grid; gap: .74rem; min-width: 0; }
 .workspace h3 { color: var(--work-ink); font-size: 1.12rem; }
 .cashSummary {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0;
   border: 1px solid var(--work-line); border-radius: .44rem; overflow: hidden;
-  background: linear-gradient(110deg, #293c32, #29342a 70%, #3a3225);
+  background: linear-gradient(110deg, #204553, #1b3244 70%, #413039);
 }
 .cashSummary section { padding: .67rem .82rem; min-width: 0; }
 .cashSummary section + section { border-left: 1px solid var(--work-line); }
@@ -27,8 +27,8 @@
 .cashSummary dd, .treasuryReadout dd { margin: 0; font-weight: 680; color: var(--work-ink); font-variant-numeric: tabular-nums; }
 .workspaceTabs {
   position: sticky; top: 0; z-index: 2;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .25rem; padding: .26rem;
-  border: 1px solid var(--work-line); border-radius: .42rem; background: #14241f;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .25rem; padding: .26rem;
+  border: 1px solid var(--work-line); border-radius: .42rem; background: #10202e;
 }
 .workspaceTabs button, .segment button, .guide button, .catalogCard {
   min-height: 2.73rem; border: 1px solid transparent; border-radius: .28rem; cursor: pointer;
@@ -39,10 +39,10 @@
 .workspaceTabs small { font: 750 .68rem/1 var(--body); opacity: .8; }
 .workspaceTabs button[aria-pressed='true'], .segment button[aria-pressed='true'] { background: #e6c48e; color: #2b261a; }
 .workspaceTabs button[aria-pressed='true'] svg { color: currentColor; }
-.workspaceTabs button:not([aria-pressed='true']):hover, .segment button:not([aria-pressed='true']):hover { background: #35463c; }
+.workspaceTabs button:not([aria-pressed='true']):hover, .segment button:not([aria-pressed='true']):hover { background: #234556; }
 .guide {
   display: flex; align-items: center; gap: .5rem; padding: .32rem .45rem .32rem .62rem; min-width: 0;
-  border: 1px solid #c8a86749; border-radius: .35rem; color: var(--work-gold); background: #393527;
+  border: 1px solid #c8a86749; border-radius: .35rem; color: var(--work-gold); background: #273640;
 }
 .guide > svg { flex: 0 0 auto; width: 1rem; height: 1rem; }
 .guide p { margin: 0 auto 0 0; font: 655 .8rem/1.17 var(--body); }
@@ -54,13 +54,13 @@
 .tradeDesk, .treasuryGrid, .clerkGrid { display: grid; gap: .78rem; min-width: 0; align-items: start; }
 .catalog {
   padding: .75rem; border: 1px solid var(--work-line); border-radius: .43rem;
-  background: radial-gradient(ellipse at 5% 0, #56725d32, transparent 77%), var(--work-floor);
+  background: radial-gradient(ellipse at 5% 0, #498e9e32, transparent 77%), var(--work-floor);
 }
 .catalogGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .42rem; }
 .catalogCard {
   position: relative; display: grid; justify-items: center; align-content: start; gap: .27rem;
   min-width: 0; padding: .35rem .25rem .52rem; text-align: center; border-color: #bfb28b38;
-  background: radial-gradient(ellipse at 50% 30%, #66644b54, transparent 65%), #26382f;
+  background: radial-gradient(ellipse at 50% 30%, #66644b54, transparent 65%), #1d3447;
 }
 .catalogCard[data-item='copper-ore'] { --item-patina: #bc643e42; }
 .catalogCard[data-item='rough-hide'] { --item-patina: #bb8c3b42; }
@@ -82,10 +82,10 @@
 .stockCount {
   position: absolute; top: 0; right: 0; min-width: 1.26rem; text-align: center;
   min-height: 1.22rem; padding: .13rem .2rem; border: 1px solid var(--work-line); border-radius: .22rem;
-  background: #1b2822; font: 710 .7rem/1.17 var(--body); color: var(--work-ink);
+  background: #132636; font: 710 .7rem/1.17 var(--body); color: var(--work-ink);
 }
 .stockroom, .matches {
-  display: flex; align-items: center; gap: .54rem; background: #14231e;
+  display: flex; align-items: center; gap: .54rem; background: #102330;
   border: 1px solid #89795563; border-radius: .33rem; padding: .5rem;
 }
 .stockroom > svg { width: 1.25rem; flex: 0 0 auto; color: var(--work-gold); }
@@ -98,7 +98,7 @@
 .orderDesk, .workspaceCard {
   display: grid; align-content: start; gap: .68rem; padding: .75rem; min-width: 0;
   border: 1px solid var(--work-line); border-radius: .43rem;
-  background: radial-gradient(ellipse at 100% 0, #82603134, transparent 70%), #24342c;
+  background: radial-gradient(ellipse at 100% 0, #82603134, transparent 70%), #1a3141;
 }
 .orderDesk header { padding-bottom: .53rem; border-bottom: 1px solid var(--work-line); }
 .orderDesk header p { color: var(--work-gold); margin: .24rem 0 0; font: 600 .79rem/1.2 var(--body); }
@@ -127,19 +127,19 @@
 .allowedItems { display: grid; gap: .27rem; min-width: 0; padding: .33rem 0 0; border: 0; margin: 0; }
 .allowedItems legend { font: 665 .78rem/1.22 var(--body); }
 .allowedItems:disabled { opacity: .57; }
-.allowedRow { display: flex; justify-content: space-between; gap: .4rem; align-items: center; min-height: 2.35rem; padding: 0 .37rem; background: #172820; border: 1px solid #c7aa7443; border-radius: .29rem; }
+.allowedRow { display: flex; justify-content: space-between; gap: .4rem; align-items: center; min-height: 2.35rem; padding: 0 .37rem; background: #102839; border: 1px solid #c7aa7443; border-radius: .29rem; }
 .allowedRow > label:first-child { display: flex; align-items: center; gap: .37rem; cursor: pointer; font: 610 .76rem/1.21 var(--body); }
 .allowedRow input[type='checkbox'] { width: 1rem; height: 1rem; flex: 0 0 auto; margin: 0; accent-color: #e7bf81; }
 .priceCap { display: flex; align-items: center; gap: .25rem; min-width: 0; color: var(--work-muted); font-size: .65rem; white-space: nowrap; }
 .priceCap input[type='number'] { width: 3.48rem; min-height: 1.87rem; padding-inline: .31rem; }
 .goalReview {
   display: grid; gap: .46rem; min-width: 0; padding: .62rem; border: 1px solid var(--work-line); border-radius: .35rem;
-  font: 550 .79rem/1.3 var(--body); background: #162b23;
+  font: 550 .79rem/1.3 var(--body); background: #122834;
 }
 .goalReview > b { font: 660 1.07rem/1.2 var(--display); color: var(--work-ink); }
 .goalHeading, .goalProgress { display: flex; align-items: center; justify-content: space-between; gap: .43rem; }
-.goalHeading > strong, .goalHeading > small { color: #c5d8b2; }
-.goalHeading > small { background: #528e6833; border: 1px solid #9bc89759; border-radius: .24rem; padding: .17rem .32rem; }
+.goalHeading > strong, .goalHeading > small { color: #83e1d4; }
+.goalHeading > small { background: #388f9333; border: 1px solid #9bc89759; border-radius: .24rem; padding: .17rem .32rem; }
 .goalProgress progress { width: 100%; accent-color: #d6ae6f; }
 .goalProgress span { white-space: nowrap; color: var(--work-muted); }
 .clerkActions { display: grid; grid-template-columns: .85fr 1fr 1.15fr; gap: .3rem; }
@@ -161,6 +161,7 @@
   .treasuryGrid, .clerkGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container trader-workspace (max-width: 27rem) {
+  .workspaceTabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .workspaceTabs button { min-width: 0; font-size: .68rem; gap: .17rem; }
   .workspaceTabs svg { width: .85rem; height: .85rem; }
   .workspaceTabs small { display: none; }

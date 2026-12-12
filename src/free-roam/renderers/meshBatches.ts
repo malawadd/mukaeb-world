@@ -56,7 +56,7 @@ type BatchOptions = { createTexture?: typeof makeArtTexture; shadows?: 'all' | '
 
 export function makeMeshBatches(options: BatchOptions = {}) {
   const { createTexture = makeArtTexture, enhanced = true } = options;
-  const shadows = enhanced ? options.shadows : undefined;
+  const shadows = options.shadows;
   const geometry = new CubeGeometry();
   const dressed = buildArtGeometry('dressed');
   const outcrop = buildArtGeometry('outcrop');

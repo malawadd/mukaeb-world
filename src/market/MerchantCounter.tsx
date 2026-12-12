@@ -3,7 +3,7 @@ import { CounterCard, CounterPlate, CounterWorkbench } from './CounterWorkbench'
 import { coinName, itemName, MarketCoinMark, MarketItemArt, Settlement, trimAddress, useActiveSettlement, useExpiry } from './marketControls';
 import { MarketIcon } from './marketHudIcons';
 import {
-  marketDefinition, marketDialogueLimits, type MarketCoin, type MarketDialogueTurn, type MarketItem, type MarketOffer,
+  counterPrice, marketDefinition, marketDialogueLimits, type MarketCoin, type MarketDialogueTurn, type MarketItem, type MarketOffer,
   type MarketResponse, type MarketSeller, type MarketSettlement,
 } from './protocol';
 import type { MarketSession } from './useMarketSession';
@@ -17,7 +17,7 @@ const { history: historyLimit, text: questionLimit } = marketDialogueLimits;
 const stories = {
   glasswind: 'The storm emptied my shelf. Ask the quartermaster to bring in a crate.',
   windscar: 'Fresh salt from the ridge. It’ll keep the caravan’s supplies through the dust.',
-  stall: 'The Guild issues shop licenses. The registrar has six pitches beside the hall.',
+  stall: 'Choose a court at the Guild registrar. The market opens new wards as pitches fill.',
 } as const;
 
 function Shelf({ item, quantity, price, coin, clerkAway }: {
@@ -29,20 +29,26 @@ function Shelf({ item, quantity, price, coin, clerkAway }: {
   </CounterPlate>;
 }
 
-function StallOwner({ session, reply }: { session: MarketSession; reply: (line?: string) => void }) {
+function StallOwner({ session, reply, markGuild }: { session: MarketSession; reply: (line?: string) => void; markGuild?: () => void }) {
   const { state, busy } = session;
   const [item, setItem] = useState<MarketItem>(state?.stall?.item ?? 'salt-crate');
   const [price, setPrice] = useState(String(state?.stall?.price ?? 6));
   if (!state?.stall?.mine) return null;
   const repricing = state.stall.item === item;
   const readyToList = repricing || state.bag[item] > 0;
+  const payroll = state.guild?.own?.payroll;
+  const shift = payroll?.last;
+  const paid = Boolean(shift && shift.endsAt > Date.now() && !payroll?.paused);
 
   return <section className={styles.stallOwner} aria-label="Your stall">
     <div className={styles.stallLine}>
       <span>{state.stall.clerk ? 'Clerk on duty' : 'Clerk needed'}</span>
       {state.stall.item && <b>{itemName(state.stall.item)} · {state.stall.price} GLASS</b>}
     </div>
-    {!state.stall.clerk
+    {!paid ? <div>
+      <p className={styles.caption}>Pay for a clerk shift at the Guild. The registrar keeps your existing license.</p>
+      {markGuild && <button type="button" onClick={markGuild}>Mark Guild registrar</button>}</div>
+      : !state.stall.clerk
       ? <button className={styles.primary} type="button" disabled={busy}
         onClick={() => void session.action({ type: 'assign-clerk' }).then((result) => reply(result?.message))}>Assign agent clerk</button>
       : <form className={styles.stallForm} onSubmit={(event) => {
@@ -156,7 +162,7 @@ export function MerchantCounter({ station, session, speak, markGuild }: CounterP
   const title = showDirections ? 'From the Guild' : canRestock ? 'Restock request' : stall?.mine ? 'Your counter' : 'Shop counter';
   return <CounterWorkbench station={station}>
     {item && goods && !moved
-      ? <Shelf item={item} quantity={stock} price={stall?.price ?? goods.price} coin={stall ? 'GLASS' : goods.coin}
+      ? <Shelf item={item} quantity={stock} price={stall?.price ?? counterPrice(state, item)} coin={stall ? 'GLASS' : goods.coin}
         clerkAway={Boolean(stall && !stall.clerk)} />
       : <CounterPlate title={showDirections ? 'Guild stall licenses' : 'Trading shelf'} art={<MarketIcon name={showDirections ? 'guild' : 'stall'} />}
         status={showDirections ? 'Guild Hall' : stall?.clerk ? 'Clerk on duty' : 'Shelf empty'} />}
@@ -165,7 +171,7 @@ export function MerchantCounter({ station, session, speak, markGuild }: CounterP
         {(notice || !conversation.length) && <p className={`${styles.voice} ${work.voice}`} role={notice ? 'status' : undefined}>
           {notice || greeting}
         </p>}
-        {stall?.mine && !moved && <StallOwner session={session} reply={say} />}
+        {stall?.mine && !moved && <StallOwner session={session} reply={say} markGuild={markGuild} />}
         {offer && <section className={`${styles.offer} ${work.offer}`} aria-label="Merchant offer">
           <div>
             <b><MarketCoinMark coin={offer.coin} />{offer.price} {offer.coin}</b>

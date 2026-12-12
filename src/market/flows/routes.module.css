@@ -1,0 +1,61 @@
+.weather { display: flex; align-items: center; gap: .3rem; color: var(--brass); font-size: .79rem; }
+.weather svg { width: 1rem; height: 1rem; }
+.journey {
+  background: linear-gradient(0deg,#0e1c2e 8%,#132638e6 44%,#0e20338c),
+    url('../../../assets/market/windscar-vista.webp') 43% 53% / cover;
+  padding: 1.26rem .82rem .82rem; border: 1px solid var(--rim); border-radius: .45rem;
+}
+.drawing, .shipment, .actions { display: flex; align-items: center; gap: .5rem; }
+.drawing { justify-content: space-between; padding: 0 7%; }
+.drawing > svg, .cart {
+  box-sizing: border-box; border-radius: 50%; width: 2.33rem; height: 2.33rem; flex: none; padding: .47rem;
+  background: #0f2b3f; border: 1px solid var(--brass); color: var(--brass); box-shadow: 0 0 .64rem #14223351;
+}
+.road { position: relative; margin: 0 .58rem; flex: 1; height: 0; border-top: 2px dashed #ffe2a2ba; }
+.cart {
+  position: absolute; top: -1px; transform: translate(-50%,-50%); width: 2rem; height: 2rem;
+  padding: .32rem; background: var(--teal); color: #12303a; border-color: #dcf5e3;
+  display: grid; place-items: center;
+}
+@media (prefers-reduced-motion: no-preference) { .cart { transition: left .48s ease-out; } }
+.labels { display: grid; grid-template-columns: 1fr 1.1fr 1fr; align-items: center; text-align: center;
+  margin-top: .65rem; gap: .24rem; line-height: 1.24; font-size: .82rem; text-wrap: balance; }
+.labels small { color: #eed4ad; }
+.shipment { margin-top: .91rem; border-top: 1px solid var(--rim); padding-top: .6rem; font-size: .75rem;
+  justify-content: space-between; color: var(--dim); }
+.shipment b { color: var(--teal); }
+.stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.stats span { text-align: center; color: var(--dim); font-size: .71rem; }
+.stats span + span { border-left: 1px solid var(--rim); }
+.stats strong { display: block; font: 600 1.52rem/1.15 var(--display); color: var(--ivory); }
+.origin strong { font-size: .84rem; color: var(--brass); }
+.origin p { font-size: .8rem; margin-top: .18rem; color: #d6e1e1; }
+.actions > * {
+  display: flex; justify-content: center; align-items: center; gap: .38rem;
+  border-radius: .36rem; text-decoration: none; border: 1px solid #f7c77a66;
+  font-size: .79rem; font-weight: 650; flex: 1; min-height: 2.6rem; text-align: center; padding: .35rem;
+}
+.actions svg { width: 1rem; height: 1rem; flex: none; }
+.actions a { background: var(--brass); color: #17293a; }
+.actions button { background: #25465a; color: var(--ivory); }
+.actions a:hover,.actions button:hover { border-color: #f2dab6; filter: brightness(1.09); }
+.event {
+  display: grid; grid-template-columns: 2.1rem 1fr auto; align-items: center; gap: .5rem;
+  width: 100%; text-align: left; padding: .73rem .1rem; border: 0;
+  background: transparent; border-bottom: 1px solid var(--faint);
+}
+.event:hover { background: #24455b85; }
+.event strong { display: block; font-size: .79rem; line-height: 1.33; }
+.event[data-selected=true] strong { color: var(--teal); }
+.event > span span { color: #cedbdf; font-size: .74rem; display: block; margin-top: .18rem; }
+.cargo { width: 2.1rem; height: 2.1rem; object-fit: contain; }
+.event time { color: var(--dim); font-size: .66rem; text-align: right; }
+@media (max-width: 490px) {
+  .labels { font-size: .73rem; }
+  .journey { padding-inline: .58rem; }
+  .event { grid-template-columns: 1.85rem 1fr; row-gap: .1rem; }
+  .event time { grid-column: 2; text-align: left; }
+  .cargo { width: 1.85rem; height: 1.85rem; }
+  .weather { font-size: .65rem; }
+  .actions > * { font-size: .73rem; gap: .28rem; }
+}

@@ -6,6 +6,7 @@ import { guildJournal, newShop } from './guild-book';
 import { goalLife, proposeGuildGoal, controlGuildGoal } from './guild-goals';
 import { guildClerkQuestion } from './guild-goal-status';
 import { MarketStore } from './store';
+import { recordShift } from './guild-payroll';
 
 const owner = 'test-owner';
 const now = 1_800_000_000_000;
@@ -18,6 +19,7 @@ function seed(store: MarketStore, mode: MarketMode) {
     const shop = newShop({ id: 'player-stall', owner, pitch: 1, name: 'Caravan Store', slug: 'caravan-store', location: 'Pitch 1',
       agent: 'Clerk', status: 'active', vault, signer });
     shop.mandateApproved = true;
+    recordShift(shop, { type: 'hire-clerk', period: 1, id: randomUUID() }, now);
     shop.mandate = { budget: { WIND: 10, GLASS: 0 }, paused: false, rules: [], purchaseScope: [
       { item: 'rough-hide', coin: 'WIND', maxUnitPrice: 5 }, { item: 'copper-ore', coin: 'WIND', maxUnitPrice: 5 },
       { item: 'salt-crate', coin: 'WIND', maxUnitPrice: 5 }, { item: 'glass-sand', coin: 'WIND', maxUnitPrice: 5 },
@@ -67,6 +69,20 @@ it('reviews the affordable projected NPC quote for a scope with five permitted i
     const reply = await proposeGuildGoal(store, mode, owner,
       { type: 'propose-goal', id: randomUUID(), message: 'Why aren’t you buying?' }, undefined, () => now);
     expect(reply.message).toMatch(/Review the draft and choose Start goal/);
+  } finally { store.close(); }
+});
+
+it('explains a visible counter whose Sepolia vault cannot yet take clerk orders', async () => {
+  const store = new MarketStore(':memory:', 'clerk-vault');
+  try {
+    seed(store, 'testnet');
+    store.change('testnet', (book) => { book.guild!.shops.windscar.vault = undefined; });
+    const ask = (message: string) => proposeGuildGoal(store, 'testnet', owner,
+      { type: 'propose-goal', id: randomUUID(), message }, undefined, () => now);
+    expect((await ask('Why aren’t you buying?')).message).toContain('Windscar Provisioner needs a verified vault');
+    const draft = await ask('Keep 2 salt crates stocked at up to 5 WIND');
+    store.change('testnet', (book) => controlGuildGoal(book, 'testnet', owner, { type: 'start-goal', id: draft.guildGoal!.id }, now));
+    expect((await ask('Trading status')).message).toMatch(/Windscar Provisioner needs a verified vault/);
   } finally { store.close(); }
 });
 

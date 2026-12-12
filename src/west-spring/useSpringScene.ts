@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
+import { createQualityMonitor, useWorldGraphics } from '../graphics/quality';
 import { equippedGear } from '../profiles/browserKeepers';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import { cameraRelative, createCameraControls } from '../free-roam/cameraInput';
@@ -105,7 +105,7 @@ export function useSpringScene(appearance: MukaebAppearance, reduced: boolean, g
 
   const appearanceOnEntry = useRef(appearance);
   const [gear] = useState(equippedGear);
-  const tier = useGraphicsTier();
+  const worldQuality = useWorldGraphics();
   useEffect(() => {
     if (suspended) return;
     const target = surface.current;
@@ -188,7 +188,7 @@ export function useSpringScene(appearance: MukaebAppearance, reduced: boolean, g
       renderer?.destroy();
       stage.remove();
     };
-  }, [camera, request, suspended, tier]);
+  }, [camera, request, suspended, worldQuality]);
 
   return {
     surface, snapshot, status, view: request.view, camera, controls, gear,

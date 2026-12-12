@@ -7,6 +7,7 @@ import { approveGuildMandate } from './guild-agent';
 import { emptyMandate, guildJournal } from './guild-book';
 import { grantInventory } from './guild-inventory';
 import { postGuildOrder } from './guild-orders';
+import { recordShift } from './guild-payroll';
 import { readGuild } from './guild-read';
 import { activateRegistration, stageRegistration } from './guild-registration';
 import { validGuildCommand } from './guild-requests';
@@ -26,7 +27,13 @@ const signer = '0x0000000000000000000000000000000000000002';
 
 describe('clerk market-price sale reviews', () => {
   let store: MarketStore;
-  beforeEach(() => { store = new MarketStore(':memory:', 'caravan-exchange'); });
+  beforeEach(() => {
+    store = new MarketStore(':memory:', 'caravan-exchange');
+    store.change('fixture', (book) => {
+      // Seed just Glasswind’s bids so each test can supply its own competing asks.
+      for (const order of Object.values(guildJournal(book, 'fixture', now).orders)) if (order.shopId !== 'glasswind') order.closed = true;
+    });
+  });
   afterEach(() => store.close());
 
   function shop(who: string, pitch: number, goods: GuildStock, mode: MarketMode = 'fixture') {
@@ -34,8 +41,9 @@ describe('clerk market-price sale reviews', () => {
       const id = randomUUID();
       if (mode === 'fixture') player(book, who, mode).coins.GLASS = 20 * unit;
       stageRegistration(book, mode, who, { id, name: `Dune Market ${pitch}`, pitch }, now);
-      activateRegistration(book, mode, who, id, mode === 'testnet' ? { vault, signer, ens: 'market.example.eth',
+      const seller = activateRegistration(book, mode, who, id, mode === 'testnet' ? { vault, signer, ens: 'market.example.eth',
         clerkEns: 'clerk.market.example.eth', receipts: [receipt] } : undefined);
+      recordShift(seller, { type: 'hire-clerk', period: 1, id: randomUUID() }, now);
       const guild = guildJournal(book, mode, now);
       grantInventory(book, guild, who, mode, `freight-${pitch}`, goods);
       for (const [item, quantity] of Object.entries(goods) as [GuildItem, number][]) {

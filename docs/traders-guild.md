@@ -1,6 +1,6 @@
 # Caravan Exchange Traders Guild
 
-Enter Caravan Exchange with a saved Mukaeb. Open **Map** or press **M**, select **Traders Guild**, then choose **Follow route**. From the Town Bank forecourt, walk east along the paved avenue and through the Guild's main doors. A side arch inside the hall leads straight to Guild Court and its six pitches. The map can also guide you to a particular desk or pitch. Keyboard and touch use the same streets and waypoints in 2.5D and 3D.
+Enter Caravan Exchange with a saved Mukaeb. Open **Map** or press **M**, select **Traders Guild**, then choose **Follow route**. Walk east from the Town Bank forecourt and turn north under the twin beacon towers. The registrar and directory flank the entrance. The board and ledger stand across the compass. Take the east arch, turn south along the cart lane, then east again to reach the six pitches in Guild Court. The map can also guide you to a particular desk or pitch. Keyboard and touch use the same streets and waypoints in 2.5D and 3D.
 
 Ilyan runs the Registrar, Saff keeps the Shop Directory, Tavi calls the Market Board, and Nima tallies the Trade Ledger. Their outfits, tools, and workstations help distinguish the four desks on approach. [Art direction and portrait prompts](caravan-guild-art.md)
 
@@ -8,7 +8,7 @@ Ilyan the Registrar issues shop licenses. Saff the Wayfinder can mark a shop's p
 
 ## Run a shop in Practice
 
-The stall opens a workbench for direct orders, treasury permissions, and a running clerk goal. [Stall workbench guide and design references](stall-workspace.md)
+The stall opens a workbench for direct orders, treasury permissions and a running clerk goal. [Clerk presets and automatic matching](clerk-strategies.md) · [Stall workbench guide and design references](stall-workspace.md)
 
 1. Exchange WIND at the Town Bank, then buy a vacant pitch from the Registrar for 10 GLASS. Previous stall owners can move their stall to a pitch for free.
 2. Collect the one-time starter cargo at the Freight Rack. In **Sell**, select a material and use **Stock** to move it from your satchel into the stall. Under **Treasury**, fund the vault and approve a spending limit with item prices.
@@ -16,13 +16,17 @@ The stall opens a workbench for direct orders, treasury permissions, and a runni
 4. Use a different Practice session or wallet to visit a stall. Buy a few units or deliver a few units into a funded bid. The rest of the order stays open. Glasswind buys materials and uses two copper ore, one rough hide, and two glass sand per filter.
 5. Check the Shop Directory for a business and its clerk, the Market Board for units available and funded demand, and the Trade Ledger for confirmed fills. The ledger shows volume and turnover by currency over 24 hours and seven days.
 
+The four permanent courts each have six pitches. When fewer than six addresses are free, the Registrar opens more numbered courts. Owners can pack a stall for the season after settling trades and pausing clerk work. A packed stall keeps its licensed address, stock, treasury and clerk. Reopen it at the Registrar to resume trading at the same pitch. Quiet overflow courts can close while neighboring courts keep trading.
+
 ## Operator setup
 
 - Run `npm run dev:lab` for Practice. Run `npm run dev:lab -- --testnet` to enable on-chain settlement.
 - Configure the existing Sepolia Caravan Exchange deployment, then run `npm run guild:deploy -- --plan` and `npm run guild:deploy -- --apply --confirm-sepolia`. The deployment script verifies the registrar and writes the ignored `.integration-lab/traders-guild.json` manifest. An operator can select a different manifest with `MARKET_GUILD_DEPLOYMENT_FILE`.
+- To expand a six-pitch installation, set `MARKET_GUILD_PREDECESSOR` to its original registrar address and `MARKET_GUILD_DEPLOYMENT_FILE` to a fresh path such as `.integration-lab/traders-guild-wards.json` for the deployment command. The new constructor verifies the predecessor's capacity, operator, treasury and tokens. In the running Lab, keep the original primary manifest and set `MARKET_GUILD_WARD_REGISTRAR` to the expansion address. Pitches 1–6 use the original contract for registration, recovery and vault checks. A fresh install uses the new registrar as primary with a zero predecessor.
+- A linked expansion accepts pitches 7–65,532. At purchase and finalization its contract checks the older registry for the same wallet, name and license ID. The immutable older contract can still accept a direct pending purchase from a wallet that already holds an expansion license. The Guild checks the peer registry before issuing a wallet ticket and before its operator signs either finalization. A conflicting pending purchase can use its contract's 24-hour refund. Separate operator tooling must perform the same peer check when finalizing through the older contract.
 - Keep a random 32-byte hex `MARKET_GUILD_AGENT_SECRET` in the backend environment. This derives a separate signing account per stable shop ID. Fund the Guild operator with Sepolia ETH, and leave gas for the Guild to initialize each clerk. Player wallets pay the 10 GLASS license and their own wallet transaction fees.
 - Configure `MARKET_GUILD_ENS_PARENT` (or use the existing `ENS_LAB_PARENT`) with a writable ENSv2 Permissioned Resolver on Sepolia. The operator uses `MARKET_GUILD_OPERATOR_KEY`, or the configured local test signer, to finalize the escrow. Set `MARKET_GUILD_ENS_KEY` if a separate registrar account controls name records.
-- In the same `MARKET_DATA_DIRECTORY` as the Lab, run `npm run guild:npcs -- --apply --confirm-sepolia` to register the two NPC counters and provision Glasswind's first funded buy orders. The operator needs 70 GLASS for the three material bids. Each order expires independently.
+- Use the Lab’s Testnet journal (`MARKET_TESTNET_DATA_DIRECTORY` when split, otherwise `MARKET_DATA_DIRECTORY`). Run `npm run guild:npcs -- --apply --confirm-sepolia` to register the two NPC counters and provision Glasswind's first funded buy orders. The operator needs 70 GLASS for the three material bids. Each order expires independently.
 - Configure the separate Base Sepolia freight payer before enabling paid quotes. [Guild freight setup](traders-guild-freight.md)
 
 ## Settlement and recovery

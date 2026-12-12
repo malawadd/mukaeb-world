@@ -1,5 +1,13 @@
 # Traders Guild art direction
 
+## The Grand Court
+
+From the bank, look east for the twin beacon towers and the high blue arch. The towers frame a clear line from the entrance lantern through the central compass to the water stair and woven crest. The archive dome rises beyond the far wall. The pointed entry and blue tilework draw on the [Registan ensemble in Samarkand](https://whc.unesco.org/document/10063#page=33). The separate pitch court and shaded bays borrow from the [courtyard plans of caravan inns](https://www.iranicaonline.org/articles/caravansary/).
+
+The new footprint measures 14.8 by 19.6 world units, about three times the original area. Work bays face across a 10.1-unit span, with separate counters on the near and far sides of the compass. The eastern arch opens onto a cart lane behind the pitched stalls. From there, turn south and take the first paved aisle east to reach the front of all six shops. The south path from the bank still gives direct access to the same aisle.
+
+The [shared layout](../src/market/guild/guildLayout.ts) sets the collision boundaries, desk positions and approach points. The [portal](../src/market/guild/guildPortal.ts) and gallery arches split at plinth height. Stepping inside lifts the foreground stonework out of view so players can follow the clerks’ gestures. The worktops, arch bases and [inlaid compass](../src/market/guild/guildPaving.ts) stay in place. The archive wall carries two silk banners above the cistern’s three water spouts.
+
 ## The working hall
 
 The front portal opens onto an uncovered passage with sightlines into four shaded work bays. The east opening leads directly to the pitches, and the map routes players to the visitor side of each bench. Tabriz informed the arrangement of specialized spaces around one connected market. Isfahan’s Qaysariyya Bazaar informed the broad entry and marked crosswalk. The courts of Ganj Ali Khan and the earthen architecture of Yazd informed the warm masonry, clay and tile palette, and the use of shade. [Tabriz Historic Bazaar Complex](https://whc.unesco.org/en/list/1346/) · [Bazar-i Qaysariyyah](https://www.archnet.org/sites/2718) · [Ganj Ali Khan Caravanserai](https://next.archnet.org/sites/5541) · [Historic City of Yazd](https://whc.unesco.org/en/list/1544/)
@@ -42,6 +50,14 @@ Each clerk pairs a recognizable outline with the tools of their trade. The in-wo
 | Saff the Wayfinder | Wide visor, folded scarf, and a route map | A chart and pigeonholes organize directions and shop listings. [Library of Congress portolan charts](https://guides.loc.gov/nautical-charts/portolan-charts) |
 | Tavi the Crier | Offset saffron pennant and brass horn | A tall order board and sample lots show what traders want to buy and sell. [London Metal Exchange open-outcry trading](https://www.lme.com/Trading/Trading-venues/The-Ring) |
 | Nima the Comptroller | Round copper spectacles and an abacus | A ledger dresser and equal-arm scales signal the record of completed trades. [The Met trade and commercial activity](https://www.metmuseum.org/essays/trade-and-commercial-activity-in-the-byzantine-and-early-islamic-middle-east) |
+
+## Courtyard stalls and merchant clothes
+
+The Glassworks has a glazed kiln, the Copper Weighyard has suspended weighing pans, and Loom Court has a working-height loom. The same stall geometry supplies both playground views and the Weaver’s pitch, Potter’s pitch and Lamplit pitch exhibits in Animation Preview. Use the exhibits’ 2.5D and 3D buttons to review the goods, apron, woven sash and porter’s pack at either graphics quality.
+
+The perspective renderer dresses each public clerk from its saved shop outfit. The pitch number selects the clerk’s face and ribbon, so changing the outfit preserves those features. The overhead renderer reads the same looks from six WebP pages in the [market clerk asset folder](../assets/market/clerks/). Each 76 × 80 frame shows one of eight directions. Combining the poses into texture pages keeps the number of texture changes bounded during a busy market scene. [PixiJS performance guidance](https://pixijs.com/8.x/guides/production/performance-tips/)
+
+After changing a clerk’s silhouette or colors, start Vite and run `node scripts/render-market-clerks.mjs`. Run `node scripts/render-workshop-catalog.mjs` to update the exhibit thumbnails. Both scripts accept `MUKAEB_TEST_ORIGIN` for a custom development origin. Commit the production sheets and thumbnails with the rig revision.
 
 ## Generated portraits
 

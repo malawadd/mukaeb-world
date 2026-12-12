@@ -14,15 +14,15 @@ import { MarketStore } from '../server/market/store';
 import { openDeploymentJournal, writeMarketJson } from './market-deploy-journal';
 
 const args = new Set(process.argv.slice(2));
-const options = ['--confirm-sepolia', '--license-only', '--freight-quote', '--clerk', '--craft', '--legacy'];
+const options = ['--confirm-sepolia', '--license-only', '--freight-quote', '--clerk', '--craft', '--legacy', '--pay-shift'];
 if (!args.has('--confirm-sepolia') || [...args].some((arg) => !options.includes(arg))) {
-  throw new Error('Use --confirm-sepolia with optional --license-only, --freight-quote, --clerk, --craft, or --legacy.');
+  throw new Error('Use --confirm-sepolia with optional --license-only, --freight-quote, --clerk, --craft, --legacy, or --pay-shift.');
 }
 for (const env of ['.env.integrations.local', '.integration-lab/caravan-test-wallets.env', '.integration-lab/guild-freight.env']) {
   try { process.loadEnvFile(env); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
 }
 
-const location = resolve(process.env.MARKET_DATA_DIRECTORY || '.integration-lab/caravan-live');
+const location = resolve(process.env.MARKET_TESTNET_DATA_DIRECTORY || process.env.MARKET_DATA_DIRECTORY || '.integration-lab/caravan-live');
 const origin = process.env.GUILD_VERIFY_ORIGIN || 'http://127.0.0.1:5220';
 const chain = await guildChain();
 const [owner, buyer, operator] = await Promise.all([
@@ -103,6 +103,11 @@ try {
   evidence.clerk = own.clerkEns;
   evidence.vault = own.vault;
   await writeMarketJson(output, evidence);
+  if (args.has('--pay-shift') && (own.payroll?.last?.endsAt ?? 0) <= Date.now()) {
+    const period = (own.payroll?.last?.period ?? 0) + 1;
+    await verify('salary', merchant, await merchant.guild({ type: 'hire-clerk', period,
+      id: own.payroll?.pending ?? id(10_000 + period) }));
+  }
   if (!args.has('--license-only')) {
     const clerk = guildAgent(own.id);
     const clerkBalance = await chain.publicClient.getBalance({ address: clerk.address });

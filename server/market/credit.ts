@@ -46,10 +46,17 @@ export class MarketCredit {
   async status(mode: MarketMode, owner: string | null): Promise<CreditStatus> {
     if (mode === 'fixture') return { available: true };
     const now = this.time();
-    const info = this.store.change(mode, (book) => {
+    const inspect = (book: MarketBook) => {
       const pending = activeCredit(book, now);
       if (pending && pending.owner === owner) return { pendingId: pending.settlement.id };
       return testnetBudget(book, owner, now);
+    };
+    const info = this.store.read(mode, (book) => {
+      const pending = credits(book).find(({ settlement }) => settlement.status === 'pending');
+      if (pending && !pending.credit.prepared && pending.credit.requestedAt + 2 * minute <= now) {
+        return this.store.change(mode, inspect);
+      }
+      return inspect(book);
     });
     if ('pendingId' in info) return { ...info, available: true };
     if (!this.#funding || this.#funding.expiresAt <= now) {

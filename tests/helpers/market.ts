@@ -11,12 +11,10 @@ export async function walk(page: Page, axis: 'x' | 'z', limit: number) {
   const key = axis === 'x' ? (increasing ? 'KeyD' : 'KeyA') : (increasing ? 'KeyS' : 'KeyW');
   await actor(page).evaluate((element, { axis, coordinate, limit, increasing, key }) => {
     const mover = element as HTMLElement;
-    mover.removeAttribute('data-walk-arrived');
     const stop = new MutationObserver(() => {
       const point = Number(mover.dataset[coordinate]);
       if (increasing ? point < limit : point > limit) return;
       window.dispatchEvent(new KeyboardEvent('keyup', { code: key }));
-      mover.setAttribute('data-walk-arrived', '');
       stop.disconnect();
     });
     stop.observe(mover, { attributes: true, attributeFilter: [`data-market-${axis}`] });
@@ -24,7 +22,12 @@ export async function walk(page: Page, axis: 'x' | 'z', limit: number) {
   }, { axis, coordinate, limit, increasing, key });
   await page.keyboard.down(key);
   try {
-    await expect(actor(page)).toHaveAttribute('data-walk-arrived', '', { timeout: 25_000 });
+    // React can replace the canvas while retaining the avatar's position. Check game coordinates
+    // on the current element rather than an arrival flag left on the previous one.
+    await expect.poll(async () => {
+      const point = Number(await actor(page).getAttribute(`data-market-${axis}`));
+      return increasing ? point >= limit : point <= limit;
+    }, { timeout: 25_000, intervals: [20, 40, 80], message: `Walking to ${axis}=${limit}` }).toBe(true);
   } finally { await page.keyboard.up(key); }
 }
 

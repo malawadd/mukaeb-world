@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
+import { createQualityMonitor, useWorldGraphics } from '../graphics/quality';
 import { equippedGear } from '../profiles/browserKeepers';
 import { withGear } from './sim/links';
 import type { MukaebAppearance } from '../character/appearance';
@@ -39,7 +39,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
   const initialView = storyVisit?.view ?? 'perspective';
   const [request, setRequest] = useState({ view: initialView });
   const [status, setStatus] = useState<GraphicsStatus>('loading');
-  const tier = useGraphicsTier();
+  const worldQuality = useWorldGraphics();
   const [preset, setPreset] = useState<LoadPreset>('baseline');
   const [report, setReport] = useState<ComparisonReport | null>(null);
   const [live, setLive] = useState(() => createPerformanceMeter().read());
@@ -250,7 +250,7 @@ export function useRoamScene(appearance: MukaebAppearance, preferences: BasinPre
       disposeRenderer();
       container.remove();
     };
-  }, [camera, finishComparison, mountView, playerAppearance, request, storyVisit, tier]);
+  }, [camera, finishComparison, mountView, playerAppearance, request, storyVisit, worldQuality]);
 
   return {
     host, status, snapshot, view: request.view, preset, live, report, attach, camera,

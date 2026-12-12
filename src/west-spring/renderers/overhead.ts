@@ -27,7 +27,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
   const surface = await createSurface(host, { onUnavailable }, { background: room?.background ?? 0xc4dce0, world: '2d' });
   const avatar = makeAvatarSprite(appearance, gear);
   const materials = makeOverheadMaterials();
-  const water = surface.enhanced ? overheadWater() : undefined;
+  const water = surface.settings.materials ? overheadWater() : undefined;
   let destroyed = false;
   function destroy() {
     if (destroyed) return;
@@ -52,7 +52,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, sce
     surface.app.stage.addChild(layer);
     surface.app.stage.eventMode = 'none';
     layer.addChild(ground, paving, groundEffects);
-    if (!room && surface.enhanced) layer.addChild(castShade(scene.art.flatMap(group => group.boxes), springSun, scene.heightAt));
+    if (!room && surface.settings.shade2d) layer.addChild(castShade(scene.art.flatMap(group => group.boxes), springSun, scene.heightAt));
     layer.addChild(shade, contact, props);
     props.addChild(wings, avatar.sprite);
     materials.setStyle('sunlit');

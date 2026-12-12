@@ -41,12 +41,12 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     const ambient = { skyColor: 0xedf2e8, groundColor: 0xb58770, intensity: .72 };
     const fog = { type: 'linear' as const, color: sky, near: 72, far: 295 };
     const view = new View3D({
-      camera, autoResize: true, cull: 'cpu', background: twilight, passes: worldPasses(surface.enhanced), shadowFilter: 'pcf-high',
+      camera, autoResize: true, cull: 'cpu', background: twilight, passes: worldPasses(surface.enhanced, true, surface.settings), shadowQuality: surface.shadowQuality, shadowFilter: surface.shadowFilter,
       environment: ambient, fog,
     });
     surface.app.stage.addChild(view);
     surface.app.stage.eventMode = 'none';
-    const sun = new DirectionalLight({ castShadow: surface.enhanced, shadow: outdoorShadow });
+    const sun = new DirectionalLight({ castShadow: surface.castShadow, shadow: outdoorShadow(surface.shadowQuality, surface.shadowFilter) });
     sun.position.set(-50, 85, 35);
     sun.lookAt(origin);
     view.root.addChild(sun);
@@ -56,7 +56,7 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
       view.root.addChild(lamp);
       return lamp;
     });
-    const resources = makeMeshBatches({ enhanced: surface.enhanced, shadows: 'all' });
+    const resources = makeMeshBatches({ enhanced: surface.settings.materials, shadows: surface.castShadow ? 'all' : undefined });
     releaseMaterials = resources.destroy;
     const scenery = makeMeshTerrain(view.root, resources);
     release.push(scenery.destroy);

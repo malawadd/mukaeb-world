@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
+import { createQualityMonitor, useWorldGraphics } from '../graphics/quality';
 import type { MukaebAppearance } from '../character/appearance';
 import { createConversationClock } from '../playground/conversationClock';
 import type { GameControls } from '../playground/controls';
@@ -20,7 +20,7 @@ export function useChildhoodScene(appearance: MukaebAppearance, completed: boole
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<Status>(completed ? 'ready' : 'loading');
   const [needStage] = useState(!completed);
-  const tier = useGraphicsTier();
+  const worldQuality = useWorldGraphics();
 
   useEffect(() => {
     const target = host.current;
@@ -95,7 +95,7 @@ export function useChildhoodScene(appearance: MukaebAppearance, completed: boole
       renderer?.destroy();
       slot.remove();
     };
-  }, [look, attempt, needStage, tier]);
+  }, [look, attempt, needStage, worldQuality]);
 
   return {
     host, controls, snapshot, status,

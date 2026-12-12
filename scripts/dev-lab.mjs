@@ -42,7 +42,8 @@ const backend = launch(['--experimental-sqlite', '--import', 'tsx', 'server/inte
 
 try {
   const ready = await Promise.race([backend.done.then(() => false), (async () => {
-    for (let attempt = 0; attempt < 80; attempt++) {
+    const deadline = Date.now() + 120_000;
+    while (Date.now() < deadline) {
       const headers = { 'x-mukaeb-lab': proxyKey };
       const signal = AbortSignal.timeout(1200);
       const [lab, market] = await Promise.all(['/api/integrations/status', '/api/market/status'].map(async (path) => {

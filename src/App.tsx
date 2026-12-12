@@ -125,9 +125,8 @@ export function App() {
   const tutorialCharacter = profile.storySlots.find((slot) => slot.certificate?.displayName) ?? sealCharacter;
   const sandbox = screen === 'playground' || screen === 'roam' || screen === 'lab' || screen === 'replay';
   const sandboxOpen = liveSealPreview || profile.story === 'legacy' || profile.story === 'complete' || profile.storySlots.length > 0;
-  const showMenu = screen === 'menu' || (waitingForProfile && !publicPreview && screen !== 'story' && !(liveSealPreview && sandbox))
+  const showMenu = screen === 'menu' || (waitingForProfile && !publicPreview && screen !== 'story' && screen !== 'market' && !(liveSealPreview && sandbox))
     || (sandbox && !sandboxOpen)
-    || (screen === 'market' && !devAppearance)
     || (screen === 'origin' && profile.story !== 'opening')
     || (screen === 'childhood' && profile.story !== 'childhood' && profile.story !== 'complete');
   const menu = () => { window.location.hash = '/'; };
@@ -138,6 +137,9 @@ export function App() {
     document.title = titles[showMenu ? 'menu' : screen];
   }, [screen, showMenu]);
 
+  if (screen === 'market' && waitingForProfile && !profile.error) {
+    return <main className="screen-loading" role="status">Opening Caravan Exchange…</main>;
+  }
   return showMenu ? <MainMenu profile={profile} labEnabled={labEnabled} /> : (
     <Suspense fallback={<main className="screen-loading" role="status">Loading Mukaeb World…</main>}>
       {screen === 'keepers' ? (

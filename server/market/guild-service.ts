@@ -1,4 +1,6 @@
-import type { GuildCommand } from '../../src/market/guildProtocol';
+import type { GuildCommand, GuildSnapshot } from '../../src/market/guildProtocol';
+import { reserved, type MarketBook } from './book';
+import { marketSpecialists } from '../../src/market/marketSpecialists';
 import type { MarketHex, MarketMode, MarketResponse } from '../../src/market/protocol';
 import { OperationPending, ProviderFailure } from '../integrations/provider';
 import type { OperationStore } from '../integrations/store';
@@ -11,8 +13,10 @@ import { GuildGoalRunner } from './guild-goal-runner';
 import { runLiveGuildGoal } from './guild-goal-live';
 import { controlGuildGoal, isGuildGoalCommand, proposeGuildGoal } from './guild-goals';
 import { guildMigrationPitch, migrateLegacyGuildShop } from './guild-migration';
+import { matchPracticeOrders } from './guild-matching';
 import { guildWalletReceipt, writeGuildSettlement } from './guild-operations';
 import { GuildOrdersLive } from './guild-orders-live';
+import { completeSalary, prepareSalary } from './guild-payroll-live';
 import { executeGuildAction, readGuild } from './guild-runtime';
 import { postGuildSalePlan, previewGuildOrder, proposeGuildSale } from './guild-sale';
 import { GuildTreasury } from './guild-treasury';
@@ -39,16 +43,37 @@ export class GuildService {
       },
       execute: (owner, action, expiresAt) => runLiveGuildGoal(store, journal, owner, action, () => action.type === 'fill'
         ? this.#orders.fill(owner, action) : this.#orders.bid(owner, action, expiresAt)),
+      match: (owner, id) => this.#orders.match(owner, id),
     });
   }
 
   startGoalWorker() { return this.#goals.start(); }
 
+  view<T>(owner: string, mode: MarketMode, select: (book: MarketBook, guild: GuildSnapshot) => T): T {
+    const now = Date.now();
+    const project = (book: MarketBook) => {
+      const state = readGuild(book, mode, owner, now);
+      const config = mode === 'testnet' && this.options.testnet ? guildChainConfig() : null;
+      state.live = Boolean(config);
+      if (mode === 'testnet') state.licensePitchLimit = config?.pitchLimit ?? 0;
+      if (mode === 'testnet' && !state.live) state.reason = 'The Guild registrar and ENS issuer are awaiting Sepolia setup.';
+      return select(book, state);
+    };
+    return this.store.readSnapshot(mode, (book) => {
+      const guild = book.guild;
+      const legacy = guild?.shops['legacy-stall'];
+      // Persist initial NPC orders and the one-time legacy handover under the normal write lock.
+      if (!guild || Object.keys(marketSpecialists).some((id) => !guild.shops[id])
+        || book.stall && !legacy && !Object.values(guild.shops).some((shop) => shop.owner === book.stall?.owner)
+        || legacy?.registrationId && legacy.status === 'active' && book.stall?.item && !reserved(book, 'stall', now)) {
+        return this.store.change(mode, project);
+      }
+      return project(book);
+    });
+  }
+
   snapshot(owner: string, mode: MarketMode) {
-    const state = this.store.change(mode, (book) => readGuild(book, mode, owner));
-    state.live = mode === 'testnet' && this.options.testnet && Boolean(guildChainConfig());
-    if (mode === 'testnet' && !state.live) state.reason = 'The Guild registrar and ENS issuer are awaiting Sepolia setup.';
-    return state;
+    return this.view(owner, mode, (_, state) => state);
   }
 
   refresh(owner: string, recoverLegacy: () => Promise<void>) {
@@ -78,10 +103,26 @@ export class GuildService {
         : this.store.change(mode, (book) => practiceFreightQuote(book, owner, action.id));
       return { message: quote.estimate };
     }
-    if (mode === 'fixture' || action.type === 'freight' || action.type === 'deposit' || action.type === 'list') {
-      return this.store.change(mode, (book) => ({ message: executeGuildAction(book, mode, owner, action) }));
+    if (mode === 'fixture' || action.type === 'pause-shift' || action.type === 'resume-shift'
+      || action.type === 'pack-stall' || action.type === 'reopen-stall'
+      || action.type === 'freight' || action.type === 'deposit' || action.type === 'list' || action.type === 'appearance') {
+      return this.store.change(mode, (book) => {
+        const now = Date.now();
+        const message = executeGuildAction(book, mode, owner, action, now);
+        if (mode === 'fixture' && (action.type === 'list' || action.type === 'bid')) {
+          matchPracticeOrders(book, now);
+          const order = book.guild!.orders[action.id];
+          const filled = order.quantity - order.remaining;
+          if (filled > 0) {
+            const progress = order.remaining ? ` ${order.remaining} still open.` : '';
+            return { message: `${action.type === 'bid' ? 'Bought' : 'Sold'} ${filled} of ${order.quantity} units.${progress}` };
+          }
+        }
+        return { message };
+      });
     }
     switch (action.type) {
+      case 'hire-clerk': return { settlement: await prepareSalary(this.store, owner, action) };
       case 'license': return { settlement: await this.#license.buy(owner, action) };
       case 'migrate': return { settlement: await migrateLegacyGuildShop(this.store, this.journal, owner, action.id, action.pitch) };
       case 'registration': {
@@ -108,13 +149,15 @@ export class GuildService {
 
   async receipt(owner: string, id: string, hash: MarketHex) {
     const prior = this.store.change('testnet', (book) => book.operations[id]);
-    if (prior?.owner === owner && prior.settlement.status === 'confirmed') return prior.settlement;
+    if (prior?.owner === owner && (prior.settlement.status === 'confirmed'
+      || prior.settlement.status === 'failed' && prior.settlement.hash?.toLowerCase() === hash.toLowerCase())) return prior.settlement;
     const { ticket, result } = await guildWalletReceipt(this.store, owner, id, hash);
     if (!result) return writeGuildSettlement(this.store, owner, id, {
       status: 'pending', hash, message: 'The Guild is waiting for the Sepolia receipt.',
     });
     const action = ticket.action;
     switch (action.type) {
+      case 'hire-clerk': return completeSalary(this.store, owner, action, result.receipt);
       case 'license':
         try { return await this.#license.resume(owner, id, undefined, hash); }
         catch (error) {

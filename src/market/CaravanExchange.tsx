@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { MukaebAppearance } from '../character/appearance';
-import { usePlazaScene } from '../integration-lab/useLabScene';
+import { useMarketNeighborhood } from './useMarketNeighborhood';
+import { isMarketSpecialist } from './marketSpecialists';
+import { SpecialistCounter } from './guild/SpecialistCounter';
 import { useControls } from '../playground/controls';
 import { MarketHud, MarketMovement } from './MarketHud';
 import { MarketMapPanel } from './MarketMapPanel';
+import { GoodsExchange } from './flows/GoodsExchange';
 import { MarketSatchel, MarketSettings, SheetClose } from './MarketSatchel';
 import { FreightRack } from './FreightRack';
 import { MerchantCounter } from './MerchantCounter';
 import { TownBank } from './TownBank';
 import { CaravanMint } from './CaravanMint';
-import { marketArt } from './marketArt';
 import { MarketIcon, marketStationIcon } from './marketHudIcons';
-import { createMarketWorld, marketPlace, stepMarket, type MarketWaypoint } from './marketWorld';
+import { marketService, type MarketWaypoint } from './marketWorld';
 import { GuildCounter, GuildFreightJob } from './guild/GuildCounter';
 import { GuildCry } from './guild/GuildCry';
 import { guildWorkBays } from './guild/guildLayout';
@@ -19,22 +21,22 @@ import { useMarketSession } from './useMarketSession';
 import { useMarketRoute } from './useMarketRoute';
 import styles from './market.module.css';
 
-const marketModel = { create: createMarketWorld, step: stepMarket, art: marketArt, attributes: 'market' } as const;
 const conversationPreference = 'mukaeb-world:market-first-person';
-type Sheet = 'satchel' | 'settings' | 'map' | null;
+type Sheet = 'satchel' | 'settings' | 'map' | 'flows' | null;
 
 export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppearance; onBack: () => void }) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [waypoint, setWaypoint] = useState<MarketWaypoint | null>(null);
   const [firstPerson, setFirstPerson] = useState(() => localStorage.getItem(conversationPreference) !== 'off');
-  const scene = usePlazaScene(appearance, marketModel, { firstPersonConversation: firstPerson && !sheet });
+  const session = useMarketSession(sheet === 'flows' ? 'book' : 'roam');
+  const { scene, places, wards, openWardIds, setDestination } = useMarketNeighborhood(appearance, firstPerson && !sheet,
+    session.state?.guild, setWaypoint);
   const { update, samplePlayer } = scene;
   const showGuide = useCallback((guide: MarketWaypoint | null) => update((world) => ({ ...world, waypoint: guide })), [update]);
   const route = useMarketRoute(waypoint, samplePlayer, showGuide);
-  const session = useMarketSession();
   const [line, setLine] = useState<{ key: string; station: typeof scene.open; text: string }>();
   const ready = scene.status === 'ready';
-  const station = marketPlace(scene.open);
+  const station = places.find((entry) => entry.id === scene.open);
   const guild = session.state?.guild;
   const visiting = station?.kind === 'guild' && station.pitch !== undefined
     ? guild?.shops.find((shop) => shop.pitch === station.pitch) : undefined;
@@ -42,7 +44,8 @@ export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppe
   const shopWorkspace = Boolean(station && (station.kind !== 'guild' || visiting?.status === 'active'
     || station.id === 'guild-board' || legacy));
   const shopName = visiting?.name ?? legacy?.name;
-  const nearby = marketPlace(scene.nearby);
+  const service = station && marketService(station.id);
+  const nearby = places.find((entry) => entry.id === scene.nearby);
   const controls = useControls(ready && !sheet, false);
   const stocked = Boolean(session.state?.stock['storm-filter']);
 
@@ -64,6 +67,10 @@ export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppe
         else scene.close();
       }
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.code === 'KeyG' && (!sheet || sheet === 'flows')) {
+        event.preventDefault();
+        setSheet((current) => current === 'flows' ? null : 'flows');
+      }
       if (event.code === 'KeyB' && sheet !== 'map') {
         event.preventDefault();
         setSheet((current) => current === 'satchel' ? null : 'satchel');
@@ -81,7 +88,7 @@ export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppe
     setLine({ key: crypto.randomUUID(), station: scene.open, text });
   }, [scene.open]);
   const closeSheet = () => setSheet(null);
-  const followMap = (next: MarketWaypoint | null) => { setWaypoint(next); closeSheet(); };
+  const followMap = (next: MarketWaypoint | null) => { setDestination(next); closeSheet(); };
   const error = session.error && <div className={styles.error} role="alert">
     <span>{session.error}</span>
     {!session.state && <button type="button" onClick={() => void session.action({ type: 'snapshot' })}>Retry market</button>}
@@ -94,8 +101,9 @@ export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppe
       <div className={styles.canvas} ref={scene.map} aria-hidden="true" />
       <MarketHud session={session} onBack={onBack} view={scene.view} onView={scene.switchView}
         samplePlayer={samplePlayer} open={Boolean(station || sheet)} conversationView={scene.conversationView}
-        waypoint={waypoint} route={route} onWaypoint={setWaypoint} onMap={() => setSheet('map')}
+        waypoint={waypoint} route={route} onWaypoint={setDestination} onMap={() => setSheet('map')}
         onJournal={() => setSheet((current) => current === 'satchel' ? null : 'satchel')}
+        onFlows={() => setSheet('flows')}
         onSettings={() => setSheet((current) => current === 'settings' ? null : 'settings')} />
       {scene.status === 'loading' && <div className={styles.loading} role="status">
         {station ? 'Looking toward the counter…' : 'Opening the market…'}
@@ -108,9 +116,12 @@ export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppe
       {ready && !station && !sheet && scene.guildCall !== null &&
         <GuildCry call={scene.guildCall} guild={session.state?.guild} />}
       {sheet === 'satchel' && <MarketSatchel session={session} close={closeSheet} />}
+      {sheet === 'flows' && <GoodsExchange session={session} close={closeSheet} follow={(next) => {
+        scene.close(); followMap(next);
+      }} />}
       {sheet === 'settings' && <MarketSettings session={session} close={closeSheet} firstPerson={firstPerson}
         toggleFirstPerson={() => setFirstPerson((enabled) => !enabled)} />}
-      {sheet === 'map' && <MarketMapPanel samplePlayer={samplePlayer} waypoint={waypoint} close={closeSheet} follow={followMap} />}
+      {sheet === 'map' && <MarketMapPanel shops={guild?.shops} wards={wards} openWardIds={openWardIds} samplePlayer={samplePlayer} waypoint={waypoint} close={closeSheet} follow={followMap} />}
       {station && <section className={styles.panel} aria-labelledby="market-counter"
         data-station={station.id} data-shop-workspace={shopWorkspace || undefined}
         data-owner-workspace={Boolean(legacy || visiting?.mine && visiting.status === 'active') || undefined} hidden={Boolean(sheet)}>
@@ -118,17 +129,18 @@ export function CaravanExchange({ appearance, onBack }: { appearance: MukaebAppe
           <div className={styles.counterTitle}>
             <span className={styles.counterMark}><MarketIcon name={marketStationIcon(station.id)} /></span>
             <div><p className={styles.kicker}>{station.district}</p><h2 id="market-counter">{station.service}</h2>
-              {shopName && <p className={styles.shopName}>{shopName}</p>}
+              {shopName && shopName !== station.service && <p className={styles.shopName}>{shopName}</p>}
             </div>
           </div>
           <SheetClose close={scene.close} />
         </header>
         <div key={session.mode} className={styles.panelBody}>
-          {station.kind === 'guild' ? <GuildCounter station={station.id} session={session} onWaypoint={setWaypoint} speak={speak} />
-            : station.id === 'bank' ? <TownBank session={session} speak={speak} />
-              : station.id === 'rack' ? <FreightRack session={session} speak={speak}><GuildFreightJob session={session} /></FreightRack>
-              : station.id === 'faucet' ? <CaravanMint session={session} speak={speak} />
-                : <MerchantCounter key={station.id} station={station.id} session={session} speak={speak}
+          {station.kind === 'guild' ? <GuildCounter station={station.id} session={session} onWaypoint={setDestination} speak={speak} />
+            : isMarketSpecialist(station.id) ? <SpecialistCounter id={station.id} session={session} mark={setDestination} />
+            : service === 'bank' ? <TownBank session={session} speak={speak} />
+              : service === 'rack' ? <FreightRack session={session} speak={speak}><GuildFreightJob session={session} /></FreightRack>
+              : service === 'faucet' ? <CaravanMint session={session} speak={speak} />
+                : service && <MerchantCounter key={station.id} station={service} session={session} speak={speak}
                   markGuild={() => setWaypoint({ ...guildWorkBays['guild-registrar'].publicPoint, label: 'Guild Registrar' })} />}
         </div>
         {!sheet && error}

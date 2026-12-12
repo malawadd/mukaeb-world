@@ -1,6 +1,10 @@
 import type { PlazaStation } from '../integration-lab/labRender';
 import type { GroundPoint, WorldInput } from '../playground/world';
-import { guildPlaces, type GuildPlace, type GuildStation, type MarketWaypoint } from './guild/guildLayout';
+import { guildDesks, guildPitchPlace, guildPlaces, type GuildPlace, type GuildStation, type MarketWaypoint } from './guild/guildLayout';
+import { districtBranches } from './marketDistricts';
+import { isMarketSpecialist, marketSpecialists, type SpecialistId } from './marketSpecialists';
+import { guildWardPitches } from './guildPitches';
+import type { GuildShop } from './guildProtocol';
 import { marketCanWalk } from './marketCollision';
 import { marketSpawn } from './marketLayout';
 import { marketDefinition, type MarketStation } from './protocol';
@@ -9,25 +13,48 @@ export { marketBounds, marketSpawn } from './marketLayout';
 export type { MarketWaypoint } from './guild/guildLayout';
 
 type StreetPlace = PlazaStation & { id: MarketStation; district: string; kind?: 'street' };
-export type MarketPlace = StreetPlace | GuildPlace;
-export type MarketWorldStation = MarketStation | GuildStation;
+type DistrictId = typeof districtBranches[number]['id'] | SpecialistId;
+type DistrictPlace = PlazaStation & { kind: 'district'; id: DistrictId; district: string };
+export type MarketPlace = StreetPlace | GuildPlace | DistrictPlace;
+export type MarketWorldStation = MarketStation | GuildStation | DistrictId;
 
 export const marketPlaces = [
-  { id: 'glasswind', name: 'Glasswind outfitter', service: marketDefinition.districts[1].storefront, district: 'Glasswind',
+  { id: 'glasswind', tradeCostume: 'scout', name: 'Glasswind outfitter', service: marketDefinition.districts[1].storefront, district: 'Glasswind',
     ...marketDefinition.positions.glasswind, color: 0x65c6bb, tint: 0xa1f7e4, palette: 'sage', yaw: .45 },
-  { id: 'windscar', name: 'Windscar provisioner', service: marketDefinition.districts[0].storefront, district: 'Windscar',
+  { id: 'windscar', tradeCostume: 'apron', name: 'Windscar provisioner', service: marketDefinition.districts[0].storefront, district: 'Windscar',
     ...marketDefinition.positions.windscar, color: 0xe3a960, tint: 0xffd291, palette: 'ochre', yaw: -.45 },
-  { id: 'bank', name: 'the bank teller', service: 'Town Bank', district: 'Exchange',
+  { id: 'bank', tradeCostume: 'banker', name: 'the bank teller', service: 'Town Bank', district: 'Exchange',
     ...marketDefinition.positions.bank, color: 0xf3d181, tint: 0xd3deff, palette: 'indigo', yaw: .13 },
-  { id: 'stall', name: 'the stall clerk', service: 'Caravan Stall', district: 'Exchange',
+  { id: 'stall', tradeCostume: 'jeweler', name: 'the stall clerk', service: 'Caravan Stall', district: 'Exchange',
     ...marketDefinition.positions.stall, color: 0xca9bd0, tint: 0xf5b9e4, palette: 'original', yaw: .38 },
-  { id: 'rack', name: 'the freight keeper', service: 'Freight Rack', district: 'Court Dock',
+  { id: 'rack', tradeCostume: 'foreman', name: 'the freight keeper', service: 'Freight Rack', district: 'Court Dock',
     ...marketDefinition.positions.rack, color: 0x9eba7d, tint: 0xe5ebbc, palette: 'sage', yaw: -2.63 },
-  { id: 'faucet', name: 'the mint keeper', service: marketDefinition.credit.name, district: 'Caravan Gate',
+  { id: 'faucet', tradeCostume: 'mint', name: 'the mint keeper', service: marketDefinition.credit.name, district: 'Caravan Gate',
     ...marketDefinition.positions.faucet, color: 0xeec684, tint: 0xffcb91, palette: 'indigo', yaw: -1.86 },
 ] as const satisfies readonly StreetPlace[];
 
-export const allMarketPlaces: readonly MarketPlace[] = [...marketPlaces, ...guildPlaces];
+const tradeCostumes = { 'glass-cutter': 'cutter', 'copper-factor': 'factor', 'loom-broker': 'tanner' } as const;
+export const districtPlaces: readonly DistrictPlace[] = [
+  ...districtBranches.map((s) => ({ ...s, kind: 'district' as const })),
+  ...Object.entries(marketSpecialists).map(([key, s], i) => {
+    const id = key as SpecialistId;
+    return { ...s, id, kind: 'district' as const, service: s.name, name: s.agent, tradeCostume: tradeCostumes[id],
+      color: [0x82c8bf, 0xd29762, 0xc18dac][i], yaw: .13 };
+  }),
+];
+export const allMarketPlaces: readonly MarketPlace[] = [...marketPlaces, ...districtPlaces, ...guildPlaces];
+
+export type VisualShop = Pick<GuildShop, 'pitch' | 'name' | 'agent' | 'appearance' | 'status' | 'packed'>;
+export function projectMarketPlaces(wards: readonly number[], shops: readonly VisualShop[]) {
+  const occupied = new Map(shops.map((shop) => [shop.pitch, shop]));
+  return [...marketPlaces, ...districtPlaces, ...guildDesks, ...wards.flatMap((w) =>
+    guildWardPitches(w).map((n) => guildPitchPlace(n, occupied.get(n))))] as readonly MarketPlace[];
+}
+
+export function marketService(id: MarketWorldStation): MarketStation | undefined {
+  if (isMarketSpecialist(id)) return 'stall';
+  return districtBranches.find((s) => s.id === id)?.alias ?? marketPlaces.find((s) => s.id === id)?.id;
+}
 
 const reach = 2.15;
 const speed = 6.1;

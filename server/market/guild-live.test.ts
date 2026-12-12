@@ -7,6 +7,7 @@ import { guildJournal } from './guild-book';
 import { confirmGuildFill, issueGuildFill, releaseGuildFill, reserveGuildFill } from './guild-fills';
 import { confirmGuildBid, confirmGuildCancel, postGuildOrder, cancelGuildOrder } from './guild-orders';
 import { readGuild } from './guild-read';
+import { recordShift } from './guild-payroll';
 import { activateRegistration, stageRegistration } from './guild-registration';
 import { executeGuildAction, syncGuildVault } from './guild-runtime';
 import { MarketStore } from './store';
@@ -35,8 +36,10 @@ describe('Guild live journal boundaries', () => {
       const id = randomUUID();
       const name = pitch === 1 ? 'Copper Dune' : 'Amber Shelf';
       stageRegistration(book, 'testnet', who, { id, name, pitch }, now);
-      return activateRegistration(book, 'testnet', who, id, { ens: `${id}.eth`, clerkEns: `clerk.${id}.eth`,
+      const shop = activateRegistration(book, 'testnet', who, id, { ens: `${id}.eth`, clerkEns: `clerk.${id}.eth`,
         vault: recipient, signer, receipts: [proof] });
+      recordShift(shop, { type: 'hire-clerk', period: 1, id: randomUUID() }, now);
+      return shop;
     });
   }
 

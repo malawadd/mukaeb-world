@@ -6,7 +6,7 @@ import { sandShader, stoneShader } from './worldMaterials';
 
 export const markerHeights = { guide: 3.12, pickup: 2.79, socket: 1.53, gate: 5.56, overlook: 1.05 } as const;
 
-export function createScenery(root: Container3D, enhanced: boolean) {
+export function createScenery(root: Container3D, enhanced: boolean, castShadow: boolean) {
   const boxGeometry = new CubeGeometry();
   const plane = new PlaneGeometry({ flipV: true });
   const orb = new SphereGeometry({ radius: 1, widthSegments: 22, heightSegments: 14 });
@@ -29,7 +29,7 @@ export function createScenery(root: Container3D, enhanced: boolean) {
   }
 
   function box(parent: Container3D, piece: Stone) {
-    const mesh = new Mesh3D({ geometry: boxGeometry, material: material(piece.color, piece.glow ?? false), castShadow: enhanced && !piece.glow });
+    const mesh = new Mesh3D({ geometry: boxGeometry, material: material(piece.color, piece.glow ?? false), castShadow: castShadow && !piece.glow });
     mesh.position.set(piece.x, piece.y + piece.h / 2, piece.z);
     mesh.scale.set(piece.w, piece.h, piece.d);
     parent.addChild(mesh);

@@ -25,7 +25,7 @@ function roofVane(basalt: boolean): CubeArt[] {
         craft(x + .04, 1.81, .836, .067, .082, .028, light, 'lamp', 'dressed')]),
       craft(0, .47, -.60, .81, .72, .34, bronze, 'timber', 'dressed'),
       craft(.43, .48, -.38, .18, .64, .15, light, 'tile', 'dressed'),
-      craft(.82, .87, .26, .11, .62, .12, bronze, 'tile')];
+      craft(.82, .87, .33, .11, .62, .12, bronze, 'tile')];
   }
   const purple = 0x73568e, ivory = 0xcfb090;
   return [craft(0, 2.03, -.07, 1.27, .27, 1.17, purple, 'cloth', 'dressed'),
@@ -34,8 +34,8 @@ function roofVane(basalt: boolean): CubeArt[] {
     craft(-.48, 2.52, -.18, .097, .49, .106, 0xcf94cb, 'tile', 'outcrop', -.2),
     craft(0, .92, .36, .83, .23, .18, purple, 'cloth', 'dressed'),
     craft(-.48, .53, -.22, .29, .47, .33, ivory, 'cloth', 'dressed'),
-    craft(.79, .17, .27, .10, 2.02, .11, 0x614577, 'timber', 'dressed'),
-    craft(.79, 2.18, .27, .27, .26, .26, 0xc79aef, 'lamp', 'outcrop')];
+    craft(.79, .17, .32, .10, 2.02, .11, 0x614577, 'timber', 'dressed'),
+    craft(.79, 2.18, .32, .27, .26, .26, 0xc79aef, 'lamp', 'outcrop')];
 }
 
 export function vaultCompanion(at: VaultCompanionArt, index: number, tick: number, reduced: boolean) {
@@ -44,7 +44,7 @@ export function vaultCompanion(at: VaultCompanionArt, index: number, tick: numbe
   const local: CubeArt[] = [], adapt = { x: 0, y: 0, z: 0, yaw: 0 };
   const pulse = reduced ? 0 : Math.sin(tick * .079 + index * 2.2);
   paintCitizen(local, adapt, basalt ? 0x4b7b60 : 0x795a88, basalt ? 0xc68e6d : 0xaf765e,
-    { stride: pulse * .26, wave: pulse * .045, working: true });
+    { stride: pulse * .26, wave: pulse * .045, working: true, toolHand: 1 });
   local.push(...roofVane(basalt));
   const bodyScale = basalt ? 1.12 : 1.04;
   const boxes: CubeArt[] = [];

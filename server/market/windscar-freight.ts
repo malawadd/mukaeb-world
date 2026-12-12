@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { WindscarFreightAction, WindscarFreightReceipt, WindscarFreightSnapshot, WindscarShipment } from '../../src/market/protocol';
 import { coins, MarketError, player, reserved, unit, type MarketBook } from './book';
+import { guildJournal } from './guild-book';
+import { event } from './world-routes';
 
 const fundedShipments = 8;
 const payout = 3;
@@ -60,6 +62,16 @@ export function updateWindscarFreight(
   if (target !== current + 1) throw new MarketError('Finish the previous freight stop first.');
   shipment.stage = next;
   if (next === 'received') {
+    const at = Date.now();
+    const guild = guildJournal(book, 'fixture', at);
+    if (guild.fills[shipment.id]) throw new MarketError('That shipment receipt has already been recorded.');
+    guild.fills[shipment.id] = { id: shipment.id, orderId: 'windscar-freight', shopId: 'windscar', side: 'bid',
+      buyerShopId: 'windscar', item: 'salt-crate', quantity: 1, coin: 'WIND', price: payout, at };
+    if (book.world) {
+      book.world.routes['salt-crate'].delivered++;
+      book.world.routes['salt-crate'].arrival = at;
+      event(book.world, at, 'salt-crate', 'arrived', 1, 'A traveler delivered a crate from Glasswind Flats through East Waystation.', shipment.id);
+    }
     book.stock['salt-crate']++;
     player(book, owner, 'fixture').coins.WIND += payout * unit;
     book.operations[shipment.id] = { owner, settlement: {

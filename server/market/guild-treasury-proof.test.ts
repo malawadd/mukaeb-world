@@ -51,6 +51,21 @@ function rpc(transaction: ReturnType<typeof chainTransaction>, receipt: Transact
 }
 
 describe('Guild treasury receipts', () => {
+  it('matches a direct or delegated salary payment to the exact currency, clerk and wage', async () => {
+    const salary = walletCall(token, encodeFunctionData({ abi: erc20Abi, functionName: 'transfer', args: [vault, amount] }), 'Clerk wage');
+    const direct = chainTransaction({ to: token, input: salary.data });
+    const smart = chainTransaction({ to: manager, input: delegated([packed(salary)]) });
+    const receipt = chainReceipt();
+    for (const tx of [direct, smart]) {
+      await expect(guildTreasuryReceiptFrom(rpc(tx, receipt), hash, owner, salary, 'hire-clerk')).resolves.toMatchObject({ receipt });
+    }
+    const transfer = receipt.logs[0];
+    for (const log of [{ ...transfer, address: stranger }, { ...transfer, data: zeroHash },
+      { ...transfer, topics: encodeEventTopics({ abi: erc20Abi, eventName: 'Transfer', args: { from: owner, to: stranger } }) }]) {
+      const changed = { ...receipt, logs: [log] } as TransactionReceipt;
+      await expect(guildTreasuryReceiptFrom(rpc(direct, changed), hash, owner, salary, 'hire-clerk')).rejects.toThrow(/exact salary/);
+    }
+  });
   it('still validates a direct vault action and a delegated MetaMask vault action', async () => {
     const direct = rpc(chainTransaction());
     const smart = rpc(chainTransaction({ to: manager, input: delegated() }));

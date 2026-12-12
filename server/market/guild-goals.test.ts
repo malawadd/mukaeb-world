@@ -13,6 +13,7 @@ import { runLiveGuildGoal } from './guild-goal-live';
 import { clerkWorkMs, GuildGoalRunner, type ClerkLiveOrders } from './guild-goal-runner';
 import { controlGuildGoal, goalLife, proposeGuildGoal } from './guild-goals';
 import { reservedFunds } from './guild-orders';
+import { recordShift } from './guild-payroll';
 import { executeGuildAction, readGuild } from './guild-runtime';
 import { MarketStore } from './store';
 
@@ -27,9 +28,12 @@ const authority: GuildMandate = { paused: false, budget: { WIND: 0, GLASS: 6 }, 
 function seed(store: MarketStore, scope: MarketMode = mode) {
   store.change(scope, (book) => {
     const guild = guildJournal(book, scope, startingTime);
+    // This market exercises the fallback price from Glasswind’s funded material bids.
+    for (const order of Object.values(guild.orders)) if (order.shopId !== 'glasswind') order.closed = true;
     guild.shops.player = newShop({ id: 'player', owner, pitch: 1, name: 'Hide Post', slug: 'hide-post',
       agent: 'Clerk', location: 'Pitch 1', status: 'active' });
     guild.shops.player.funds.GLASS = 6 * unit;
+    recordShift(guild.shops.player, { type: 'hire-clerk', period: 1, id: randomUUID() }, startingTime);
   });
 }
 
@@ -118,17 +122,21 @@ describe('Guild clerk goals', () => {
     const store = new MarketStore(':memory:', 'goal-sale');
     let now = startingTime;
     seed(store);
-    store.change(mode, (book) => { ownedShop(book.guild!, owner).stock['rough-hide'] = 2; });
+    store.change(mode, (book) => {
+      ownedShop(book.guild!, owner).stock['rough-hide'] = 2;
+      // List above the standing NPC bids so a walk-up buyer can still take the lot.
+      book.guild!.orders['opening-lot-loom-broker'].closed = false;
+    });
     const draft = await proposal(store, 'Sell all rough hide from shop stock');
-    expect(draft.guildGoal).toMatchObject({ kind: 'sell', limit: 3, quantity: 2, status: 'draft' });
+    expect(draft.guildGoal).toMatchObject({ kind: 'sell', limit: 4, quantity: 2, status: 'draft' });
     store.change(mode, (book) => controlGuildGoal(book, mode, owner, { type: 'start-goal', id: draft.guildGoal!.id }, now));
     const runner = new GuildGoalRunner(store, noChain, () => now);
     await runner.tick();
     const listed = store.read(mode, (book) => Object.values(book.guild!.orders).find((order) => order.shopId === 'player')!);
-    expect(listed).toMatchObject({ side: 'ask', price: 3, quantity: 2 });
+    expect(listed).toMatchObject({ side: 'ask', price: 4, quantity: 2 });
     expect(goal(store)?.progress).toBe(0);
     store.change(mode, (book) => {
-      player(book, seller, mode).coins.GLASS = 6 * unit;
+      player(book, seller, mode).coins.GLASS = 8 * unit;
       executeGuildAction(book, mode, seller, { type: 'fill', id: randomUUID(), orderId: listed.id, quantity: 2 }, now);
     });
     now += clerkWorkMs;

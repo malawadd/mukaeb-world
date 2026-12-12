@@ -1,0 +1,42 @@
+.room { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); gap: 1rem; }
+.studio {
+  display: grid; gap: .24rem; align-content: center; min-width: 0; padding: .7rem;
+  border: 1px solid #d9ab6759; border-radius: .6rem;
+  background: radial-gradient(ellipse at 50% 50%, #387078, transparent 72%),
+    linear-gradient(150deg, #173448, #111f30 70%, #302a2b);
+}
+.stage { display: grid; justify-items: center; align-self: center; gap: .28rem; }
+.stage canvas { display: block; width: 100%; max-width: min(41vh, 25rem); height: auto; touch-action: none; cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
+.turn, .lens { display: flex; justify-content: center; gap: .25rem; }
+.turn button, .lens button, .swatches button {
+  border: 1px solid #deb97740; color: #f2dfbd; background: #10202eda; border-radius: .34rem;
+  font: 630 .83rem var(--body); cursor: pointer; min-height: 2.3rem; padding: .25rem .68rem;
+}
+.turn button:not(:nth-child(2)) { font-size: 1.18rem; }
+.lens button[aria-pressed='true'] { color: #1c2833; background: #efcf94; }
+.choices { display: grid; align-content: center; gap: .72rem; }
+.swatches { display: grid; min-width: 0; gap: .28rem; padding: 0; margin: 0; border: 0; }
+.swatches legend { font: 650 1.12rem var(--display); margin: 0 0 .4rem; }
+.swatches button { display: flex; gap: .7rem; align-items: center; text-align: left; background: #1a3140; }
+.swatches button[aria-pressed='true'] { background: #21484e; border-color: #78dacc; color: #fff0c8; }
+.swatches button[aria-pressed='true']::after { content: '✓'; margin-left: auto; color: #87e7d3; }
+.swatches button:hover, .turn button:hover, .lens button:hover { border-color: #ffd38a; }
+.swatches i {
+  width: 1.8rem; height: 1.27rem; border-radius: .2rem; flex-shrink: 0; border: 1px solid #fff4;
+  background: linear-gradient(110deg, var(--base) 0 45%, var(--trim) 46% 60%, var(--edge) 61%);
+}
+.swatches [data-material='woven'] { --base: #853b60; --trim: #eba749; --edge: #591746; }
+.swatches [data-material='pottery'] { --base: #54bcb5; --trim: #f5bf73; --edge: #167984; }
+.swatches [data-material='lanterns'] { --base: #b96b32; --trim: #fff39d; --edge: #e79742; }
+.swatches [data-material='apron'] { --base: #995637; --trim: #f8d796; --edge: #5c322a; }
+.swatches [data-material='weaver'] { --base: #544479; --trim: #edac60; --edge: #291f56; }
+.swatches [data-material='porter'] { --base: #437268; --trim: #ffc982; --edge: #964e30; }
+@container trader-workspace (max-width: 35rem) {
+  .room { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .stage canvas { max-width: min(29vh, 16rem); }
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .swatches button { flex-direction: column; padding: .32rem; text-align: center; font-size: .72rem; gap: .3rem; }
+  .swatches button[aria-pressed='true']::after { display: none; }
+  .swatches legend { font-size: .95rem; }
+}

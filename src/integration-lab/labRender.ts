@@ -2,6 +2,7 @@ import { Container, Text } from 'pixi.js';
 import type { RendererCallbacks, RenderFrame } from '../playground/renderers/types';
 import type { MukaebAppearance } from '../character/appearance';
 import type { ConversationStyle } from '../character/animations/conversation';
+import type { TradeCostume } from '../character/rig/tradeCostume';
 import type { GuildCostume } from '../character/rig/guildCostume';
 import type { CubeArt } from '../free-roam/renderers/cubeArt';
 import type { Stone } from '../playground/renderers/landscape';
@@ -19,18 +20,19 @@ export type PlazaStation = {
   tint?: number;
   palette?: MukaebAppearance['paletteId'];
   guildCostume?: GuildCostume;
+  tradeCostume?: TradeCostume;
+  tradeVariant?: number;
+  vacant?: boolean;
   conversationStyle?: ConversationStyle;
   portraitYaw?: number;
   yaw?: number;
 };
+export type CitizenPose = GroundPoint & { yaw: number; walking: boolean; distance: number };
 export type PlazaCitizen = {
-  route: readonly (readonly [x: number, z: number, pause?: number])[];
-  start: number;
-  speed: number;
-  scale: number;
-  tint: number;
-  palette: MukaebAppearance['paletteId'];
+  read: () => CitizenPose | undefined;
   carry?: boolean;
+  speaking?: () => { text?: string; age?: number } | undefined;
+  paint?: (parts: CubeArt[], motion: CitizenPose, reduced: boolean) => void;
 };
 export type PlazaScenery = GroundPoint & {
   boxes: readonly CubeArt[]; cameraCutout?: boolean; cutaway?: GroundPoint & { w: number; d: number };
@@ -39,6 +41,7 @@ type PlazaNeighborhood = {
   land: readonly CubeArt[];
   structures: readonly PlazaScenery[];
   citizens: readonly PlazaCitizen[];
+  overhear?: () => (GroundPoint & { age: number; speaker: string; text: string }) | undefined;
   motion: (seconds: number) => readonly CubeArt[];
   work?: (state: PlazaWorld, frame: LabFrame) => readonly CubeArt[];
 };
@@ -55,6 +58,7 @@ export type PlazaArt = {
   stations: readonly PlazaStation[];
   landmarks?: readonly PlazaLandmark[];
   backdrop: number;
+  horizon?: string;
   floor: Stone;
   scenery: readonly Stone[];
   cargo?: readonly (CubeArt & { glow?: boolean })[];
@@ -70,12 +74,17 @@ export const labArt: PlazaArt = {
 };
 
 export type LabFrame = RenderFrame & {
+  cameraCut?: boolean;
   speech?: { text: string; seconds: number };
   cargo?: boolean;
   firstPersonConversation?: boolean;
   shopWorkspace?: boolean;
 };
-export type LabRenderer = { draw: (state: PlazaWorld, frame: LabFrame) => void; destroy: () => void };
+export type LabRenderer = {
+  prepare?: (signal: AbortSignal, state: PlazaWorld, frame: LabFrame) => Promise<void>;
+  draw: (state: PlazaWorld, frame: LabFrame) => void;
+  destroy: () => void;
+};
 export type MountLabView = (host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks, art?: PlazaArt) => Promise<LabRenderer>;
 
 export function createStationLabels(places: readonly { service: string }[] = stations) {
@@ -110,29 +119,9 @@ export function showLandmark(site: PlazaLandmark, world: PlazaWorld) {
 }
 
 export function showDeskSign(station: PlazaStation, world: PlazaWorld) {
-  return Boolean(station.guildCostume && !world.open && world.nearby === station.id);
+  return Boolean((station.guildCostume || station.tradeCostume || station.vacant) && !world.open && world.nearby === station.id);
 }
 
 export function insideCutaway(cutaway: PlazaScenery['cutaway'], player: GroundPoint) {
   return cutaway !== undefined && Math.abs(cutaway.x - player.x) < cutaway.w / 2 && Math.abs(cutaway.z - player.z) < cutaway.d / 2;
-}
-
-export function citizenPatrol(citizen: PlazaCitizen) {
-  const legs = citizen.route.map(([x, z, pause = 0], index) => {
-    const [nextX, nextZ] = citizen.route[(index + 1) % citizen.route.length];
-    const yaw = Math.atan2(nextX - x, nextZ - z);
-    return { x, z, nextX, nextZ, yaw, pause, time: Math.hypot(nextX - x, nextZ - z) / citizen.speed };
-  });
-  const duration = legs.reduce((sum, leg) => sum + leg.pause + leg.time, 0);
-  return (seconds: number) => {
-    let time = (seconds + citizen.start) % duration;
-    for (const leg of legs) {
-      if (time <= leg.pause + leg.time) {
-        const t = Math.max(0, time - leg.pause) / leg.time;
-        return { x: leg.x + (leg.nextX - leg.x) * t, z: leg.z + (leg.nextZ - leg.z) * t, yaw: leg.yaw, walking: t > 0 };
-      }
-      time -= leg.pause + leg.time;
-    }
-    return { ...legs[0], walking: false };
-  };
 }

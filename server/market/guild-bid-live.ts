@@ -12,6 +12,7 @@ import { confirmGuildFill, issueGuildFill, ownedGuildFill, releaseGuildFill } fr
 import { guildBackground, guildReceipt, markGuildProof, writeGuildSettlement } from './guild-operations';
 import { cancelGuildOrder, confirmGuildBid, confirmGuildCancel, orderLife, postGuildOrder } from './guild-orders';
 import { syncGuildVault } from './guild-runtime';
+import { shiftUnavailable } from './guild-payroll';
 import { guildVaultSnapshot } from './guild-vault-state';
 import type { MarketStore } from './store';
 
@@ -20,6 +21,15 @@ type Cancel = Extract<GuildCommand, { type: 'cancel' }>;
 
 export class GuildBidLive {
   constructor(readonly store: MarketStore, readonly journal: OperationStore) {}
+
+  private checkUnsentShift(context: ProviderContext, step: string, shopId: string) {
+    if (context.stepState(step)) return;
+    const reason = this.store.read('testnet', (book) => {
+      const shop = book.guild?.shops[shopId];
+      return shop ? shiftUnavailable(shop, Date.now()) : 'The employer’s stall closed.';
+    });
+    if (reason) throw new ProviderFailure(reason, 'failed');
+  }
 
   private async run(owner: string, id: string, step: string, message: string,
     send: (context: ProviderContext) => Promise<MarketSettlement>, failed?: () => void) {
@@ -67,6 +77,7 @@ export class GuildBidLive {
     const { id } = order;
     return this.run(owner, id, 'reserve', 'The clerk is reserving exact funds for this bid.', async (context) => {
       const signer = await bidAgent(network, shop, vault);
+      if (!order.manual) this.checkUnsentShift(context, 'reserve', shop.id);
       const data = encodeFunctionData({ abi: vaultAbi, functionName: 'reserveBid',
         args: [terms.bidId, terms.item, terms.token, order.quantity, terms.price, terms.expiresAt] });
       const { receipt } = await guildSignerTransaction(this.journal, context, signer, 'reserve', { to: vault, data });
@@ -79,7 +90,10 @@ export class GuildBidLive {
         confirmGuildBid(book, owner, id, receipt.blockNumber);
         if (next) syncGuildVault(book, owner, next.funds, next.block, next.authority);
       });
-    });
+    }, () => this.store.change('testnet', (book) => {
+      const bid = book.guild?.orders[id];
+      if (bid?.pending) bid.closed = true;
+    }));
   }
 
   async fill(owner: string, id: string, network: Chain) {
@@ -93,6 +107,9 @@ export class GuildBidLive {
     const vault = await verifiedVault(network, shop);
     const recipient = actorShop ? await verifiedVault(network, actorShop) : owner as Address;
     const terms = bidTerms(network, order);
+    if (reservation.payment && reservation.payment.recipient.toLowerCase() !== recipient.toLowerCase()) {
+      throw new ProviderFailure('The registered payout vault changed. Reconcile the original delivery.', 'denied');
+    }
     if (reservation.phase === 'expired') throw new MarketError('This materials reservation expired.');
     if (reservation.phase === 'issued' && reservation.expiresAt <= Date.now()) {
       const safe = await network.publicClient.getBlock({ blockTag: 'safe' });
@@ -106,6 +123,16 @@ export class GuildBidLive {
     this.store.change('testnet', (book) => issueGuildFill(book, owner, id, recipient));
     return this.run(owner, id, 'delivery', 'The Guild is verifying delivery and settling the funded bid.', async (context) => {
       const signer = await bidOperator(network);
+      // Matching settles two existing commitments. Only a new clerk delivery needs a shift.
+      if (actorShop && !reservation.matchedAskId) this.checkUnsentShift(context, 'delivery', actorShop.id);
+      if (reservation.matchedAskId && !context.stepState('delivery')) {
+        const blocked = this.store.read('testnet', (book) => {
+          const current = ownedGuildFill(book.guild!, owner, id);
+          return current.order.closed || current.order.releaseId || current.order.expiresAt <= Date.now()
+            || current.shop.mandate.paused || current.shop.vaultAuthority?.paused || current.reservation.phase !== 'issued';
+        });
+        if (blocked) throw new ProviderFailure('The bid closed or paused before this delivery was submitted.', 'failed');
+      }
       const data = encodeFunctionData({ abi: vaultAbi, functionName: 'fillBid',
         args: [terms.bidId, onchainId(id), recipient, reservation.quantity] });
       const { receipt } = await guildSignerTransaction(this.journal, context, signer, 'delivery', { to: vault, data });

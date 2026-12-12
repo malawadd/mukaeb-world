@@ -34,6 +34,9 @@ export const textures = [
   scene('cargo', 'Cedar crates', 'Craft', 'wood'),
   scene('pottery', 'Clay vessels', 'Craft', 'terracotta'),
   scene('kiln', 'Brick kiln', 'Craft', 'brick'),
+  scene('weaver-stall', 'Weaver’s pitch', 'Craft', 'cloth'),
+  scene('potter-stall', 'Potter’s pitch', 'Craft', 'terracotta'),
+  scene('porter-stall', 'Lamplit pitch', 'Craft', 'copper'),
 ];
 
 function gear(id: string, label: string, action: string, attack: string, special: string): Item {

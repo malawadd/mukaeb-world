@@ -1,6 +1,7 @@
 import { guildFillCap, type GuildCommand, type GuildItem, type GuildRule } from '../../src/market/guildProtocol';
 import type { MarketCoin, MarketMode } from '../../src/market/protocol';
 import { MarketError, unit, type MarketBook } from './book';
+import { requireClerkShift } from './guild-payroll';
 import { guildAvailableCash, guildPurchaseScope, remainingGuildAuthority, reservesBalance } from './guild-authority';
 import { day, emptyFunds, guildJournal, initialGuildMandate, ownedShop, requestOnce,
   type GuildJournal, type GuildOrderState, type GuildShopState } from './guild-book';
@@ -39,7 +40,12 @@ export function remainingRuleUnits(guild: GuildJournal, shopId: string, rule: Gu
   const committed = Object.values(guild.orders).filter((order) => order.shopId === shopId && order.side === rule.side
     && order.item === rule.item && order.coin === rule.coin && (orderOpen(order, now) || reservesBalance(order, mode, now)))
     .reduce((sum, order) => sum + order.remaining, 0);
-  return Math.max(0, rule.quantity - committed);
+  const delivering = rule.side === 'ask' ? Object.values(guild.reservations).reduce((sum, entry) => {
+    if (entry.actorShopId !== shopId || !entry.matchedAskId || entry.phase !== 'issued') return sum;
+    const sale = guild.orders[entry.matchedAskId];
+    return sale?.item === rule.item && sale.coin === rule.coin ? sum + entry.quantity : sum;
+  }, 0) : 0;
+  return Math.max(0, rule.quantity - committed - delivering);
 }
 
 function validateExactTerms(terms: GuildRule) {
@@ -64,8 +70,10 @@ function purchasePolicy(guild: GuildJournal, shop: GuildShopState, terms: GuildR
 }
 
 export function policy(guild: GuildJournal, shop: GuildShopState, terms: GuildRule, mode: MarketMode, now: number, manual = false) {
+  if (shop.packed) throw new MarketError('Reopen your packed stall before trading from it.');
   validateExactTerms(terms);
   if (!manual) {
+    requireClerkShift(shop, now);
     if (shop.mandate.paused) throw new MarketError('The clerk is paused. Review its mandate at your stall.');
     const rule = shop.mandate.rules.find((entry) => entry.item === terms.item && entry.side === terms.side && entry.coin === terms.coin);
     if (rule) {
@@ -110,6 +118,7 @@ function writeGuildOrder(book: MarketBook, mode: MarketMode, owner: string, acti
   if (mode === 'testnet' && (!shop.vault || !shop.signer)) throw new MarketError('This shop is awaiting a verified vault and clerk.');
   const terms = { item, coin, price, quantity, side } as const;
   if (approvedAsk && initialGuildMandate(shop)) {
+    requireClerkShift(shop, now);
     termAmount(price, quantity);
     if (quantity > freeStock(guild, shop, item, now)) throw new MarketError('Deposit enough unlisted stock into the stall.');
   } else policy(guild, shop, terms, mode, now, action.manual);

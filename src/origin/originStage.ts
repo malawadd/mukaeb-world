@@ -17,10 +17,10 @@ async function setup(host: HTMLElement, onUnavailable: () => void) {
   try {
     const camera = new Camera3D({ fov: 45, near: .06, far: 120 });
     const twilight = originSkyAt(0);
-    const view = new View3D({ camera, autoResize: true, cull: 'cpu', passes: worldPasses(surface.enhanced),
+    const view = new View3D({ camera, autoResize: true, cull: 'cpu', passes: worldPasses(surface.enhanced, true, surface.settings),
       background: twilight.background, environment: twilight.environment });
     surface.app.stage.addChild(view);
-    const scene = makeOriginSet(view.root, surface.enhanced);
+    const scene = makeOriginSet(view.root, surface.settings.materials);
     function style(daylight: number) {
       const next = originSkyAt(daylight);
       view.background = next.background;

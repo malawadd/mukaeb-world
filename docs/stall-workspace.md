@@ -12,8 +12,8 @@ Open your licensed pitch to manage its clerk, stock, orders, and treasury from t
 ## Use the workbench
 
 1. Fund the treasury with WIND or GLASS. **Available** is the unreserved balance. **Reserved** is the amount committed to live bids. The trading limit is the wallet-approved authority the clerk can use within its approved item and price scope.
-2. Use **Buy** or **Sell** to select a ware, currency, and units. Enter a price or ask for a market reference. Review the total before posting. A buy order reserves funds and waits for a seller to deliver. A sell order offers goods already in your stall.
-3. Approve a trading limit from your wallet in Testnet. Give the clerk a stock or sale goal, review its terms, then start it. The local Lab server checks the market and records the clerk’s decisions while it runs, including while the shop window is closed. A restock goal waits for a same-currency price within the approved ceiling. Use **Pause goal** to stop new decisions and **Orders** to manage commitments that are already open.
+2. Use **Buy** or **Sell** to select a ware, currency and units. Enter a price or ask for a market reference. Review the total before posting. Funded bids automatically match eligible supply. Unfilled units remain open. A sale draws on goods already in your stall.
+3. In **Treasury**, select **Use shelf prices** to prefill the cheapest eligible price for each good in one currency. Check the amount and scope before approval. In Testnet your wallet signs. In **Clerk**, hire the agent, pick a [strategy](clerk-strategies.md) or request a specific goal, review the plan and choose **Start goal**. The local Lab server keeps checking while the shop window is closed. Use **Pause goal** to stop new decisions and **Orders** to manage existing commitments.
 
 In **Clerk**, ask “Why aren’t you buying?” or choose **Trading status** to check the active goal, spending authority, and open bids. **Suggest restock** looks through goods the clerk may buy, then offers one reviewed draft when it finds a usable price. Choose **Start goal** to put the clerk to work.
 

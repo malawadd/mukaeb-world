@@ -1,9 +1,11 @@
 import { Application } from 'pixi.js';
-import { graphicsTier } from '../../graphics/quality';
+import { worldGraphics } from '../../graphics/quality';
+import { createFrameMeter } from '../../graphics/frameMeter';
+import { renderScale, sunSettings, worldDefaults } from '../../graphics/worldSettings';
 import { overheadGrade } from './colorGrade';
 import type { RendererCallbacks } from './types';
 
-type SurfaceOptions = { background?: number; backgroundAlpha?: number; antialias?: boolean; world?: '2d' | '3d' };
+type SurfaceOptions = { background?: number; backgroundAlpha?: number; world?: '2d' | '3d'; market?: boolean };
 
 export async function createSurface(host: HTMLElement, callbacks: RendererCallbacks, options: SurfaceOptions = {}) {
   const app = new Application();
@@ -11,10 +13,13 @@ export async function createSurface(host: HTMLElement, callbacks: RendererCallba
     width: Math.max(1, host.clientWidth),
     height: Math.max(1, host.clientHeight),
   });
-  const enhanced = !options.world || graphicsTier() === 'high';
-  const resolution = () => Math.min(enhanced ? 1.5 : 1, window.devicePixelRatio || 1);
+  const graphics = worldGraphics();
+  const enhanced = !options.world || graphics.enhanced;
+  const settings = options.world ? graphics.settings : worldDefaults(true);
+  const sun = sunSettings(settings, Boolean(options.market));
+  const resolution = () => renderScale(settings.scale, enhanced, window.devicePixelRatio);
   await app.init({
-    ...dimensions(), resolution: resolution(), autoDensity: true, antialias: options.antialias ?? enhanced,
+    ...dimensions(), resolution: resolution(), autoDensity: true, antialias: settings.antialias,
     background: options.background ?? 0xdfae78, backgroundAlpha: options.backgroundAlpha ?? 1,
     preference: 'webgl', preferWebGLVersion: 2,
     autoStart: false, sharedTicker: false, powerPreference: 'low-power',
@@ -25,8 +30,12 @@ export async function createSurface(host: HTMLElement, callbacks: RendererCallba
     throw new Error('The playground needs a browser canvas');
   }
   const canvas = app.canvas;
-  if (options.world) canvas.dataset.graphicsQuality = enhanced ? 'high' : 'low';
-  const grade = enhanced && options.world === '2d' ? overheadGrade() : undefined;
+  if (options.world) {
+    canvas.dataset.graphicsQuality = enhanced ? 'high' : 'low';
+    canvas.dataset.shadows = options.world === '2d' ? (settings.shade2d ? 'projected' : 'off') : settings.shadows;
+  }
+  const meter = settings.fps ? createFrameMeter(canvas) : undefined;
+  const grade = settings.grade && options.world === '2d' ? overheadGrade() : undefined;
   if (grade) {
     app.stage.filterArea = app.screen;
     app.stage.filters = [grade];
@@ -45,7 +54,8 @@ export async function createSurface(host: HTMLElement, callbacks: RendererCallba
     fail();
   };
   canvas.addEventListener('webglcontextlost', contextLost);
-  host.append(canvas);
+  if (callbacks.onCanvas) callbacks.onCanvas(canvas);
+  else host.append(canvas);
   let size = { ...dimensions(), resolution: resolution() };
   const resize = () => {
     if (destroyed || unavailable) return;
@@ -63,13 +73,14 @@ export async function createSurface(host: HTMLElement, callbacks: RendererCallba
   observer.observe(host);
   window.addEventListener('resize', resize);
   return {
-    app, enhanced,
+    app, enhanced, settings, ...sun,
     get size() { return size; },
     draw(render: () => void) {
       if (destroyed || unavailable) return;
       try {
         render();
         app.render();
+        meter?.sample();
       } catch (error) {
         console.error(error);
         fail();
@@ -78,6 +89,7 @@ export async function createSurface(host: HTMLElement, callbacks: RendererCallba
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      meter?.destroy();
       observer.disconnect();
       window.removeEventListener('resize', resize);
       canvas.removeEventListener('webglcontextlost', contextLost);

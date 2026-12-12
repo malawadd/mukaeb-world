@@ -25,6 +25,20 @@ async function enter(page: Page, firstPerson = false) {
   await expect(page.getByLabel('Purse')).toContainText('40 WIND');
 }
 
+test('a first-time visitor enters the exchange from the main menu and can return after a reload', async ({ page }) => {
+  await page.goto('/');
+  const entry = page.getByRole('link', { name: 'Caravan Exchange', exact: true });
+  await expect(entry).toBeVisible();
+  await entry.click();
+  await ready(page);
+  await expect(page.getByRole('button', { name: 'Market movements' })).toBeVisible();
+  await expect(page.getByLabel('Purse')).toContainText('40 WIND');
+  await page.reload();
+  await ready(page);
+  await button(page, 'Title menu').click();
+  await expect(entry).toBeVisible();
+});
+
 test('runs a market shift, keeps the bank quote when changing view, and finds the stall registrar', async ({ page }, evidence) => {
   test.setTimeout(240_000);
   await enter(page);

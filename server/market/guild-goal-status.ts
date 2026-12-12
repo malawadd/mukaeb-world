@@ -3,9 +3,10 @@ import type { MarketCoin, MarketMode } from '../../src/market/protocol';
 import { unit, type MarketBook } from './book';
 import { guildAvailableCash, remainingGuildAuthority } from './guild-authority';
 import { guildCoins, initialGuildMandate, type GuildJournal, type GuildShopState } from './guild-book';
-import { chooseGoalTrade, goalAvailability, goalBuyOrders, goalProgress, starterGoalTerms } from './guild-goal-market';
+import { chooseGoalTrade, clerkOffers, goalAvailability, goalBuyOrders, goalProgress, starterGoalTerms } from './guild-goal-market';
 import type { GuildGoalRecord } from './guild-goals';
 import { orderOpen } from './guild-orders';
+import { shiftUnavailable } from './guild-payroll';
 import { guildMarketPrice, guildPriceBoard } from './guild-sale';
 
 type Question = 'status' | 'buy';
@@ -16,7 +17,7 @@ export function guildClerkQuestion(message: string): Question | null {
     || /^(?:can|could) (?:i|we) (?:buy|afford)\b/.test(words)) return 'buy';
   if (/^(?:why|how come|what(?: is|s) (?:stopping|preventing|keeping|holding))\b.+\b(?:buy\w*|trad\w*|sell\w*|sold|wait\w*|bid\w*|stock\w*|shopp\w*|anything|nothing)\b/.test(words)
     || /^(?:what(?: is|s)|check|show|tell me)\s+(?:(?:the|your|my|our)\s+)?(?:(?:trading|clerk|order|goal|shop)\s+)?(?:status|progress)\b/.test(words)
-    || /^(?:what (?:are|have|were|did) you|whats (?:the status|happening|taking)|how(?:s| is) (?:the goal|trading|the clerk)|(?:check|show|tell me) (?:the |your )?(?:status|progress)|status\b)/.test(words)
+    || /^(?:what (?:are|have|were|did) you|whats (?:the status|happening|taking)|how(?:s| is) (?:the goal|trading|the clerk)|(?:check|show|tell me) (?:the |your )?(?:status|progress)|(?:trading )?status\b)/.test(words)
     || /^(?:are|have|did) you (?:buy\w*|bought|trad\w*|sell\w*|sold|bid\w*)\b/.test(words)) return 'status';
   return null;
 }
@@ -58,14 +59,22 @@ function pendingStatus(book: MarketBook, goal: GuildClerkGoal, pending: NonNulla
   return goal.status === 'paused' ? `The goal is paused. ${progress}` : progress;
 }
 
-function activeBuyStatus(book: MarketBook, guild: GuildJournal, shop: GuildShopState, mode: MarketMode, goal: GuildClerkGoal,
+function activeBuyStatus(book: MarketBook, guild: GuildJournal, shop: GuildShopState, mode: MarketMode, goal: Exclude<GuildClerkGoal, { kind: 'strategy' }>,
   progress: number, now: number) {
   const { item, coin, limit, quantity } = goal;
   const name = guildCatalog[item].name.toLowerCase();
   const stock = `${progress} of ${quantity} ${name} stocked.`;
   const orders = goalBuyOrders(guild, shop.id, item, coin, mode, now);
   const open = orders.filter((order) => orderOpen(order, now));
+  const market = guildPriceBoard(book, guild, now);
+  const { best, unavailableSeller } = clerkOffers(market, guild, shop, mode, goal);
   if (open.length) {
+    const settling = Object.values(guild.reservations).find((entry) => entry.matchedAskId && entry.phase === 'issued'
+      && open.some((order) => order.id === entry.orderId));
+    if (settling) return `${stock} A seller matched ${settling.quantity}. I’m checking the Sepolia payment.`;
+    if (unavailableSeller) return `${stock} ${unavailableSeller} The bid is open to other shops.`;
+    const topBid = Math.max(...open.map((order) => order.price));
+    if (best && topBid < best.price) return `${stock} Our bid is ${topBid} ${coin}. The lowest ask is ${best.price}. Cancel the bid in Orders to reprice it.`;
     const units = open.reduce((total, order) => total + order.remaining, 0);
     const held = open.reduce((total, order) => total + order.price * order.remaining * unit, 0);
     return `${stock} I’m waiting for sellers to deliver ${units} from our funded bids. Those orders hold ${amount(held, coin)}. Open Orders to see them.`;
@@ -74,7 +83,8 @@ function activeBuyStatus(book: MarketBook, guild: GuildJournal, shop: GuildShopS
   if (orders.length) return `${stock} I’m waiting for the vault to release a previous bid’s reserve.`;
   const unavailable = goalAvailability(shop, mode, goal, now);
   if (unavailable) return `${stock} ${unavailable}`;
-  const price = guildMarketPrice(guildPriceBoard(book, guild, now), guild, shop.id, mode, item, coin)?.unitPrice;
+  if (unavailableSeller) return `${stock} ${unavailableSeller}`;
+  const price = guildMarketPrice(market, guild, shop.id, mode, item, coin)?.unitPrice;
   if (price === undefined) return `${stock} I’m waiting for a ${coin} price. You can place a fixed-price bid in Buy while the goal waits.`;
   if (price > limit) return `${stock} The observed price is ${price} ${coin}, above your ${limit} ${coin} ceiling. I’ll wait for a lower price.`;
   const cash = guildAvailableCash(guild, shop, coin, mode, now);
@@ -100,16 +110,24 @@ export function answerGuildClerk(book: MarketBook, mode: MarketMode, owner: stri
   const guild = book.guild;
   const shop = guild && Object.values(guild.shops).find((entry) => entry.owner === owner && entry.status === 'active');
   if (!guild || !shop) return 'Register a stall at the Guild before giving its clerk a goal.';
+  const shift = shiftUnavailable(shop, now);
+  if (shift) return shift;
   if (question === 'buy') return buyingOptions(book, guild, shop, mode, now);
   const record = shop.clerkGoalId ? guild.clerkGoals?.[shop.clerkGoalId] : undefined;
   const goal = record?.goal;
   if (!goal || !record) return idleStatus(book, guild, shop, mode, now);
   if (record.pending) return pendingStatus(book, goal, record.pending);
-  if (goal.status === 'complete') return `I reached the ${goal.quantity}-unit goal for ${guildCatalog[goal.item].name.toLowerCase()}. Start a new goal to trade again.`;
   if (goal.status === 'expired' || goal.expiresAt <= now) return 'The goal expired. Review and start a new one to trade again.';
   if (goal.status === 'paused') return 'The goal is paused. Use Resume goal when you want me to trade again.';
   if (goal.status === 'draft') return 'Review the terms and choose Start goal before I begin.';
   const progress = goalProgress(guild, shop, record);
+  if (goal.kind === 'strategy') {
+    const blocked = goalAvailability(shop, mode, goal, now);
+    if (blocked) return blocked;
+    const choice = chooseGoalTrade(book, guild, shop, record, mode, now, 'status-check');
+    return `${progress} of ${goal.quantity} orders placed. ${'wait' in choice ? choice.wait : 'Next order · ' + choice.text} ${funds(guild, shop, mode, now)}`;
+  }
+  if (goal.status === 'complete') return `I reached the ${goal.quantity}-unit goal for ${guildCatalog[goal.item].name.toLowerCase()}. Start a new goal to trade again.`;
   if (progress >= goal.quantity) return `The target of ${goal.quantity} ${guildCatalog[goal.item].name.toLowerCase()} is met. No new orders are needed.`;
   if (goal.kind === 'stock') return activeBuyStatus(book, guild, shop, mode, goal, progress, now);
   const wait = goalAvailability(shop, mode, goal, now);

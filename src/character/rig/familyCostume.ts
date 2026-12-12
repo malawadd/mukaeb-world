@@ -24,6 +24,6 @@ export function addParentClothing(core: Object3D, parent: Parent) {
   shawl.rotation.z = -.07;
   box(core, [.71, .53, .095], [0, -.33, .53], '#b69175');
   for (const side of [-1, 1]) {
-    box(core, [.045, .19, .14], [side * .73, .10 + side * -.05, .86], '#edd2a6');
+    box(core, [.045, .19, .14], [side * .73, .10 + side * -.05, .87], '#edd2a6');
   }
 }

@@ -16,14 +16,21 @@ function headWrap(name: CrewName): CubeArt[] {
     craft(.07, 2.32, -.13, 1.05, .17, .76, 0x7d4672, 'cloth', 'dressed'),
     craft(.64, 2.19, -.39, .17, .40, .45, 0x8d515e, 'cloth', 'dressed', .31),
     craft(.61, 2.04, -.60, .20, .39, .18, p.amber, 'cloth', 'outcrop'),
-    craft(-.412, .61, .372, .15, .21, .087, p.brass, 'tile', 'dressed'),
-    craft(-.374, .59, .433, .075, .109, .060, p.frost, 'lamp', 'dressed'),
-    craft(.26, .31, .38, .40, .37, .139, 0x855260, 'cloth', 'dressed'),
   ];
   return [
     craft(0, 2.015, -.02, 1.48, .186, 1.32, p.cobalt, 'cloth', 'dressed'),
     craft(-.05, 2.184, -.15, 1.10, .27, 1.01, 0x465d7c, 'cloth', 'dressed'),
     craft(.24, 2.410, -.28, .38, .11, .56, p.brass, 'tile', 'dressed', -.17),
+  ];
+}
+
+function workKit(name: CrewName): CubeArt[] {
+  if (name === 'roya') return [
+    craft(-.412, .61, .372, .15, .21, .087, p.brass, 'tile', 'dressed'),
+    craft(-.374, .59, .433, .075, .109, .060, p.frost, 'lamp', 'dressed'),
+    craft(.26, .31, .38, .40, .37, .139, 0x855260, 'cloth', 'dressed'),
+  ];
+  return [
     craft(0, .66, .375, .54, .14, .07, p.copper, 'tile', 'dressed'),
     craft(0, .23, .38, .42, .49, .12, 0x926647, 'cloth', 'dressed'),
     craft(-.29, .345, .47, .13, .27, .096, p.brass, 'tile', 'dressed'),
@@ -34,8 +41,9 @@ function lanternCrew(name: CrewName, pose: Pose, active: boolean, walking: boole
   const boxes: CubeArt[] = [], scope = name === 'roya';
   const trace = reduced ? 0 : Math.sin(tick * (walking ? .225 : .107) + (scope ? 1.7 : .3));
   paintCitizen(boxes, pose, scope ? 0x8d677f : 0x4c6f81, scope ? 0xb47d60 : 0xd29d73,
-    { stride: walking ? trace * .43 : 0, wave: active ? Math.max(0, trace) * .18 : trace * .037, working: active });
-  const kit = headWrap(name);
+    { stride: walking ? trace * .43 : 0, wave: active ? Math.max(0, trace) * .18 : trace * .037,
+      working: active, headwear: headWrap(name) });
+  const kit = workKit(name);
   if (scope) kit.push(...lanternLens({ x: .79, y: .55, z: .26 }, p.frost, .40));
   else kit.push(craft(-.70, .58, .31, .105, .37, .10, p.brass, 'tile', 'dressed', -.19),
     craft(-.70, .86, .31, .26, .101, .13, p.slate, 'tile', 'dressed'));

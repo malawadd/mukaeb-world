@@ -6,29 +6,32 @@ import styles from './guild.module.css';
 
 export function GuildDirectory({ guild, mark }: { guild: GuildSnapshot; mark: MarkWaypoint }) {
   const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(12);
   const shops = guild.shops.filter((shop) => {
     const key = [shop.name, shop.agent, shop.location, shop.ens, shop.clerkEns].join(' ').toLowerCase();
     return key.includes(query.trim().toLowerCase());
   });
   return <div className={styles.stack}>
     <label className={styles.field}>Find a shop<input type="search" value={query} placeholder="Shop, clerk, or district"
-      onChange={(event) => setQuery(event.target.value)} /></label>
+      onChange={(event) => { setQuery(event.target.value); setShown(12); }} /></label>
     {!shops.length && <p className={styles.empty}>No shops found.</p>}
-    {shops.map((shop) => {
+    {shops.slice(0, shown).map((shop) => {
       const orders = guild.orders.filter((order) => order.shopId === shop.id);
       const sell = orders.filter((order) => order.side === 'ask').map((order) => `${guildCatalog[order.item].name} × ${order.available}`);
       const buy = orders.filter((order) => order.side === 'bid').map((order) => `${guildCatalog[order.item].name} × ${order.remaining}`);
       return <article className={styles.order} key={shop.id}>
         <div className={styles.orderTitle}><strong>{shop.name}</strong><span className={styles.tag}>
-          {shop.mine ? 'Your shop' : shop.status === 'pending' ? 'Pending' : shop.pitch ? `Pitch ${shop.pitch}` : shop.location}
+          {shop.packed ? 'Packed away' : shop.mine ? 'Your shop' : shop.status === 'pending' ? 'Pending' : shop.pitch ? `Pitch ${shop.pitch}` : shop.location}
         </span></div>
         <p className={styles.note}>{shop.agent} · {shop.location}</p>
         {sell.length > 0 && <p className={styles.detailLine}><b>Sells</b> {sell.join(' · ')}</p>}
         {buy.length > 0 && <p className={styles.detailLine}><b>Buys</b> {buy.join(' · ')}</p>}
         <ShopIdentity shop={shop} />
-        <Pin waypoint={shopWaypoint(shop)} mark={mark} />
+        {!shop.packed && <Pin waypoint={shopWaypoint(shop)} mark={mark} />}
       </article>;
     })}
+    {shops.length > shown && <button type="button" className={styles.small} onClick={() => setShown(shown + 12)}>
+      More shops · {shops.length - shown} remaining</button>}
   </div>;
 }
 

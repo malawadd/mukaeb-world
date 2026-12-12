@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { marketStallStudy } from './marketStallStudy';
 import { gold, ink, teal, trim, bronze } from './elements/hearth';
 import { Studio, seed, tau, unlit } from './elements/studio';
 import type { StudioKit } from './types';
@@ -204,6 +205,7 @@ function kiln(s: Studio) {
 }
 
 export function makeCraft(id: string, kit: StudioKit) {
+  if (id.endsWith('-stall')) return marketStallStudy(id, kit);
   const s = new Studio(kit);
   const crafts: Record<string, (s: Studio) => void> = { arch: gate, awning: canopy, lantern: lamps, cargo, pottery, kiln };
   crafts[id](s);

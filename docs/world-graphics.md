@@ -4,13 +4,33 @@ The playable worlds use PixiJS. Perspective scenes use `@pixi/3d`. West Spring, 
 
 ## Graphics quality
 
-Choose **Graphics quality** on the title menu, in West Spring’s **Controls & settings**, in Windscar’s **View & sound**, or next to **Restart** in Saltglass. The choice applies to both cameras. The browser saves it locally for every character on that device.
+Choose **Market settings → Graphics** in Caravan Exchange. The sliders button beside **Graphics quality** opens the same controls on the title menu, in West Spring’s **Controls & settings**, in Windscar’s **View & sound**, and next to **Restart** in Saltglass. Preferences apply to every character on this browser. Animation Preview and the separate Three.js boss arenas use the base quality preset.
 
 - **Auto** starts on Low when the browser reports up to four logical processors or up to 4 GiB of memory. Otherwise it starts on High. The menu shows the active level in parentheses.
 - **Low** caps the game canvas at one render pixel per CSS pixel and keeps the updated artwork and palette. It skips antialiasing, full-screen effects, shadow maps, projected scenery shadows and custom sand, stone and water shaders.
 - **High** enables the enhanced effects and caps the game canvas at 1.5×. Both manual levels stay fixed.
 
 During gameplay, Auto allows two seconds for warm-up and then checks average frame rate in three-second windows. Two consecutive windows below 26 fps switch the game to Low for the rest of the page session. A reload or switching back to Auto starts a new assessment. Loading screens and Windscar comparison runs are excluded. The [quality settings and frame monitor](../src/graphics/quality.ts) control these thresholds. Choose a fixed level for repeatable benchmarks.
+
+### Custom world settings
+
+Choose a preset, adjust individual controls, then select **Apply changes**. The market rebuilds its cameras once and keeps your location and session. **Reset to preset** clears custom choices when you apply. Closing the editor discards pending changes. The quick quality dropdown immediately loads a fresh preset.
+
+| Control | What changes |
+| --- | --- |
+| Sun shadows | Choose Off, 512, 1024 or 2048 pixels per shadow map. Try Low with 1024 shadows for a lighter market that still has cast shadows. |
+| Shadow edges | Crisp, Soft and Extra soft select progressively wider shadow filters. Scene default uses Soft in the market. |
+| Ambient occlusion | Adds soft contact shading around nearby surfaces in perspective. Turn it off to save a full-screen pass while keeping sun shadows. |
+| 2.5D scenery shadows | Toggles projected shadows from structures in overhead sprite scenes. Small grounding shadows beneath actors remain visible. |
+| Render scale | Auto uses the preset cap and device density. Manual values from 75% to 200% set the world canvas relative to its CSS size. 200% draws four times the pixels of 100%. The HUD keeps its size. |
+| Anti-aliasing, material detail and color grading | Smooth edges, enable richer surface shading, and apply the world color treatment independently. |
+| FPS counter | Displays completed renders per second and the active canvas resolution. The market ignores its background camera while counting. |
+
+### Keeping NPCs stable
+
+Leave clearance between a costume's outer surface and the head underneath. Mount hats to the head motion and move carried loads with the hands. [Rig tests](../src/character/rig/costumes.test.ts) check all trade outfits and variants, Guild uniforms, family clothing and base outfits. [Crowd tests](../src/market/marketCitizenArt.test.ts) check animated citizens and equipment, including rotated loads. Regenerate the [clerk sheets](caravan-guild-art.md) after changing trade costumes.
+
+The [sun settings](../src/playground/renderers/worldLight.ts) scale the depth comparison offset with filter width and map resolution. Pixi calculates the normal offset from the area covered by each map. The market devotes the nearer of its two maps to close subjects, with a tighter range during wide-screen conversations. Check the mint keeper from above and Saff in conversation while they move. The brim should cast a continuous shadow across the forehead.
 
 ## Previewing materials and hand gear
 

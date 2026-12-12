@@ -1,3 +1,4 @@
+import { dressTradeCharacter, tradeAppearance, type TradeCostume } from '../../character/rig/tradeCostume';
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import { AmbientLight, DirectionalLight, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { conversationSpeechDuration } from '../../character/animations/conversation';
@@ -63,13 +64,16 @@ function renderSheet(
   camera: OrthographicCamera,
   rig: Rig,
   frames: readonly AtlasFrame[],
+  scale = 1,
 ) {
   const canvas = document.createElement('canvas');
-  canvas.width = width * directions;
-  canvas.height = height * frames.length;
-  const context = canvas.getContext('2d');
+  const cellW = Math.round(width * scale), cellH = Math.round(height * scale);
+  canvas.width = cellW * directions;
+  canvas.height = cellH * frames.length;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('Canvas 2D unavailable');
-  renderer.setSize(canvas.width, canvas.height, false);
+  // Only one row needs a GPU framebuffer. Keep the assembled sheet in CPU memory.
+  renderer.setSize(canvas.width, cellH, false);
   renderer.setScissorTest(true);
   prepareConversationRig(rig);
   scene.add(rig.root);
@@ -80,13 +84,13 @@ function renderSheet(
       else positionConversationRig(rig, frame);
       for (let direction = 0; direction < directions; direction++) {
         rig.root.rotation.y = direction * Math.PI / 4;
-        const x = direction * width, y = canvas.height - (row + 1) * height;
-        renderer.setViewport(x, y, width, height);
-        renderer.setScissor(x, y, width, height);
+        const x = direction * cellW, y = 0;
+        renderer.setViewport(x, y, cellW, cellH);
+        renderer.setScissor(x, y, cellW, cellH);
         renderer.render(scene, camera);
       }
+      context.drawImage(renderer.domElement, 0, row * cellH);
     }
-    context.drawImage(renderer.domElement, 0, 0);
   } finally {
     scene.remove(rig.root);
     disposeTree(rig.root);
@@ -97,6 +101,7 @@ function renderSheet(
 
 function createSheet(canvas: HTMLCanvasElement, rows: number) {
   const source = new CanvasSource({ resource: canvas, scaleMode: 'linear' });
+  const width = canvas.width / directions, height = canvas.height / rows;
   const textures = Array.from({ length: rows }, (_, row) => Array.from({ length: directions }, (_, direction) => new Texture({
     source, frame: new Rectangle(direction * width, row * height, width, height),
   })));
@@ -133,10 +138,10 @@ function useAtlasStage<T>(draw: (renderer: WebGLRenderer, scene: Scene, camera: 
   }
 }
 
-function renderAtlases(appearance: MukaebAppearance) {
+function renderAtlases(appearance: MukaebAppearance, scale: number) {
   return useAtlasStage((renderer, scene, camera) => ({
-    avatar: renderSheet(renderer, scene, camera, createMukaeb(appearance), avatarPoses),
-    guide: renderSheet(renderer, scene, camera, createMukaeb(guideAppearance), guidePoses),
+    avatar: renderSheet(renderer, scene, camera, createMukaeb(appearance), avatarPoses, scale),
+    guide: renderSheet(renderer, scene, camera, createMukaeb(guideAppearance), guidePoses, scale),
   }));
 }
 
@@ -164,8 +169,8 @@ export function bakeGuildGuides(roles: readonly GuildCostume[]) {
         return actor;
       }
       const work = guildWorkSpriteFrames(role).map((frame) => ({ work: role, frame }));
-      guildWorkAtlas.set(role, renderSheet(renderer, scene, camera, rig(), work));
-      guildAtlas.set(role, renderSheet(renderer, scene, camera, rig(), guildPoses(role)));
+      guildWorkAtlas.set(role, renderSheet(renderer, scene, camera, rig(), work, .625));
+      guildAtlas.set(role, renderSheet(renderer, scene, camera, rig(), guildPoses(role), .625));
     }
   });
   const sheets = new Map(unique.map((role) => [role, createSheet(guildAtlas.get(role)!, guildPoseCount)]));
@@ -179,11 +184,37 @@ export function bakeGuildGuides(roles: readonly GuildCostume[]) {
   };
 }
 
-export function bakeSprites(appearance: MukaebAppearance) {
-  const key = appearanceKey(appearance);
+// Counters share compact role sheets. The same costume rig also drives the perspective portraits.
+export const tradeAtlasScale = .5;
+const tradeAtlas = new Map<string, HTMLCanvasElement>();
+type ShopLook = { role: TradeCostume; variant?: number };
+const lookKey = (role: TradeCostume, variant?: number) => role + (variant ?? '');
+export function bakeTradeGuides(looks: readonly ShopLook[]) {
+  const unique = new Map(looks.map((look) => [lookKey(look.role, look.variant), look]));
+  const missing = [...unique].filter(([key]) => !tradeAtlas.has(key));
+  const frames = [poses[0], poses[14], poses[15], ...conversationRows(3, 'speak')];
+  if (missing.length) useAtlasStage((renderer, scene, camera) => {
+    for (const [key, { role, variant }] of missing) {
+      const rig = createMukaeb(tradeAppearance(role, variant));
+      dressTradeCharacter(rig, role, variant);
+      tradeAtlas.set(key, renderSheet(renderer, scene, camera, rig, frames, tradeAtlasScale));
+    }
+  });
+  const sheets = new Map([...unique.keys()].map((key) => [key, createSheet(tradeAtlas.get(key)!, frames.length)]));
+  return {
+    texture(role: TradeCostume, yaw: number, row: number, variant?: number) {
+      const pose = row < 3 ? row : row < 3 + speakSamples ? 3 + Math.floor((row - 3) / speakSamples * 3) : 0;
+      return sheets.get(lookKey(role, variant))!.texture(yaw, pose);
+    },
+    destroy() { for (const sheet of sheets.values()) sheet.destroy(); },
+  };
+}
+
+export function bakeSprites(appearance: MukaebAppearance, scale = 1) {
+  const key = appearanceKey(appearance) + scale;
   if (lastBake?.key !== key) {
     lastBake = undefined;
-    lastBake = { key, ...renderAtlases(appearance) };
+    lastBake = { key, ...renderAtlases(appearance, scale) };
   }
   const avatar = createSheet(lastBake.avatar, avatarPoses.length);
   try {

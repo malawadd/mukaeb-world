@@ -11,7 +11,7 @@ export type GuildWorkspaceProps = {
   canTrade: boolean;
 };
 
-export type GuildWorkspaceView = 'Sell' | 'Buy' | 'Orders' | 'Treasury' | 'Clerk';
+export type GuildWorkspaceView = 'Sell' | 'Buy' | 'Orders' | 'Treasury' | 'Clerk' | 'Fittings';
 
 export function preferredShopCoin(shop: GuildOwnedShop): MarketCoin {
   const { authority, available } = shop;

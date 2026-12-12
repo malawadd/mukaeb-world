@@ -1,0 +1,84 @@
+.office {
+  position: relative;
+  width: max-content;
+  pointer-events: auto;
+  margin-top: .38rem;
+  color: #fff1d6;
+  font: 580 .81rem/1.28 var(--body);
+}
+.office button, .back {
+  border: 1px solid #e9bc7650;
+  border-radius: .36rem;
+  background: #233840;
+  color: inherit;
+  min-height: 2.42rem;
+  font: inherit;
+  cursor: pointer;
+}
+.office :is(button, a):hover { border-color: #ffd68c; }
+.office :is(button, a):focus-visible { outline: 2px solid #ffe7ac; outline-offset: 2px; }
+.office .toggle {
+  display: flex; align-items: center; gap: .4rem; padding: .4rem .78rem;
+  background: #142937f7; color: #ffdb9b; font-weight: 680;
+}
+.office svg { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+.office:has(.panel) { z-index: 4; }
+.panel {
+  position: absolute; top: calc(100% + .35rem); left: 0;
+  width: min(22.4rem, calc(100vw - 2 * var(--hud-margin)));
+  max-height: calc(100dvh - 17.5rem); overflow: auto; overscroll-behavior: contain;
+  display: grid; gap: .55rem; padding: .78rem;
+  border: 1px solid #d5b78180; border-top: 2px solid #edc38b; border-radius: .52rem;
+  background: radial-gradient(ellipse at center top, #224356, #132634 50%, #101f2c);
+  box-shadow: 0 .73rem 2.4rem #100e0c77;
+  scrollbar-width: thin;
+}
+.panel :is(h2, h3, p) { margin: 0; }
+.panel :is(header, .load, .title, .back, .action, .issue) {
+  display: flex; align-items: center; justify-content: space-between; gap: .52rem;
+}
+.panel header small {
+  display: block; color: #e8c993; font: 700 .66rem/1.28 var(--body);
+  text-transform: uppercase; letter-spacing: .09em;
+}
+.panel header button { width: 2.42rem; display: grid; place-items: center; background: #192d38; }
+.panel h2, .panel h3 { font: 640 1.62rem/1.11 var(--display); }
+.panel h3 { font-size: 1.26rem; }
+.goods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .28rem; }
+.goods button { display: grid; place-items: center; position: relative; background: #091824a8; padding: .24rem; }
+.goods button[aria-pressed='true'] { background: linear-gradient(135deg, #735535, #372e2c); border-color: #efc17c; }
+.goods i { position: absolute; right: .22rem; bottom: .22rem; width: .37rem; height: .37rem; border-radius: 50%; background: #7ae9ce; }
+.goods .icon { display: block; width: 100%; max-width: 2.8rem; height: 2.53rem; object-fit: contain; }
+.title > span { color: #f4c589; font-size: .74rem; }
+.leg { display: grid; gap: .42rem; padding: .58rem; border: 1px solid #6a988f56; border-radius: .28rem; background: #112331; }
+.road { display: grid; grid-template-columns: 1fr 1.2rem 1fr; gap: .33rem; align-items: center; }
+.road b { color: #efcc8b; text-align: center; font-size: 1rem; }
+.road span:last-child { text-align: right; }
+.leg progress { width: 100%; height: .5rem; accent-color: #6be6c8; }
+.leg progress::-webkit-progress-bar { background: #304858; border-radius: .2rem; }
+.leg progress::-webkit-progress-value { background: #68ccb4; border-radius: .2rem; }
+.load { font-size: .72rem; color: #ccc5b2; }
+.load strong, .about > div { color: #89dfcd; }
+.about > div { display: flex; align-items: center; gap: .32rem; margin-bottom: .22rem; }
+.panel .about p, .panel .event, .action span { color: #e5d7bf; font-size: .75rem; }
+.totals { display: grid; grid-template-columns: repeat(3, 1fr); padding: .35rem 0; border-block: 1px solid #ae986744; }
+.totals div { display: grid; gap: .12rem; text-align: center; }
+.totals div + div { border-left: 1px solid #ae986744; }
+.totals b { font-size: 1rem; }
+.totals small { color: #d8bc8f; }
+.event { border-left: 2px solid #e2b579; padding-left: .49rem; }
+.panel .action:has(button) { flex-direction: column; }
+.panel .action button { width: 100%; background: #f1cb8a; font-weight: 700; color: #212623; }
+.panel button:disabled { cursor: wait; opacity: .6; }
+.panel .back { text-decoration: none; justify-content: center; color: #f4d29f; background: #243a48; }
+.issue { color: #ffbd96; }
+@media (max-height: 640px) {
+  .panel { position: fixed; inset: max(.5rem, env(safe-area-inset-top)) auto auto var(--hud-margin); max-height: calc(100dvh - 1rem); }
+}
+@media (pointer: coarse), (max-width: 520px) {
+  .office button, .panel .back { min-height: 2.75rem; }
+  .panel { max-height: calc(100dvh - 16.9rem); }
+}
+@media (pointer: coarse) and (max-height: 640px), (max-width: 520px) and (max-height: 640px) {
+  .panel { max-height: calc(100dvh - 1rem); }
+}

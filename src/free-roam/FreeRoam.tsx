@@ -6,6 +6,7 @@ import { BasinSettings } from './BasinSettings';
 import { useCameraInput } from './cameraInput';
 import { DistrictPanel, DistrictStationPanel } from './districts/DistrictPanel';
 import { DistrictFreight } from './districts/DistrictFreight';
+import { DistrictRoutes } from './districts/DistrictRoutes';
 import type { DistrictPreview } from './districts/model';
 import { useDistrictFreight } from './districts/useDistrictFreight';
 import { classicLook, type EnvironmentTime } from './environment';
@@ -66,7 +67,11 @@ export function FreeRoam({ appearance, onBack, storyVisit, onEnterMarket, previe
         <div className={styles.canvas} ref={scene.host} aria-hidden="true" />
         <div ref={cameraPad} className={styles.cameraPad} data-camera-pad aria-hidden="true" />
         <div className={styles.top}>
-          <RoamLocation snapshot={snapshot} />
+          <div>
+            <RoamLocation snapshot={snapshot} />
+            {import.meta.env.DEV && import.meta.env.VITE_INTEGRATION_LAB === '1' && !comparing &&
+              <DistrictRoutes snapshot={snapshot} ready={status === 'ready'} />}
+          </div>
           <div className={styles.tools}>
             {!comparing && previewTools}
             {!comparing && snapshot.district

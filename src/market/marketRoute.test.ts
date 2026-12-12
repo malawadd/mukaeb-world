@@ -4,10 +4,32 @@ import { guildEntrance, guildWorkBays } from './guild/guildLayout';
 import { marketCanWalk, marketSegmentWalkable, withinMarketArea } from './marketCollision';
 import { guildMainApproach, marketLandmarks, marketSpawn } from './marketLayout';
 import { marketMapPoint } from './marketMapDrawing';
+import { gatheringDestinations } from './marketMapDestinations';
 import { advanceMarketRoute, findMarketRoute, marketRouteGuide } from './marketRoute';
 import { allMarketPlaces } from './marketWorld';
 
 describe('Caravan Exchange map routes', () => {
+  it('routes listeners to the open side of each meeting place from the gate and Guild', () => {
+    for (const origin of [marketSpawn, guildEntrance]) {
+      for (const point of gatheringDestinations) {
+        const route = findMarketRoute(origin, point);
+        expect(marketCanWalk(point.x, point.z, .6), point.label).toBe(true);
+        expect(route?.points.at(-1), point.label).toMatchObject({ x: point.x, z: point.z });
+      }
+    }
+  });
+
+  it('leaves a full trading lane from the plaza to each outer court', () => {
+    for (const offset of [-.5, 0, .5]) {
+      for (const [x, center] of [[-22, 6.48], [21, 4.1]]) {
+        const z = center + offset;
+        expect(marketSegmentWalkable({ x: marketSpawn.x, z }, { x, z }, .5)).toBe(true);
+      }
+      const x = marketSpawn.x + offset;
+      expect(marketSegmentWalkable({ x, z: marketSpawn.z }, { x, z: 24.2 }, .5)).toBe(true);
+    }
+  });
+
   it('routes from the square down the public avenue and fits through the main doors with room', () => {
     const entrance = { x: guildEntrance.x, z: guildEntrance.z - 1.8 };
     expect(marketSegmentWalkable(marketSpawn, entrance)).toBe(false);

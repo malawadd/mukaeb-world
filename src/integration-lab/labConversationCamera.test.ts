@@ -1,7 +1,8 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { blocksPortrait, conversationCamera, shopPanelWidth } from './labConversationCamera';
-import { guildDesks } from '../market/guild/guildLayout';
+import { guildDesks, guildHall, guildRoads } from '../market/guild/guildLayout';
+import { marketSegmentWalkable, withinMarketArea } from '../market/marketCollision';
 
 const station = { id: 'merchant', name: 'Merchant', service: 'Counter', x: 0, z: 0, yaw: 0, color: 0x123456 };
 
@@ -58,10 +59,12 @@ describe('first-person market framing', () => {
   });
 
   it('frames all four Guild work bays from the public aisle', () => {
+    const aisle = guildRoads.find(road => road.x === guildHall.x && road.d === guildHall.d)!;
     for (const desk of guildDesks) {
       const shot = conversationCamera(desk.publicPoint, desk, { width: 1360, height: 920 });
-      expect(shot.eye.x).toBeGreaterThan(11.9);
-      expect(shot.eye.x).toBeLessThan(13.1);
+      expect(withinMarketArea(shot.eye, aisle)).toBe(true);
+      expect(marketSegmentWalkable(shot.eye, desk.publicPoint)).toBe(true);
+      expect(Math.abs(shot.eye.x - guildHall.x)).toBeLessThan(Math.abs(desk.publicPoint.x - guildHall.x));
       expect(shot.eye.z).toBeCloseTo(desk.z);
       expect(shot.yaw).toBeCloseTo(desk.yaw);
       expect(shot.aim.y).toBeLessThan(1.7);

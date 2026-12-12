@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
+import { createQualityMonitor, useWorldGraphics } from '../graphics/quality';
 import type { MukaebAppearance } from '../character/appearance';
 import { createConversationClock } from './conversationClock';
 import type { GameControls } from './controls';
@@ -38,7 +38,7 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
   const [view, setView] = useState<View>('overhead');
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<GraphicsStatus>('loading');
-  const tier = useGraphicsTier();
+  const worldQuality = useWorldGraphics();
   const attachControls = useCallback((input: GameControls) => { controls.current = input; }, []);
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export function usePlaygroundScene(appearance: MukaebAppearance) {
       renderer?.destroy();
       canvasHost.remove();
     };
-  }, [attempt, playerAppearance, view, tier]);
+  }, [attempt, playerAppearance, view, worldQuality]);
 
   return {
     host, hud, view, status, attachControls,

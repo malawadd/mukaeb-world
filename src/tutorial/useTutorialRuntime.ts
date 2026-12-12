@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createQualityMonitor, useGraphicsTier } from '../graphics/quality';
+import { createQualityMonitor, useWorldGraphics } from '../graphics/quality';
 import { appearanceKey, type MukaebAppearance } from '../character/appearance';
 import { createCameraControls, useCameraInput } from '../free-roam/cameraInput';
 import { createTutorialPresentation, type MentorLines } from './conversation';
@@ -29,7 +29,7 @@ export function useTutorialRuntime(appearance: MukaebAppearance, lesson: Tutoria
   const current = useRef(world);
   const [view, setView] = useState<TutorialView>('perspective');
   const [status, setStatus] = useState<GraphicsStatus>('loading');
-  const tier = useGraphicsTier();
+  const worldQuality = useWorldGraphics();
   const pendingMount = useRef(Promise.resolve());
   const [revision, setRevision] = useState(0);
   const [handingOff, setHandingOff] = useState(false);
@@ -196,7 +196,7 @@ export function useTutorialRuntime(appearance: MukaebAppearance, lesson: Tutoria
       document.removeEventListener('visibilitychange', onVisibility);
       renderer?.destroy();
     };
-  }, [appearanceStamp, camera, controls, presentation, view, revision, tier]);
+  }, [appearanceStamp, camera, controls, presentation, view, revision, worldQuality]);
 
   return { host, cameraPad, camera, world, current, replace, demonstrate, view, chooseView, status, retryGraphics, handingOff, watching, controls };
 }

@@ -11,7 +11,7 @@ import { createScenery, markerHeights } from './perspectiveScenery';
 import { desertSky } from './desertSky';
 import { createNativeRig } from './pixiRig';
 import { createSurface } from './surface';
-import { worldPasses } from './worldLight';
+import { shadowBias, worldPasses } from './worldLight';
 import type { RendererCallbacks, SceneRenderer } from './types';
 
 export async function mount(host: HTMLElement, appearance: MukaebAppearance, callbacks: RendererCallbacks): Promise<SceneRenderer> {
@@ -35,20 +35,20 @@ export async function mount(host: HTMLElement, appearance: MukaebAppearance, cal
     const camera = new Camera3D({ fov: 53, near: .12, far: 105 });
     const view = new View3D({
       camera, autoResize: true, background: surface.enhanced ? null : { skyColor: 0x52bce8, groundColor: 0xffddaa },
-      passes: worldPasses(surface.enhanced), shadowFilter: 'pcf-high',
+      passes: worldPasses(surface.enhanced, true, surface.settings), shadowQuality: surface.shadowQuality, shadowFilter: surface.shadowFilter,
       environment: { skyColor: 0xbad9ff, groundColor: 0xe7b1a4, intensity: .71 },
       fog: { type: 'linear', color: 0xd3c8da, near: 24, far: 71 },
       cull: 'cpu',
     });
     surface.app.stage.addChild(view);
     surface.app.stage.eventMode = 'none';
-    const sun = new DirectionalLight({ color: 0xffe4bf, intensity: 3.10, castShadow: surface.enhanced,
-      shadow: { bounds: Box.fromCenterSize({ x: 0, y: 3, z: -2 }, { x: 40, y: 16, z: 44 }), bias: .0014, normalBias: .055 } });
+    const sun = new DirectionalLight({ color: 0xffe4bf, intensity: 3.10, castShadow: surface.castShadow,
+      shadow: { bounds: Box.fromCenterSize({ x: 0, y: 3, z: -2 }, { x: 40, y: 16, z: 44 }), bias: shadowBias(surface.shadowQuality, surface.shadowFilter) } });
     sun.position.set(14, 18, -9);
     sun.lookAt({ x: 0, y: 0, z: 0 });
     view.root.addChild(sun);
     if (surface.enhanced) dome = desertSky(view);
-    const set = scenery = createScenery(view.root, surface.enhanced);
+    const set = scenery = createScenery(view.root, surface.settings.materials, surface.castShadow);
     const avatar = avatarRig = createNativeRig(appearance, prepareConversationRig);
     const guide = guideRig = createNativeRig(guideAppearance, prepareConversationRig);
     avatar.root.scale.set(playerScale);

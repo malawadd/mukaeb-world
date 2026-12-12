@@ -4,7 +4,7 @@ The Caravan Exchange is a separate desert market for a saved Mukaeb. The Glasswi
 
 ## Play
 
-With Node 24.22.1 or later in that major, run `npm install` and `npm run dev:lab`. Open the URL printed by the launcher. Create or select a saved character, then open **Caravan Exchange**. Follow the objective and highlighted compass marker. Move with WASD, arrow keys, or the touch controls. Press **E** or tap the action that appears by a counter. Open the **Satchel** with its icon or **B**. [Market and HUD design](caravan-exchange-design.md)
+With Node 24.22.1 or later in that major, run `npm install` and `npm run dev:lab`. Open the URL printed by the launcher (normally `http://127.0.0.1:5220/`) and choose **Caravan Exchange** beside **Play Game**. You enter with your saved Mukaeb or the default traveler if you have no character yet. Follow the objective and highlighted compass marker. Move with WASD, arrow keys, or the touch controls. Press **E** or tap the action that appears by a counter. Open the **Satchel** with its icon or **B**. [Market and HUD design](caravan-exchange-design.md)
 
 Opening a counter brings the merchant into an eye-level view with the menu alongside them, or below them on a phone. Closing the conversation restores your exploration view. Change **First-person conversations** in **Market settings** to keep the exploration camera open during conversations.
 
@@ -40,7 +40,9 @@ The testnet launcher uses the manifest treasury when the configured market deplo
 
 The Mint estimates gas and EIP-1559 fees for each recipient. A wallet receiving its first WIND may need a higher gas limit. Each signed claim is capped at 250,000 gas and 0.0025 Sepolia ETH in total fees. Claims that fail before signing leave the wallet cooldown and town allowance available.
 
-To run another copy, choose a different `MARKET_INSTANCE_ID`, `MARKET_DATA_DIRECTORY`, and Lab port pair. Give the copy a separate deployment manifest and worker account if it should have its own reserves. The market definition sets item names, starting stock, accepted currencies, station positions, and worker jobs.
+To resume a separate existing Sepolia journal on port 5220, set `MARKET_TESTNET_DATA_DIRECTORY=.integration-lab/caravan-live` in the server environment or `.env.integrations.local` before starting `npm run dev:lab -- --testnet`. This points the Testnet book, recovery tickets and worker journal at that directory. Practice and browser sessions stay in `MARKET_DATA_DIRECTORY` (default `.integration-lab`). No data is copied. Check the directory before enabling testnet signing. Leave the option unset when all records are in one directory.
+
+To run another copy, choose a different `MARKET_INSTANCE_ID`, `MARKET_DATA_DIRECTORY`, and Lab port pair. Clear or override any separate Testnet directory. Give the copy a separate deployment manifest and worker account if it should have its own reserves. The market definition sets item names, starting stock, accepted currencies, station positions, and worker jobs.
 
 For a scripted live verification with dedicated test wallets, run `npm run market:verify -- --init-wallets`, seed the printed owner address during deployment, and start the testnet Lab on port 5240. The verifier can use an alternate loopback origin through `MARKET_VERIFY_ORIGIN`. Run `npm run market:verify -- --apply --confirm-sepolia` to fund the test wallets and exercise both banks and storefronts. The verifier journals sends and writes its public evidence to `.evidence/trading/live-market.json`.
 

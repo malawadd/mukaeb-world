@@ -1,4 +1,4 @@
-import { guildCatalog, guildFillCap, purchasePermissions, type GuildClerkGoal, type GuildCommand } from '../../src/market/guildProtocol';
+import { clerkSupplyBlock, guildCatalog, guildFillCap, purchasePermissions, type GuildCommand, type GuildItemTerms, type GuildStrategyTerms } from '../../src/market/guildProtocol';
 import type { MarketMode } from '../../src/market/protocol';
 import { unit, type MarketBook } from './book';
 import { guildAvailableCash, guildPurchaseScope, remainingGuildAuthority } from './guild-authority';
@@ -7,14 +7,28 @@ import type { GoalIntent } from './guild-goal-intent';
 import type { GuildGoalRecord } from './guild-goals';
 import { freeStock, heldUnits, orderOpen, remainingRuleUnits, reservesBalance } from './guild-orders';
 import { guildMarketPrice, guildPriceBoard } from './guild-sale';
+import { shiftUnavailable } from './guild-payroll';
+import { strategyTrade, strategyUnavailable } from './guild-strategy';
 
-type Terms = Pick<GuildClerkGoal, 'item' | 'kind' | 'coin' | 'quantity' | 'limit'>;
+type Terms = GuildItemTerms & { quantity: number };
 type Trade = Extract<GuildCommand, { type: 'list' | 'bid' | 'fill' }>;
 export type GoalTrade = Extract<Trade, { type: 'list' | 'bid' }> & { manual?: true } | Extract<Trade, { type: 'fill' }>;
 type TradeChoice = { action: GoalTrade; text: string } | { wait: string };
 
-export function goalAvailability(shop: GuildShopState, mode: MarketMode, terms: Terms, now: number) {
+export function clerkOffers(market: ReturnType<typeof guildPriceBoard>, guild: GuildJournal, shop: GuildShopState,
+  mode: MarketMode, { item, coin }: Pick<GuildItemTerms, 'item' | 'coin'>) {
+  const offers = market.orders.filter((order) => order.shopId !== shop.id && order.side === 'ask'
+    && order.item === item && order.coin === coin && order.available > 0).sort((a, b) => a.price - b.price);
+  const blocked = (order: typeof offers[number]) => clerkSupplyBlock(order, guild.shops[order.shopId], mode === 'testnet');
+  const best = offers.find((order) => !blocked(order));
+  return { best, unavailableSeller: !best && offers.length ? blocked(offers[0]) : undefined };
+}
+
+export function goalAvailability(shop: GuildShopState, mode: MarketMode, terms: Terms | GuildStrategyTerms, now: number) {
+  const shift = shiftUnavailable(shop, now);
+  if (shift) return shift;
   if (mode === 'testnet' && (!shop.vault || !shop.signer)) return 'The stall needs a verified vault and clerk.';
+  if (terms.kind === 'strategy') return strategyUnavailable(shop, terms, mode, now);
   if (shop.mandate.paused && (terms.kind === 'stock' || !initialGuildMandate(shop))) return 'The clerk’s authority is paused.';
   const { item, coin, limit } = terms;
   const buyRule = shop.mandate.rules.find((entry) => entry.side === 'bid' && entry.item === item && entry.coin === coin);
@@ -52,6 +66,8 @@ export function goalTerms(book: MarketBook, guild: GuildJournal, shop: GuildShop
 
 export function starterGoalTerms(book: MarketBook, guild: GuildJournal, shop: GuildShopState, mode: MarketMode,
   message: string, now: number): Terms | string {
+  const shift = shiftUnavailable(shop, now);
+  if (shift) return shift;
   const permitted = purchasePermissions(shop.mandate).filter(({ coin }) => shop.mandate.budget[coin] > 0);
   if (!shop.mandateApproved || shop.mandate.paused || !permitted.length) return 'Approve a spending limit in Treasury first.';
   const currencies = new Set(message.toUpperCase().match(/\b(?:WIND|GLASS)\b/g));
@@ -74,6 +90,8 @@ export function starterGoalTerms(book: MarketBook, guild: GuildJournal, shop: Gu
   if (choice) return { kind: 'stock', item: choice.item, coin: choice.coin, limit: choice.limit, quantity: choice.stock + choice.units };
   const approved = [...new Set(choices.map(({ coin }) => coin))];
   const matchingPrices = choices.some(({ item, coin }) => guildMarketPrice(market, guild, shop.id, mode, item, coin));
+  const unavailableSeller = choices.map((entry) => clerkOffers(market, guild, shop, mode, entry).unavailableSeller).find(Boolean);
+  if (unavailableSeller) return unavailableSeller;
   if (matchingPrices) return `I see prices in ${approved.join(' or ')}, but no new bid fits the current limits, available funds, and open orders. Check Treasury and Buying.`;
   const alternatives = guildCoins.filter((other) => !approved.includes(other)
     && choices.some(({ item }) => guildMarketPrice(market, guild, shop.id, mode, item, other)));
@@ -81,7 +99,7 @@ export function starterGoalTerms(book: MarketBook, guild: GuildJournal, shop: Gu
   return `There’s no ${approved.join(' or ')} price for the approved goods. You can set a fixed price in Buying.${pricedElsewhere}`;
 }
 
-export function goalBuyOrders(guild: GuildJournal, shopId: string, item: GuildClerkGoal['item'], coin: GuildClerkGoal['coin'],
+export function goalBuyOrders(guild: GuildJournal, shopId: string, item: GuildItemTerms['item'], coin: GuildItemTerms['coin'],
   mode: MarketMode, now: number) {
   return Object.values(guild.orders).filter((order) => order.shopId === shopId && order.item === item && order.coin === coin
     && reservesBalance(order, mode, now));
@@ -89,29 +107,37 @@ export function goalBuyOrders(guild: GuildJournal, shopId: string, item: GuildCl
 
 export function goalProgress(guild: GuildJournal, shop: GuildShopState, record: GuildGoalRecord) {
   const goal = record.goal!;
+  if (goal.kind === 'strategy') return (record.bids?.length ?? 0) + record.listings.length;
   if (goal.kind === 'stock') return Math.min(goal.quantity, shop.stock[goal.item] ?? 0);
   const orders = new Set(record.listings);
   const deliveries = new Set(record.deliveries);
   return Math.min(goal.quantity, Object.values(guild.fills).reduce((total, fill) =>
-    total + (orders.has(fill.orderId) || deliveries.has(fill.id) ? fill.quantity : 0), 0));
+    total + (orders.has(fill.orderId) || fill.matchedAskId && orders.has(fill.matchedAskId) || deliveries.has(fill.id) ? fill.quantity : 0), 0));
 }
 
 export function chooseGoalTrade(book: MarketBook, guild: GuildJournal, shop: GuildShopState, record: GuildGoalRecord,
   mode: MarketMode, now: number, id: string): TradeChoice {
   const goal = record.goal!;
+  if (goal.kind === 'strategy') return strategyTrade(book, guild, shop, record, goal, mode, now, id);
   const { item, coin, limit } = goal;
   const market = guildPriceBoard(book, guild, now);
   const quote = guildMarketPrice(market, guild, shop.id, mode, item, coin);
   const outstanding = goal.quantity - goalProgress(guild, shop, record);
   const name = guildCatalog[item].name.toLowerCase();
   if (goal.kind === 'stock') {
+    const { best, unavailableSeller } = clerkOffers(market, guild, shop, mode, goal);
     const bids = goalBuyOrders(guild, shop.id, item, coin, mode, now);
     const open = bids.filter((order) => orderOpen(order, now));
     const fundedUnits = open.reduce((total, order) => total + order.remaining, 0);
+    const topBid = Math.max(...open.map((order) => order.price));
+    if (unavailableSeller) return { wait: unavailableSeller };
+    if (fundedUnits && quote?.basis.kind === 'active-ask' && topBid < quote.unitPrice) {
+      return { wait: `Our bid is ${topBid} ${coin}. The lowest ask is ${quote.unitPrice}. Cancel the lower bid in Orders to reprice it.` };
+    }
     if (fundedUnits) return { wait: `Waiting for ${fundedUnits} ${name} already on your buy orders.` };
     if (bids.length) return { wait: 'Waiting for the previous buy order to confirm or release its reserve.' };
     if (!quote) return { wait: `Waiting for a ${coin} price for ${name}.` };
-    const price = quote.unitPrice;
+    const price = best?.price ?? quote.unitPrice;
     if (price > limit) return { wait: `The ${name} market is ${price} ${coin}, above your ${limit} ${coin} limit.` };
     const spendable = Math.min(guildAvailableCash(guild, shop, coin, mode, now), remainingGuildAuthority(guild, shop, coin, mode, now));
     const rule = shop.mandate.rules.find((rule) => rule.item === item && rule.coin === coin && rule.side === 'bid');
@@ -120,10 +146,12 @@ export function chooseGoalTrade(book: MarketBook, guild: GuildJournal, shop: Gui
     if (quantity <= 0) return { wait: `Waiting for available ${coin} and approved spending authority.` };
     return { action: { type: 'bid', id, item, coin, price, quantity }, text: `Reserved ${price * quantity} ${coin} to buy ${quantity} ${name}.` };
   }
+  const selling = Object.values(guild.reservations).filter((entry) => entry.phase === 'issued'
+    && entry.matchedAskId && record.listings.includes(entry.matchedAskId)).reduce((sum, entry) => sum + entry.quantity, 0);
   const listed = record.listings.reduce((total, id) => {
     const order = guild.orders[id];
     return total + (order && orderOpen(order, now) ? order.remaining : heldUnits(guild, id, now));
-  }, 0);
+  }, selling);
   if (listed >= outstanding) return { wait: `Waiting for shoppers to buy ${listed} listed ${name}.` };
   const stock = Math.min(freeStock(guild, shop, item, now), outstanding - listed);
   if (stock <= 0) return { wait: `Waiting for unlisted ${name} to be deposited.` };

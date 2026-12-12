@@ -6,7 +6,7 @@ import type { MarketReadClient } from './bank-chain';
 import { vaultAbi } from './guild-chain';
 
 type TransferAction = 'fund' | 'withdraw';
-type TreasuryAction = TransferAction | 'mandate';
+type TreasuryAction = TransferAction | 'mandate' | 'hire-clerk';
 const vaultEvents = parseAbi(['event Funded(address indexed token,uint256 amount)', 'event Withdrawn(address indexed token,uint256 amount)']);
 
 function proveTransfer(receipt: TransactionReceipt, owner: Address, expected: MarketTransaction, action: TransferAction) {
@@ -48,6 +48,18 @@ function proveMandate(receipt: TransactionReceipt, expected: MarketTransaction) 
   }
 }
 
+function proveWage(receipt: TransactionReceipt, owner: Address, expected: MarketTransaction) {
+  const call = decodeFunctionData({ abi: erc20Abi, data: expected.data });
+  if (call.functionName !== 'transfer') throw new ProviderFailure('The salary ticket needs a currency transfer.', 'denied');
+  const [recipient, amount] = call.args;
+  const transfers = parseEventLogs({ abi: erc20Abi, eventName: 'Transfer',
+    logs: receipt.logs.filter(({ address }) => isAddressEqual(address, expected.to)) });
+  if (transfers.length !== 1 || !isAddressEqual(transfers[0].args.from, owner) ||
+    !isAddressEqual(transfers[0].args.to, recipient) || transfers[0].args.value !== amount) {
+    throw new ProviderFailure('The receipt does not show the exact salary paid to the registered clerk.', 'denied');
+  }
+}
+
 export async function guildTreasuryReceiptFrom(client: MarketReadClient, hash: Hex, owner: Address, expected: MarketTransaction,
   action: TreasuryAction) {
   if (!/^0x[0-9a-f]{64}$/i.test(hash)) throw new ProviderFailure('Enter a Sepolia transaction hash.', 'denied');
@@ -63,8 +75,12 @@ export async function guildTreasuryReceiptFrom(client: MarketReadClient, hash: H
   if (receipt.transactionHash.toLowerCase() !== hash.toLowerCase()) {
     throw new ProviderFailure('This receipt belongs to a different Guild treasury transaction.', 'denied');
   }
-  if (receipt.status !== 'success') throw new ProviderFailure('The wallet transaction reverted on Sepolia.', 'failed');
+  if (receipt.status !== 'success') {
+    if (action === 'hire-clerk') return { receipt, transaction, url: `https://sepolia.etherscan.io/tx/${hash}` };
+    throw new ProviderFailure('The wallet transaction reverted on Sepolia.', 'failed');
+  }
   if (action === 'mandate') proveMandate(receipt, expected);
+  else if (action === 'hire-clerk') proveWage(receipt, owner, expected);
   else proveTransfer(receipt, owner, expected, action);
   return { receipt, transaction, url: `https://sepolia.etherscan.io/tx/${hash}` };
 }

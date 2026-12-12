@@ -63,8 +63,10 @@ function staff(color: number, wave: number, split: boolean): CubeArt[] {
   ];
   for (let strip = 0; strip < (split ? 4 : 3); strip++) {
     const width = split && strip > 1 ? .39 : .74;
-    flag.push(craft(x + width * .5, top - .21 - strip * .136, z + wave * .17 * strip,
-      width, .14, .065, strip === 1 ? flax : color, 'cloth'));
+    // Hinge each strip at the outer edge of the pole so the cloth stays attached as it turns.
+    const yaw = -wave * .19 * strip;
+    flag.push(craft(x + .036 + Math.cos(yaw) * width * .5, top - .21 - strip * .136, z - Math.sin(yaw) * width * .5,
+      width, .136, .065, strip === 1 ? flax : color, 'cloth', undefined, yaw));
   }
   return flag;
 }
@@ -87,7 +89,7 @@ function apron(color: number): CubeArt[] {
 
 function outfit(role: Costume, tone: number, wave: number, flags: QuestBook['flags']): CubeArt[] {
   if (role === 'guide') return [...collar(0x489a9c), ...staff(glaze, wave, false),
-    craft(-.21, .58, .377, .18, .35, .06, flax, 'cloth'), craft(-.23, 1.97, .48, .42, .19, .30, 0x4e9997, 'cloth')];
+    craft(-.21, .58, .39, .18, .35, .06, flax, 'cloth'), craft(-.23, 1.97, .48, .42, .19, .30, 0x4e9997, 'cloth')];
   if (role === 'mechanic') {
     const grip = .96 + wave;
     return [...apron(leather),
@@ -126,17 +128,17 @@ function outfit(role: Costume, tone: number, wave: number, flags: QuestBook['fla
   ];
   if (role === 'kite') {
     const kite = [.15, .38, .58, .82, .62, .38, .17].map((w, index) =>
-      craft(.80, 2.26 + index * .11, -.52 + wave * index * .07, w, .116, .075,
+      craft(.80, 2.26 + index * .11, -.52 + wave * index * .07, w, .11, .075,
         index % 3 === 0 ? 0x6f5b8d : 0xdba04a, 'cloth'));
     return [...collar(0x8b729e), ...kite, craft(.80, 2.04, -.54, .11, .29, .045, flax, 'cloth'),
-      craft(-.52, .67, -.20, .29, .37, .43, 0xad8957, 'timber', 'dressed')];
+      craft(-.54, .67, -.20, .29, .37, .43, 0xad8957, 'timber', 'dressed')];
   }
   if (role === 'signal') return [...collar(0x8898b4), ...staff(flags.kiteRaised ? glaze : bronze, wave, true),
     craft(-.46, .52, .30, .29, .38, .28, pine, 'timber'),
     craft(-.46, .58, .32, .21, .22, .18, 0xf3c47e, 'lamp')];
   if (role === 'marshal') return [...collar(0x6e91a4),
     craft(0, 2.08, -.18, 1.39, .21, 1.13, ink, 'cloth', 'dressed'),
-    craft(.22, .65, .36, .28, .33, .085, flax, 'cloth'),
+    craft(.22, .65, .38, .28, .33, .085, flax, 'cloth'),
     craft(.79, .99 + wave, .43, .46, .58, .10, pine, 'timber', 'dressed'),
     craft(.79, 1.055 + wave, .50, .35, .43, .032, flags.freightCleared ? glaze : flax, 'tile'),
   ];

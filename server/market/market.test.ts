@@ -81,6 +81,9 @@ describe('Caravan Exchange', () => {
     expect(delivered.state.bag['salt-crate']).toBe(1);
     await expect(market.handle(owner, 'fixture', { type: 'claim-stall' })).rejects.toThrow(/Guild Registrar/);
     store.change('fixture', (book) => claimStall(book, `fixture:${owner.key}`));
+    await expect(market.handle(owner, 'fixture', { type: 'assign-clerk' })).rejects.toThrow(/paid shift/);
+    await market.handle(owner, 'fixture', { type: 'snapshot' });
+    await market.handle(owner, 'fixture', { type: 'guild', action: { type: 'hire-clerk', period: 1, id: randomUUID() } });
     await market.handle(owner, 'fixture', { type: 'list-item', item: 'salt-crate', price: 3 });
     await market.handle(owner, 'fixture', { type: 'assign-clerk' });
     await exchange(buyer);

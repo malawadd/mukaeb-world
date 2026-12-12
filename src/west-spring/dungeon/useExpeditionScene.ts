@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createQualityMonitor, useGraphicsTier } from '../../graphics/quality';
+import { createQualityMonitor, useWorldGraphics } from '../../graphics/quality';
 import type { MukaebAppearance } from '../../character/appearance';
 import { cameraRelative, createCameraControls } from '../../free-roam/cameraInput';
 import type { RoamView } from '../../free-roam/sceneTypes';
@@ -34,7 +34,7 @@ export function useExpeditionScene<State extends ExpeditionState>(appearance: Mu
   const returnRef = useRef(onReturn);
   returnRef.current = onReturn;
   const { room, epoch } = snapshot;
-  const tier = useGraphicsTier();
+  const worldQuality = useWorldGraphics();
 
   useEffect(() => {
     const host = surface.current;
@@ -109,7 +109,7 @@ export function useExpeditionScene<State extends ExpeditionState>(appearance: Mu
       renderer?.destroy();
       stage.remove();
     };
-  }, [camera, epoch, reduced, request, room, rules, tier]);
+  }, [camera, epoch, reduced, request, room, rules, worldQuality]);
 
   return { surface, controls, camera, status, snapshot, view: request.view,
     leave() { returnRef.current(current.current.cleared, current.current); },

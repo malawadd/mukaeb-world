@@ -7,6 +7,7 @@ import { newBook, unit } from './book';
 import { day, guildJournal, newShop } from './guild-book';
 import { cancelGuildOrder, postGuildOrder } from './guild-orders';
 import { readGuild } from './guild-read';
+import { recordShift } from './guild-payroll';
 import { validGuildCommand, validGuildMandate } from './guild-requests';
 import { syncGuildVault } from './guild-runtime';
 import { previewGuildOrder } from './guild-sale';
@@ -65,6 +66,7 @@ describe('Guild manual orders and spending authority', () => {
     expect(() => postGuildOrder(book, 'fixture', owner, { ...terms, id: randomUUID() }, now)).toThrow('approved 2 WIND');
     expect(() => postGuildOrder(book, 'fixture', owner, { ...terms, id: randomUUID(), coin: 'GLASS', price: 2 }, now)).toThrow('in GLASS');
     approve(book);
+    recordShift(shop, { type: 'hire-clerk', period: 1, id: randomUUID() }, now);
     expect(postGuildOrder(book, 'fixture', owner, { ...terms, manual: undefined, id: randomUUID() }, now)).toMatchObject({ quantity: 2 });
   });
 
@@ -86,8 +88,8 @@ describe('Guild manual orders and spending authority', () => {
     const { book, journal } = setup();
     const request: Extract<GuildCommand, { type: 'preview-order' }> = { type: 'preview-order', side: 'ask', item: 'copper-ore', coin: 'GLASS', quantity: 4 };
     const before = Object.keys(journal.orders);
-    expect(previewGuildOrder(book, 'fixture', owner, request, now)).toMatchObject({ price: 2, total: 8,
-      basis: { kind: 'funded-bid' }, coin: 'GLASS' });
+    expect(previewGuildOrder(book, 'fixture', owner, request, now)).toMatchObject({ price: 3, total: 12,
+      basis: { kind: 'active-ask' }, coin: 'GLASS' });
     expect(previewGuildOrder(book, 'fixture', owner, { ...request, coin: 'WIND' }, now)).toMatchObject({ price: null, total: null });
     expect(Object.keys(journal.orders)).toEqual(before);
   });

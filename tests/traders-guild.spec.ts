@@ -2,10 +2,12 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { guildEntrance, guildPitches, guildWorkBays, pitchFacing } from '../src/market/guild/guildLayout';
 import { aisleX, align, avenueZ, button, close, desk, enter, guildLaneFromPlaza, panel, ready, square } from './helpers/guild';
 import { actor, interact, walk } from './helpers/market';
+import { exerciseClerk } from './helpers/guild-clerk';
+import { fitStall } from './helpers/stall-fittings';
 
 test.skip(process.env.MUKAEB_TEST_MARKET !== '1', 'Run with a fresh Practice market journal.');
-const hallFrontZ = guildEntrance.z + .87;
-const doorwayZ = -12.95;
+const hallFrontZ = guildEntrance.z + 1.05;
+const doorwayZ = guildWorkBays['guild-registrar'].publicPoint.z;
 const northPitchRowZ = -16.1;
 const southPitchRowZ = -9.75;
 
@@ -26,6 +28,7 @@ async function freight(page: Page) {
 }
 
 async function guildLaneFromBank(page: Page) {
+  await walk(page, 'z', avenueZ);
   await walk(page, 'x', aisleX);
 }
 
@@ -39,9 +42,9 @@ async function pitch(page: Page, number: number) {
 }
 
 async function openPitch(page: Page, number: number) {
-  await expect(button(page, `Visit Pitch ${number}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Visit / })).toBeVisible();
   await page.keyboard.press('KeyE');
-  await expect(panel(page).getByRole('heading', { name: `Pitch ${number}`, exact: true })).toBeVisible();
+  await expect(panel(page)).toHaveAttribute('data-station', `guild-pitch-${number}`);
 }
 
 async function touchWalk(page: Page, cdp: CDPSession, direction: 'up' | 'left' | 'right', destination: number) {
@@ -72,7 +75,9 @@ test('two adventurers settle part of a listing and funded demand, then check the
   await guildLaneFromBank(page);
   await page.screenshot({ path: '.evidence/traders-guild/guild-entrance-2-5d.png' });
   await desk(page, 'guild-registrar');
-  await button(page, '1 Vacant').click();
+  const vacant = panel(page).getByRole('button', { name: /^\d+ Vacant$/ }).first();
+  const pitchNumber = Number.parseInt(await vacant.innerText(), 10);
+  await vacant.click();
   await panel(page).getByLabel('Shop name').fill(shopName);
   await button(page, 'Buy license · 10 GLASS').click();
   await expect(panel(page).getByText('Licensed stall')).toBeVisible();
@@ -83,8 +88,9 @@ test('two adventurers settle part of a listing and funded demand, then check the
   await expect(panel(page).getByText(shopName, { exact: true })).toBeVisible();
   await page.screenshot({ path: '.evidence/traders-guild/registrar-3d.png' });
   await close(page);
-  await pitch(page, 1);
+  await pitch(page, pitchNumber);
   const workspace = panel(page);
+  await fitStall(page);
   await expect(workspace).toHaveAttribute('data-shop-workspace', 'true');
   await workspace.getByRole('button', { name: /Rough hide.*in satchel/ }).click();
   await button(page, 'Stock 4').click();
@@ -101,8 +107,8 @@ test('two adventurers settle part of a listing and funded demand, then check the
   await sell.getByLabel('Units', { exact: true }).fill('4');
   await button(page, 'Market price').click();
   await button(page, 'Ask clerk for price').click();
-  await expect(sell.getByText('1 funded bid')).toBeVisible();
-  await expect(sell.locator('[data-coin="GLASS"]').first()).toHaveText('3GLASS');
+  await expect(sell.getByText('1 asking price')).toBeVisible();
+  await expect(sell.locator('[data-coin="GLASS"]').first()).toHaveText('4GLASS');
   await page.screenshot({ path: '.evidence/guild-workspace/sell-market-price-3d.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   const fits = await workspace.evaluate((element) => element.scrollWidth <= element.clientWidth + 1);
@@ -126,7 +132,7 @@ test('two adventurers settle part of a listing and funded demand, then check the
   await expect(workspace.locator('section[data-coin="GLASS"] dd').last()).toHaveText('10');
 
   await button(page, 'Sell').click();
-  await expect(sell.getByText('1 funded bid')).toBeVisible();
+  await expect(sell.getByText('1 asking price')).toBeVisible();
   await button(page, 'Post listing').click();
   await button(page, 'Buy').click();
   await workspace.getByRole('button', { name: /Glass sand.*stocked/ }).click();
@@ -144,33 +150,7 @@ test('two adventurers settle part of a listing and funded demand, then check the
   await button(page, 'Cancel buy order for glass sand').click();
   await expect(workspace.locator('section[data-coin="GLASS"] dd').last()).toHaveText('10');
 
-  await button(page, 'Clerk').click();
-  await workspace.getByLabel('Talk to your clerk').fill('why arent you buying stuff');
-  await button(page, 'Ask clerk').click();
-  await expect(workspace.getByRole('status')).toContainText(/goal/i);
-  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toHaveCount(0);
-  await button(page, 'Trading status').click();
-  await expect(workspace.getByRole('status')).toContainText(/started goal/i);
-  await page.screenshot({ path: '.evidence/shop-workbench/clerk-status.png' });
-  await button(page, 'Suggest restock').click();
-  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toContainText('Glass sand');
-  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('0');
-  await button(page, 'Discard').click();
-  await workspace.getByLabel('Talk to your clerk').fill('Keep 4 glass sand in stock, at up to 2 GLASS each.');
-  await button(page, 'Ask clerk').click();
-  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toContainText('4 × Glass sand');
-  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('0');
-  await button(page, 'Start goal').click();
-  const activeGoal = workspace.getByRole('article', { name: 'Active clerk goal' });
-  await expect(activeGoal).toContainText('In progress');
-  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('8', { timeout: 35_000 });
-  await button(page, 'Pause goal').click();
-  await expect(activeGoal).toContainText('Paused');
-  await button(page, 'Resume goal').click();
-  await expect(activeGoal).toContainText('In progress');
-  await button(page, 'Ask clerk for freight quote').click();
-  await expect(workspace.getByRole('status')).toContainText('covered freight recommended');
-  await page.screenshot({ path: '.evidence/guild-workspace/clerk-goal-3d.png' });
+  await exerciseClerk(page);
 
   const buyerContext = await browser.newContext();
   try {
@@ -179,7 +159,7 @@ test('two adventurers settle part of a listing and funded demand, then check the
     await freight(buyer);
     await bankFunds(buyer, 10);
     await guildLaneFromBank(buyer);
-    await pitch(buyer, 1);
+    await pitch(buyer, pitchNumber);
     await expect(panel(buyer)).toHaveAttribute('data-shop-workspace', 'true');
     await button(buyer, 'Buy goods').click();
     await expect(panel(buyer).getByRole('form', { name: 'Review purchase' })).toBeVisible();
@@ -202,12 +182,13 @@ test('two adventurers settle part of a listing and funded demand, then check the
     await close(buyer);
     await expect(buyer.getByRole('img', { name: `Market compass, waypoint ${shopName}` })).toBeVisible();
     await desk(buyer, 'guild-board');
-    await expect(panel(buyer).getByText('Rough hide')).toBeVisible();
+    await expect(panel(buyer).getByText('Rough hide', { exact: true }).first()).toBeVisible();
     await close(buyer);
     await desk(buyer, 'guild-ledger');
     await expect(panel(buyer).getByRole('table', { name: 'Confirmed trade volume · GLASS' })).toBeVisible();
     await expect(panel(buyer).getByText(`${shopName} sold`, { exact: false })).toBeVisible();
-    await expect(panel(buyer).getByText(`${shopName} bought`, { exact: false })).toBeVisible();
+    await expect(panel(buyer).getByText(`2 × 2 · ${shopName} bought`, { exact: true })).toBeVisible();
+    await expect(panel(buyer).getByText(`2 × 1 · ${shopName} bought`, { exact: true })).toBeVisible();
     await buyer.screenshot({ path: '.evidence/traders-guild/ledger-2-5d.png' });
   } finally { await buyerContext.close(); }
 });
@@ -260,7 +241,7 @@ test('walks the open Guild approach in both views and reaches all six pitches', 
   await walk(page, 'z', southPitchRowZ);
   await button(page, '2.5D').click();
   await ready(page);
-  for (const place of guildPitches.slice(3).reverse()) {
+  for (const place of guildPitches.slice(3, 6).reverse()) {
     await walk(page, 'x', place.x);
     await openPitch(page, place.pitch!);
     await close(page);

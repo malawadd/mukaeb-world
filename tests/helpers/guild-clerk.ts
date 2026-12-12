@@ -1,0 +1,45 @@
+import { expect, type Page } from '@playwright/test';
+import { button, panel } from './guild';
+
+export async function exerciseClerk(page: Page) {
+  const workspace = panel(page);
+  const buy = workspace.getByRole('heading', { name: 'Post a buy order' }).locator('..').locator('..');
+  await button(page, 'Clerk').click();
+  await button(page, 'Hire clerk · 1 WIND').click();
+  await expect(workspace.getByRole('region', { name: 'Clerk payroll' })).toContainText('On duty');
+  await workspace.getByLabel('Talk to your clerk').fill('why arent you buying stuff');
+  await button(page, 'Ask clerk').click();
+  await expect(workspace.getByRole('status')).toContainText(/goal/i);
+  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toHaveCount(0);
+  await button(page, 'Trading status').click();
+  await expect(workspace.getByRole('status')).toContainText(/started goal/i);
+  await page.screenshot({ path: '.evidence/shop-workbench/clerk-status.png' });
+  await button(page, 'Suggest restock').click();
+  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toContainText('Glass sand');
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('0');
+  await button(page, 'Discard').click();
+  await workspace.getByLabel('Talk to your clerk').fill('Keep 4 glass sand in stock, at up to 2 GLASS each.');
+  await button(page, 'Ask clerk').click();
+  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toContainText('4 × Glass sand');
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('0');
+  await button(page, 'Restock everything').click();
+  await expect(workspace.getByRole('article', { name: 'Review clerk goal' })).toContainText('Bid for 2 glass sand');
+  await page.screenshot({ path: '.evidence/guild-workspace/strategy-review.png' });
+  await button(page, 'Start goal').click();
+  const activeGoal = workspace.getByRole('article', { name: 'Active clerk goal' });
+  await expect(activeGoal).toContainText('In progress');
+  await expect(activeGoal).toContainText('Bought 2 glass sand', { timeout: 35_000 });
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('0');
+  await button(page, 'Pause goal').click();
+  await expect(activeGoal).toContainText('Paused');
+  await button(page, 'Resume goal').click();
+  await expect(activeGoal).toContainText('In progress');
+  await button(page, 'Ask clerk for freight quote').click();
+  await expect(workspace.getByRole('status')).toContainText('covered freight recommended');
+  await page.screenshot({ path: '.evidence/guild-workspace/clerk-goal-3d.png' });
+  await button(page, 'Buy').click();
+  await buy.getByLabel('Units', { exact: true }).fill('4');
+  await buy.getByLabel('Price per unit').fill('1');
+  await button(page, 'Place buy order').click();
+  await expect(workspace.locator('section[data-coin="GLASS"] dd').first()).toHaveText('4');
+}

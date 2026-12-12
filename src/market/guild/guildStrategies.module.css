@@ -1,0 +1,53 @@
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .38rem;
+}
+.choices button {
+  --halo: #bf674c4d;
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .3rem;
+  min-width: 0;
+  padding: .4rem .15rem .55rem;
+  background: radial-gradient(ellipse at 50% 32%, var(--halo), transparent 66%), #101e31;
+  border: 1px solid #8aa9b955;
+  border-radius: .45rem;
+  color: #ffecc9;
+  font: 680 clamp(.68rem, 1.75cqi, .81rem)/1.13 var(--body);
+}
+.choices i {
+  width: min(100%, 3.65rem);
+  aspect-ratio: 1;
+  background: url('../../../assets/market/guild/clerk-goals.webp') left center / 300% 100% no-repeat;
+  filter: drop-shadow(0 .13rem .2rem #02070eb3);
+}
+.choices button[data-strategy='useful'] { --halo: #28bea959; }
+.choices button[data-strategy='profit'] { --halo: #da9e3d57; }
+.choices button[data-strategy='useful'] i { background-position-x: center; }
+.choices button[data-strategy='profit'] i { background-position-x: right; }
+.choices button:not(:disabled):hover { border-color: #eac886; }
+.choices button[aria-pressed='true'] {
+  border-color: #75e4cf;
+  background-color: #153544;
+  box-shadow: inset 0 -.2rem #57c4bb;
+  color: #c6fff0;
+}
+.funding {
+  text-align: left;
+  background: #162339;
+  border: 1px solid #cda15588;
+  padding: .48rem .52rem;
+  border-radius: .34rem;
+  color: #ffda97;
+  font: 660 .78rem/1.26 var(--body);
+}
+.funding span { float: right; }
+.summary { font-weight: 540; margin: 0; }
+.preview { display: grid; gap: .12rem; border-left: 2px solid #6cd2bf; padding-left: .54rem; color: #dcf8f2; }
+.preview small { color: #8be3d4; font-weight: 720; }
+.limit { color: var(--work-muted); font-size: .72rem; }
+.rules summary { cursor: pointer; font-size: .74rem; color: var(--work-gold); }
+.rules div { display: flex; align-items: center; justify-content: space-between; gap: .25rem; padding-block: .18rem; }

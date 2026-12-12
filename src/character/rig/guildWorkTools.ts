@@ -7,7 +7,7 @@ function stamp(parent: Group) {
   cylinder(parent, .105, .052, [0, .127, .029], '#9a5834', 10);
   cylinder(parent, .085, .029, [0, -.062, .029], '#c69b60', 10);
   box(parent, [.256, .078, .221], [0, -.109, .029], '#8a4c32');
-  box(parent, [.244, .026, .206], [0, -.151, .025], '#ad534c');
+  box(parent, [.244, .026, .206], [0, -.151, .029], '#ad534c');
 }
 
 function routePen(parent: Group) {
@@ -18,7 +18,7 @@ function routePen(parent: Group) {
   parent.add(tip);
   const plume = box(parent, [.099, .245, .018], [-.028, .201, .049], '#e1cea2');
   plume.rotation.z = .305;
-  const ridge = box(parent, [.036, .19, .024], [-.063, .207, .059], '#b99d76');
+  const ridge = box(parent, [.036, .19, .024], [-.056, .207, .059], '#b99d76');
   ridge.rotation.z = .305;
 }
 
@@ -42,7 +42,7 @@ function heraldHorn(parent: Group) {
 function coin(parent: Group) {
   const rim = cylinder(parent, .119, .041, [.022, -.101, .096], '#e6ae57', 12);
   rim.rotation.x = -.33;
-  const center = cylinder(parent, .075, .046, [.022, -.101, .096], '#f6d384', 12);
+  const center = cylinder(parent, .075, .055, [.022, -.101, .096], '#f6d384', 12);
   center.rotation.x = -.33;
 }
 

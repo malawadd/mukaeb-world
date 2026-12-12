@@ -1,4 +1,5 @@
-import { guildCatalog, guildPitchCount } from '../../src/market/guildProtocol';
+import { guildCatalog } from '../../src/market/guildProtocol';
+import { guildPitchLimit, validGuildAppearance } from '../../src/market/guildPitches';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const order = /^[a-z0-9][a-z0-9-]{0,79}$/i;
@@ -49,15 +50,21 @@ export function validGuildCommand(action: unknown) {
     (action.side === 'ask' || action.side === 'bid') && item(action.item) && coin(action.coin) && count(action.quantity, 1, 100);
   if (!id(action.id)) return false;
   switch (action.type) {
+    case 'hire-clerk':
+    case 'pause-shift':
+    case 'resume-shift': return keys(action, 'type', 'id', 'period') && count(action.period, 1, Number.MAX_SAFE_INTEGER);
     case 'propose-goal':
     case 'propose-sale': return keys(action, 'type', 'id', 'message') && text(action.message, 320);
     case 'start-goal':
     case 'post-sale-plan': return keys(action, 'type', 'id');
     case 'pause-goal':
     case 'resume-goal': return keys(action, 'type', 'id', 'goalId') && id(action.goalId);
-    case 'license': return keys(action, 'type', 'id', 'name', 'pitch') && text(action.name, 40) && count(action.pitch, 1, guildPitchCount);
-    case 'migrate': return keys(action, 'type', 'id', 'pitch') && count(action.pitch, 1, guildPitchCount);
+    case 'appearance': return keys(action, 'type', 'id', 'decor', 'outfit') && validGuildAppearance(action.decor, action.outfit);
+    case 'license': return keys(action, 'type', 'id', 'name', 'pitch') && text(action.name, 40) && count(action.pitch, 1, guildPitchLimit);
+    case 'migrate': return keys(action, 'type', 'id', 'pitch') && count(action.pitch, 1, guildPitchLimit);
     case 'registration':
+    case 'pack-stall':
+    case 'reopen-stall':
     case 'refund':
     case 'freight':
     case 'freight-quote':
@@ -70,8 +77,10 @@ export function validGuildCommand(action: unknown) {
     case 'bid': return (keys(action, 'type', 'id', 'item', 'coin', 'price', 'quantity') ||
       keys(action, 'type', 'id', 'item', 'coin', 'price', 'quantity', 'manual') && action.manual === true) && item(action.item)
       && coin(action.coin) && count(action.price, 1, 100) && count(action.quantity, 1, 100);
-    case 'fill': return (keys(action, 'type', 'id', 'orderId', 'quantity') ||
-      keys(action, 'type', 'id', 'orderId', 'quantity', 'fromShop') && typeof action.fromShop === 'boolean')
+    case 'fill': return keys(action, 'type', 'id', 'orderId', 'quantity',
+      ...('fromShop' in action ? ['fromShop'] : []), ...('expectedPrice' in action ? ['expectedPrice'] : []))
+      && (!('fromShop' in action) || typeof action.fromShop === 'boolean')
+      && (!('expectedPrice' in action) || count(action.expectedPrice, 1, 100))
       && id(action.orderId, order) && count(action.quantity, 1, 100);
     case 'cancel': return keys(action, 'type', 'id', 'orderId') && id(action.orderId, order);
     default: return false;

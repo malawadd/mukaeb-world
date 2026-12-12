@@ -10,7 +10,7 @@ import { MarketError, recordBalanceBlock, type MarketBook } from './book';
 import { guildTreasuryReceiptFrom } from './guild-treasury-proof';
 import type { MarketStore } from './store';
 
-type WalletAction = Extract<GuildCommand, { type: 'license' | 'fund' | 'withdraw' | 'mandate' | 'fill' }>
+type WalletAction = Extract<GuildCommand, { type: 'license' | 'fund' | 'withdraw' | 'mandate' | 'fill' | 'hire-clerk' }>
   | { type: 'refund'; id: string; licenseId: string };
 type WalletTicket = { owner: string; action: WalletAction; transactions: MarketTransaction[]; expiresAt?: number };
 const ticketKey = (store: MarketStore, id: string) => `${store.marketId}:guild:wallet:${id}`;
@@ -21,17 +21,19 @@ export function walletTicket(store: MarketStore, owner: string, id: string) {
   return ticket;
 }
 
-export function saveWalletTicket(store: MarketStore, owner: string, action: WalletAction, transactions: MarketTransaction[], expiresAt?: number) {
+export function saveWalletTicket(store: MarketStore, owner: string, action: WalletAction, transactions: MarketTransaction[], expiresAt?: number,
+  onCreate?: (book: MarketBook) => void) {
   if (!transactions.length) throw new MarketError('This action already exists on Sepolia. Reconcile the original Guild ticket.');
   return store.change('testnet', (book) => {
     const prior = book.operations[action.id];
     const key = ticketKey(store, action.id);
     const existing = store.payload<WalletTicket>(key);
-    if (prior && (prior.owner !== owner || prior.settlement.kind !== 'guild') ||
+    if (prior && (prior.owner !== owner || prior.settlement.kind !== 'guild' || action.type === 'hire-clerk' && !existing) ||
       existing && (existing.owner !== owner || JSON.stringify(existing.action) !== JSON.stringify(action))) {
       throw new MarketError('Reopen the original Guild ticket or start a new action.');
     }
     if (prior) return prior.settlement;
+    onCreate?.(book);
     store.savePayload(key, { owner, action, transactions, expiresAt } satisfies WalletTicket);
     const settlement: MarketSettlement = { id: action.id, kind: 'guild',
       status: 'ready', message: 'Awaiting your Sepolia wallet.', transactions, expiresAt };
@@ -59,7 +61,7 @@ export async function guildWalletReceipt(store: MarketStore, owner: string, id: 
   if (!expected) throw new MarketError('This Guild ticket requires reconciliation at the registrar.');
   const { publicClient } = await sepoliaReadContext();
   const address = getAddress(owner);
-  if (ticket.action.type === 'fund' || ticket.action.type === 'withdraw' || ticket.action.type === 'mandate') {
+  if (ticket.action.type === 'fund' || ticket.action.type === 'withdraw' || ticket.action.type === 'mandate' || ticket.action.type === 'hire-clerk') {
     return { ticket, result: await guildTreasuryReceiptFrom(publicClient, hash, address, expected, ticket.action.type) };
   }
   let result: Awaited<ReturnType<typeof receiptFrom>>;
